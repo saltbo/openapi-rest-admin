@@ -1,4 +1,4 @@
-import type { Operation, Resource, Schema } from 'openapi-rest-admin';
+import type { Operation, Parameter, Resource, Schema } from 'openapi-rest-admin';
 import pluralize from 'pluralize';
 import { fit } from './fit';
 import { type Fields, isObject, place, schemaAt, valueAt } from './places';
@@ -10,7 +10,8 @@ const NAMES_OF_THE_PARENT = ['id', 'name'];
 export class Collection {
   records: Fields[] = [];
   private made = 0;
-  private readonly opened = new Map<string, Fields | null>();
+  private readonly assigned = new WeakMap<Fields, string>();
+  private readonly parameter?: Parameter;
   private readonly fields: [string, Schema][];
 
   constructor(
@@ -19,17 +20,23 @@ export class Collection {
     private readonly key: string,
   ) {
     this.fields = Object.entries(resource.schema.properties ?? {}) as [string, Schema][];
+    this.parameter = parameterOfRecord(resource);
+    if (resource.kind === 'object') {
+      this.reset();
+      return;
+    }
     for (const example of this.listedExamples()) {
       this.add(this.identifierOf(example) === undefined ? this.withIdentifierOf(example, this.generateRecord()) : example);
     }
-    for (let attempt = 0; resource.kind === 'records' && attempt < 2 * FIRST_RECORDS && this.records.length < FIRST_RECORDS; attempt += 1) this.add(this.generateRecord());
+    for (let attempt = 0; attempt < 2 * FIRST_RECORDS && this.records.length < FIRST_RECORDS; attempt += 1) this.add(this.generateRecord());
   }
 
   find(identifier: string | undefined): Fields | undefined {
-    if (identifier === undefined) return undefined;
-    if (this.resource.identifier.recognized) return this.records.find((record) => this.identifierOf(record) === identifier);
-    if (!this.opened.has(identifier)) this.opened.set(identifier, this.generateRecord());
-    return this.opened.get(identifier) ?? undefined;
+    return identifier === undefined ? undefined : this.records.find((record) => this.identifierOf(record) === identifier);
+  }
+
+  get only(): Fields | undefined {
+    return this.records[0];
   }
 
   get someIdentifiers(): string[] {
@@ -38,7 +45,7 @@ export class Collection {
 
   identifierOf(record: Fields): string | undefined {
     const { identifier } = this.resource;
-    const value = identifier.recognized ? valueAt(record, identifier.at) : undefined;
+    const value = identifier.recognized ? valueAt(record, identifier.at) : this.assigned.get(record);
     return value === undefined || value === null ? undefined : String(value);
   }
 
@@ -48,7 +55,7 @@ export class Collection {
 
   create(body: Fields, operation: Operation): Fields | undefined {
     const { given, accepted } = this.unwrap(body, operation);
-    const generated = this.generateUnusedRecord();
+    const generated = this.resource.kind === 'object' ? this.generateRecord() : this.generateUnusedRecord();
     const record: Fields = {};
     for (const [name, schema] of this.fields) {
       const fitted = schema.readOnly ? undefined : fit(given[name], schema);
@@ -58,19 +65,28 @@ export class Collection {
     }
     const addressed = this.withAddress(record);
     const identified = this.identifierOf(addressed) === undefined ? this.withIdentifierOf(addressed, generated) : addressed;
-    if (this.find(this.identifierOf(identified))) return undefined;
+    const wanted = this.identifierOf(identified) ?? this.identifierGivenIn(given);
+    if (this.find(wanted)) return undefined;
+    this.assign(identified, wanted);
     this.records.unshift(identified);
     return identified;
   }
 
-  createAt(identifier: string, body: Fields, operation: Operation): Fields {
-    this.opened.set(identifier, {});
-    return this.change(identifier, body, operation)!;
+  createOnly(body: Fields, operation: Operation): Fields {
+    this.records = [{}];
+    return this.change(this.records[0], body, operation)!;
   }
 
-  change(identifier: string | undefined, body: Fields, operation: Operation): Fields | undefined {
+  replaceAll(items: unknown[], operation: Operation): void {
+    this.records = [];
+    for (const item of [...items].reverse()) {
+      const [name = 'name'] = this.resource.identifier.recognized ? this.resource.identifier.at : [];
+      this.create(isObject(item) ? item : { [name]: item }, operation);
+    }
+  }
+
+  change(current: Fields, body: Fields, operation: Operation): Fields | undefined {
     const { given, accepted } = this.unwrap(body, operation);
-    const current = this.find(identifier)!;
     const changed = { ...current };
     for (const [name, schema] of this.fields) {
       const fitted = schema.readOnly ? undefined : fit(given[name], schema);
@@ -80,24 +96,21 @@ export class Collection {
     if (this.fields.length === 0) Object.assign(changed, given);
     const addressed = this.withAddress(changed);
     const identified = this.identifierOf(addressed) === undefined ? this.withIdentifierOf(addressed, current) : addressed;
-    if (!this.resource.identifier.recognized) {
-      this.opened.set(identifier!, identified);
-      return identified;
-    }
+    const known = this.assigned.get(current);
+    if (known !== undefined) this.assigned.set(identified, known);
     const other = this.find(this.identifierOf(identified));
     if (other && other !== current) return undefined;
     this.records[this.records.indexOf(current)] = identified;
     return identified;
   }
 
-  delete(identifier: string | undefined): void {
-    if (this.resource.identifier.recognized) this.records = this.records.filter((record) => record !== this.find(identifier));
-    else this.opened.set(identifier!, null);
+  delete(removed: Fields[]): void {
+    this.records = this.records.filter((record) => !removed.includes(record));
   }
 
-  reset(identifier: string): void {
-    this.opened.delete(identifier);
+  reset(): void {
     this.made = 0;
+    this.records = [this.generateRecord()];
   }
 
   addMatching(values: Fields): void {
@@ -106,7 +119,21 @@ export class Collection {
 
   private add(record: Fields): void {
     const identifier = this.identifierOf(record);
-    if (identifier === undefined || !this.find(identifier)) this.records.push(record);
+    if (this.find(identifier)) return;
+    this.assign(record, identifier);
+    this.records.push(record);
+  }
+
+  private assign(record: Fields, wanted: string | undefined): void {
+    if (this.resource.kind === 'object' || this.resource.identifier.recognized) return;
+    let identifier = wanted;
+    for (let attempt = this.records.length + 1; identifier === undefined || this.find(identifier); attempt += 1) identifier = String(this.nextIdentifier(this.parameter?.schema, attempt));
+    this.assigned.set(record, identifier);
+  }
+
+  private identifierGivenIn(given: Fields): string | undefined {
+    const [, value] = Object.entries(given).find(([name]) => this.parameter && plain(name) === plain(this.parameter.name)) ?? [];
+    return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
   }
 
   private listedExamples(): Fields[] {
@@ -157,16 +184,16 @@ export class Collection {
     return place(this.nextIdentifier(schemaAt(schema, identifier.at)), identifier.at, record) as Fields;
   }
 
-  private nextIdentifier(schema: Schema | undefined): string | number {
+  private nextIdentifier(schema: Schema | undefined, made = this.made): string | number {
     const [variant] = (schema?.type ? undefined : (schema?.oneOf ?? schema?.anyOf)) ?? [];
-    if (variant) return this.nextIdentifier(variant as Schema);
-    if (schema?.enum) return schema.enum[(this.made - 1) % schema.enum.length];
+    if (variant) return this.nextIdentifier(variant as Schema, made);
+    if (schema?.enum) return schema.enum[(made - 1) % schema.enum.length];
     if (schema?.type === 'integer' || schema?.type === 'number') {
       const { maximum = Number.POSITIVE_INFINITY } = schema;
       const first = Math.min(Math.max(schema.minimum ?? 1, 1), maximum);
-      return first + ((this.made - 1) % (maximum - first + 1));
+      return first + ((made - 1) % (maximum - first + 1));
     }
-    return generateIdentifier(schema, `${pluralize.singular(this.resource.name)}-${this.made}`);
+    return generateIdentifier(schema, `${pluralize.singular(this.resource.name)}-${made}`);
   }
 
   private withIdentifierOf(record: Fields, source: Fields): Fields {
@@ -181,6 +208,12 @@ export class Collection {
     if (isObject(wrapped)) return { given: wrapped, accepted: Object.keys(accepted[wrapper]?.properties ?? {}) };
     return { given: body, accepted: Object.keys(accepted) };
   }
+}
+
+function parameterOfRecord({ id, operations }: Resource): Parameter | undefined {
+  const { parameters, path } = operations.read ?? { parameters: [], path: '' };
+  const own = parameters.filter(({ in: at, name }) => at === 'path' && path.includes(`{${name}}`));
+  return own.find(({ name }) => !id.includes(`{${name}}`));
 }
 
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');

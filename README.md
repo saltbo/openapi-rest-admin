@@ -124,7 +124,7 @@ The admin works without an adapter for an API that follows these conventions, in
 
 - `GET /orders` answers with a list of records whose fields the document describes, alone or in an envelope such as `data` or `items`.
 - `POST /orders` creates. `GET`, `PUT`, `PATCH`, and `DELETE` on `/orders/{id}` read, replace, update, and delete.
-- `POST /orders/{id}/cancel` is an action of an order, and becomes a button.
+- `POST /orders/{id}/cancel` is an action of an order, and becomes a button. So does every other operation that changes something, at the nearest record or list on its address.
 - Lists are paged by page number, offset, or cursor, in query parameters.
 
 What is missing in the document is missing in the admin: it offers only what an operation can do, and lists what it left out with the reason. [The conventions](spec/README.md#conventions) are described in full there.

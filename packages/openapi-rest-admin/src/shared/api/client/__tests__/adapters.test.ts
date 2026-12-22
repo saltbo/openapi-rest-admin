@@ -128,8 +128,8 @@ describe('the answer to a deletion', () => {
     connect(read({ paths: { '/people': { get: listOf(person) }, [record]: { get: answers(person), delete: { responses: {} } } } }), [answer], {}, hooks);
   const remove = (kit: ReturnType<typeof kitFor>) => kit.client.send(kit.resource('/people').operations.delete!, { path: { id: 1 } });
 
-  it('is not parsed when it succeeded', async () => {
-    expect(await remove(kitFor(removed))).toEqual({ status: 200, link: null, body: undefined });
+  it('is given as text when it is not what it claims to be', async () => {
+    expect(await remove(kitFor(removed))).toEqual({ status: 200, link: null, body: 'Pet deleted' });
   });
 
   it('is still told when it was refused', async () => {

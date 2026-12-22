@@ -1,6 +1,6 @@
 import Form from '@rjsf/core';
 import { type ErrorSchema, type RJSFValidationError, TranslatableString } from '@rjsf/utils';
-import { type ReactNode, useId, useRef, useState } from 'react';
+import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { ApiError, type ErrorDetail } from '~/shared/api';
 import { type Dictionary, useText } from '~/shared/lib/language';
 import type { FormDescription } from './formSchema';
@@ -24,10 +24,11 @@ export function BodyForm({ form, initial, problem, onChange, onSubmit, children 
   const started = useRef(false);
   const [context] = useState<FormContext>(() => ({ unreadable: new Map() }));
   const hasInitial = initial !== undefined;
+  const schema = useMemo(() => (form.schema.type === 'object' || form.schema.title ? form.schema : { ...form.schema, title: t.content }), [form, t]);
 
   return (
     <Form
-      schema={form.schema}
+      schema={schema}
       uiSchema={form.uiSchema}
       formData={value}
       validator={validator}

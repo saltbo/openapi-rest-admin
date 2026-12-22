@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { answers, listOf, person, readPaths } from '~/shared/api/openapi/__tests__/sampleApi';
-import { findResources, groupByTag, indexResources } from '../resourceIndex';
+import { findActionGroups, findResources, groupByTag, indexActions, indexResources } from '../resourceIndex';
 
 const tagged = (tag: string) => ({ get: listOf(person, { tags: [tag] }) });
 const entries = indexResources(
@@ -15,7 +15,7 @@ const entries = indexResources(
 const found = (query: string) => findResources(entries, query).map(({ resource }) => resource.id);
 
 it('groups the resources that stand on their own by tag, with the untagged last', () => {
-  expect(groupByTag(entries).map(({ tag, entries: grouped }) => [tag, grouped.map(({ title }) => title)])).toEqual([
+  expect(groupByTag(entries, []).map(({ tag, entries: grouped }) => [tag, grouped.map(({ title }) => title)])).toEqual([
     ['Zones', ['Zones']],
     ['DNS', ['Dns settings']],
     ['', ['Health']],
@@ -26,7 +26,7 @@ it('keeps many single objects of a tag apart from its records, and a few beside 
   const object = (tag: string) => ({ get: { ...answers(person), tags: [tag] } });
   const objects = (tag: string, count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`/${tag}/setting${index}`, object(tag)]));
   const paths = { ...objects('Mail', 4), '/mails/{id}': object('Mail'), '/mailboxes': tagged('Mail'), ...objects('Web', 3), '/sites': tagged('Web'), ...objects('Reports', 5) };
-  const groups = groupByTag(indexResources(readPaths(paths).resources));
+  const groups = groupByTag(indexResources(readPaths(paths).resources), []);
 
   expect(groups.map(({ tag, entries: beside, details }) => [tag, beside.map(({ title }) => title), details.length])).toEqual([
     ['Mail', ['Mailboxes', 'Mails'], 4],
@@ -40,4 +40,16 @@ it('finds a resource by name, address, and tag, also one under a record', () => 
   expect(found('zones')).toEqual(['/zones', '/zones/{id}/dns_records']);
   expect(found('zones record')).toEqual(['/zones/{id}/dns_records']);
   expect(found('nothing')).toEqual([]);
+});
+
+it('finds the actions of a tag that belong to no resource, beside its resources or on their own [spec: actions/without-a-place]', () => {
+  const act = (tag: string, summary: string) => ({ post: { tags: [tag], summary, responses: {} } });
+  const api = readPaths({ '/zones': tagged('Zones'), '/imports': act('Zones', 'Import a zone'), '/login': act('Session', 'Log in') });
+  const actions = indexActions(api.groups);
+
+  expect(groupByTag(indexResources(api.resources), api.groups).map(({ tag, entries: beside, actions: own }) => [tag, beside.length, own?.actions.length])).toEqual([
+    ['Zones', 1, 1],
+    ['Session', 0, 1],
+  ]);
+  expect(findActionGroups(actions, 'log in').map(({ tag }) => tag)).toEqual(['Session']);
 });

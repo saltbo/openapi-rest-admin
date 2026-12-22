@@ -1,0 +1,21 @@
+import { usePanel } from '~/features/editing';
+import type { ActionGroup } from '~/shared/api';
+import { useText } from '~/shared/lib/language';
+import { ActionList } from './ActionList';
+import { ActionPanels } from './ActionPanels';
+
+export function ActionGroupPage({ group: { tag, actions } }: { group: ActionGroup }) {
+  const t = useText();
+  const { open } = usePanel();
+  const title = tag || t.actions;
+  return (
+    <div className="flex max-w-3xl flex-col gap-5">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-xl font-semibold tracking-tight wrap-anywhere">{title}</h1>
+        <p className="text-muted-foreground">{t.actionsHint}</p>
+      </header>
+      <ActionList actions={actions} onStart={({ name }) => open({ kind: 'action', action: name })} />
+      <ActionPanels actions={actions} page="" name="" title={title} />
+    </div>
+  );
+}

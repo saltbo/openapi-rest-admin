@@ -94,12 +94,13 @@ describe('OpenAPIDocumentParser', () => {
     expect(parser.getResourceStatistics()).toEqual({
       totalResources: 4,
       totalPaths: 6,
-      totalOperations: 7,
-      unassignedOperations: 1,
-      methodCounts: { GET: 5, POST: 1, DELETE: 1 },
-      tagCounts: { people: 3 },
+      totalOperations: 8,
+      unassignedOperations: 0,
+      methodCounts: { GET: 5, POST: 2, DELETE: 1 },
+      tagCounts: { people: 4 },
     });
-    expect(parser.getUnassignedOperations()).toMatchObject([{ reason: 'stands-alone' }]);
+    expect(parser.getUnassignedOperations()).toEqual([]);
+    expect(parser.getActionGroups().map(({ actions }) => actions.length)).toEqual([1]);
     expect(parser.getProblems()).toEqual([]);
   });
 });

@@ -13,10 +13,13 @@ const nameOf = ({ method, path }: Operation) => `${method} ${path}`;
 
 export async function measure(document: string, adapter?: Adapter): Promise<Measurement> {
   const api = await readApi('https://site.invalid/openapi.json', { adapter, fetch: async () => new Response(document) });
-  const covered = api.resources.flatMap(({ id, operations, actions }) => [
-    ...Object.entries(operations).map(([role, operation]) => [nameOf(operation), `${role} of ${id}`]),
-    ...actions.map(({ name, operation }) => [nameOf(operation), `${name} of ${id}`]),
-  ]);
+  const covered = [
+    ...api.resources.flatMap(({ id, operations, actions }) => [
+      ...Object.entries(operations).map(([role, operation]) => [nameOf(operation), `${role} of ${id}`]),
+      ...actions.map(({ name, operation, onRecord }) => [nameOf(operation), `${name} of ${onRecord ? 'a record in ' : ''}${id}`]),
+    ]),
+    ...api.groups.flatMap(({ tag, actions }) => actions.map(({ name, operation }) => [nameOf(operation), `${name} of ${tag ? `the tag ${tag}` : 'the API'}`])),
+  ];
   return {
     version: api.version,
     isAdapted: adapter !== undefined,

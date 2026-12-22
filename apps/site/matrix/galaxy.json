@@ -15,12 +15,11 @@
   "PUT /planets/{planetId}": "replace of /planets",
   "DELETE /planets/{planetId}": "delete of /planets",
   "POST /planets": "create of /planets",
-  "POST /planets/{planetId}/image": "image of /planets",
-  "GET /me": "read of /me"
+  "POST /planets/{planetId}/image": "image of a record in /planets",
+  "GET /me": "read of /me",
+  "POST /celestial-bodies": "celestial-bodies of the tag Celestial Bodies",
+  "POST /user/signup": "signup of the tag Authentication",
+  "POST /auth/token": "token of the tag Authentication"
  },
- "leftOut": {
-  "POST /celestial-bodies": "stands-alone",
-  "POST /user/signup": "stands-alone",
-  "POST /auth/token": "stands-alone"
- }
+ "leftOut": {}
 }

@@ -377,7 +377,7 @@ it('manages the records an adapter describes [spec: simulation/kept-as-entered]'
 
   expect((await call('PUT', `${base}/pet`, { ...pet, name: 'Waffles' })).body).toEqual({ ...pet, name: 'Waffles' });
   expect((await call('GET', `${base}/pet/${pet.id}`)).body.name).toBe('Waffles');
-  expect((await call('POST', `${base}/pet/${pet.id}?name=Pancake`)).status).toBe(501);
+  expect((await call('POST', `${base}/pet/${pet.id}?name=Pancake`)).status).toBe(200);
 });
 
 describe('records without a list [spec: simulation/records-without-a-list]', () => {
@@ -403,14 +403,20 @@ describe('records without a list [spec: simulation/records-without-a-list]', () 
     expect((await call('GET', `/books/${known}`)).status).toBe(200);
   });
 
-  it('are there for any value when no field stands for them', async () => {
-    const { call } = await open({ '/summaries/{dimension}': { parameters: [at('dimension')], get: answers({ type: 'object', properties: { total: { type: 'integer' } } }), delete: { responses: { 204: { description: 'Gone' } } } } });
+  it('say which values exist when no field stands for them, also for one that was added [spec: simulation/unrecognized-identifier]', async () => {
+    const summary = { type: 'object', properties: { total: { type: 'integer' } } };
+    const { call } = await open({
+      '/summaries': { post: { ...takes(summary), ...answers(summary) } },
+      '/summaries/{dimension}': { parameters: [at('dimension')], get: answers(summary), delete: accepted },
+    });
 
-    const { body } = await call('GET', '/summaries/country');
-    expect(body).toEqual({ total: expect.any(Number) });
-    expect((await call('GET', '/summaries/country')).body).toEqual(body);
-    await call('DELETE', '/summaries/country');
-    expect((await call('GET', '/summaries/country')).status).toBe(404);
+    const valuesNow = async () => (await call('GET', '/summaries/none')).body.message.match(/summary[\w-]+|summaries-\d+/g) as string[];
+    const before = await valuesNow();
+    await call('POST', '/summaries', { total: 41 });
+    const [added] = (await valuesNow()).filter((value) => !before.includes(value));
+    expect((await call('GET', `/summaries/${added}`)).body).toEqual({ total: 41 });
+    await call('DELETE', `/summaries/${before[0]}`);
+    expect((await call('GET', `/summaries/${before[0]}`)).status).toBe(404);
   });
 });
 
@@ -439,6 +445,15 @@ describe('a single object [spec: simulation/single-object]', () => {
     expect((await call('GET', '/settings')).status).toBe(200);
   });
 
+  it('is not brought back by a change once another operation creates it', async () => {
+    const { call } = await open({ '/settings': { get: read, post: change, patch: change, put: change, delete: gone } });
+
+    await call('DELETE', '/settings');
+    expect((await call('PATCH', '/settings', { theme: 'dark' })).status).toBe(404);
+    expect((await call('PUT', '/settings', { theme: 'dark' })).status).toBe(404);
+    expect((await call('POST', '/settings', { theme: 'light' })).body).toEqual({ settings: { theme: 'light' } });
+  });
+
   it('is as it was at first once it is deleted, when nothing creates it', async () => {
     const { call } = await open({ '/settings': { get: read, delete: gone } });
     const { body } = await call('GET', '/settings');
@@ -454,23 +469,60 @@ describe('a single object [spec: simulation/single-object]', () => {
   });
 });
 
-it('refuses what it does not simulate [spec: simulation/refuses-the-rest]', async () => {
-  const { call } = await open({ ...collection('/books'), '/books/{id}/print': { parameters: [at('id')], post: { responses: { 202: { description: 'Accepted' } } } } });
+it('refuses what the admin leaves out, and what the document does not have [spec: simulation/refuses-the-rest]', async () => {
+  const { call } = await open({ ...collection('/books'), '/motto': { get: answers({ type: 'string' }) } });
 
-  const refused = await call('POST', '/books/1/print');
+  const refused = await call('GET', '/motto');
   expect(refused.status).toBe(501);
-  expect(refused.body.message).toContain('is not simulated');
+  expect(refused.body.message).toContain('the admin does not offer it');
   expect((await call('GET', '/unknown')).status).toBe(404);
 });
 
-it('names an action by its title when it refuses it [spec: simulation/refuses-the-rest]', async () => {
-  const { api, call } = await open({ ...collection('/books'), '/books/{id}/print': { parameters: [at('id')], post: { responses: { 202: { description: 'Accepted' } } } } });
-  const [action] = api.resources.flatMap((resource) => resource.actions);
+const accepted = { responses: { 202: { description: 'Accepted' } } };
 
-  const refused = await call('POST', '/books/1/print');
-  expect(refused.status).toBe(501);
-  expect(refused.body.message).toBe(`${action.title} is not simulated. Simulated data can only be listed, opened, added, changed, and deleted.`);
-  expect(refused.body.message).not.toMatch(/POST|\/books|v1/);
+describe('actions [spec: simulation/actions-answered]', () => {
+  it('answer what the document describes, or that it is done', async () => {
+    const ticket = { type: 'object', properties: { ticket: { type: 'string' } } };
+    const { call } = await open({
+      ...collection('/books'),
+      '/books/{id}/print': { parameters: [at('id')], post: accepted },
+      '/books/import': { post: answers(ticket) },
+      '/login': { post: answers(ticket, { ticket: 'T-1' }) },
+    });
+
+    expect(await call('POST', '/books/1/print')).toMatchObject({ status: 204, body: undefined });
+    expect((await call('POST', '/books/import')).body).toEqual({ ticket: expect.any(String) });
+    expect((await call('POST', '/login')).body).toEqual({ ticket: 'T-1' });
+    expect((await call('POST', '/books/900/print')).status).toBe(404);
+  });
+
+  it('keep what was entered when they answer with the record', async () => {
+    const { call } = await open({ ...collection('/books'), '/books/{id}/publish': { parameters: [at('id')], post: { ...takes(book), ...answers(book) } } });
+
+    expect((await call('POST', '/books/2/publish', { status: 'published', author: 'Ada' })).body).toMatchObject({ id: 2, author: 'Ada' });
+    expect((await call('GET', '/books/2')).body).toMatchObject({ status: 'published', author: 'Ada' });
+  });
+});
+
+describe('a whole list [spec: simulation/whole-list]', () => {
+  const books = collection('/books');
+  const whole = { ...books, '/books': { ...books['/books'], put: { ...takes({ type: 'array', items: book }), ...accepted }, delete: accepted } };
+
+  it('is emptied, or loses only the records that are named', async () => {
+    const { call } = await open(whole);
+
+    await call('DELETE', '/books', [1, 2]);
+    expect((await call('GET', '/books')).body.slice(0, 1)).toMatchObject([{ id: 3 }]);
+    await call('DELETE', '/books');
+    expect((await call('GET', '/books')).body).toEqual([]);
+  });
+
+  it('is replaced by what is sent', async () => {
+    const { call } = await open(whole);
+
+    await call('PUT', '/books', [{ title: 'Dune' }, { title: 'Emma' }]);
+    expect(titles((await call('GET', '/books')).body)).toEqual(['Dune', 'Emma']);
+  });
 });
 
 describe('contact data', () => {

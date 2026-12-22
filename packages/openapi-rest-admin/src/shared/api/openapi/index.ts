@@ -1,6 +1,6 @@
 import { readAdaptation } from './adapter';
 import { inferResources } from './inferResources';
-import { readApi } from './readApi';
+import { RAW_MEDIA_TYPE, readApi } from './readApi';
 import type { SourceDocument } from './readDocument';
 import { SchemaReader } from './SchemaReader';
 import type { ApiModel, DocumentProblem, ResourceMap } from './types';
@@ -12,6 +12,7 @@ export { parseText, readDocumentObject, readDocumentText } from './readDocument'
 export { AdapterError } from './adapter';
 export { describeErrors } from './describeErrors';
 export type * from './types';
+export { RAW_MEDIA_TYPE };
 export { hasList } from './types';
 
 export interface ApiDescription extends ApiModel, ResourceMap {

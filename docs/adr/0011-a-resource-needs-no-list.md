@@ -21,7 +21,7 @@ The shape of an answer decides, in this order: a list of described records, then
 
 **A place belongs to the nearest place above it.** Its parent is the closest resource on its address. With a parent it is reached from the page of that record or object, and by search. Without one it stands in the navigation under its tag. Method and path never become an entry of their own.
 
-**An operation that reads nothing back is not a resource.** An address that is only written has nothing to show on a page. It becomes an action of the nearest place, by the same rule for parents: of the record or object whose address it extends, else of the list, else of its tag. The existing actions of a record already follow this, and an object carries actions in the same field. Actions on a collection as a whole belong to the list. So far the admin offers only the actions of records that the conventions or an adapter name, and lists the other operations as left out, with their reason.
+**An operation that reads nothing back is not a resource.** An address that is only written has nothing to show on a page. It becomes an action of the nearest place, by the same rule for parents: of the record or object whose address it extends, else of the list, else of its tag. [ADR 0012](0012-every-change-is-an-action-somewhere.md) says how these are offered.
 
 **A list of plain values stays a list.** Values without fields fit the kind `records` with a single column, so they need no third one. The admin does not make such lists yet: it shows one that is inside an object with that object, and leaves out one that is the whole answer. A download is an answer that a page or an action offers, not a kind of resource.
 

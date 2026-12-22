@@ -1,6 +1,7 @@
 import type { ActionRule, OperationRule, QueryValues } from '../../../../adapter.d.ts';
 import { type Adaptation, AdapterError, type DefaultSettings, type Placed, type ResourceSettings } from './adapter';
 import { type Address, baseKeyOf, endsInParameter, fitsPattern, parseAddress, recordParametersOf } from './addresses';
+import { titleOfAction } from './titles';
 import type { ApiOperation, DocumentProblem, OperationRole, Operations, ResourceAction } from './types';
 
 export interface Declaration {
@@ -15,6 +16,7 @@ export interface Declaration {
 
 const NOTHING: ResourceSettings = { fields: {}, operations: {}, actions: {} };
 const READING = ['GET', 'HEAD', 'QUERY'];
+export const REACHING_ALL = ['PUT', 'DELETE'];
 const signatureOf = ({ method, path }: ApiOperation) => `${method} ${path}`;
 
 export class AdapterRules {
@@ -63,6 +65,10 @@ export class AdapterRules {
     const owner = this.owners.get(operation);
     if (owner !== undefined) return this.hiddenKeys.has(owner);
     return this.hiddenKeys.has(address.key) || (endsInParameter(address) && this.hiddenKeys.has(baseKeyOf(address)));
+  }
+
+  hidesKey(key: string): boolean {
+    return this.hiddenKeys.has(key);
   }
 
   choose<T, R>(own: Placed<T> | undefined, shared: Placed<T> | undefined, fit: (value: T) => R | string): R | undefined {
@@ -182,15 +188,27 @@ export class AdapterRules {
     const operation = this.claim(value.operation, `${at}/operation`, id, address);
     if (!operation) return [];
     this.shortcuts.add(operation);
-    const asked = recordParametersOf(id, operation.path);
-    if (asked.length > 1) this.report(`${at}/operation`, tooManyValues(operation, asked, id));
+    const record = this.recordAskedBy(id, operation);
+    const own = parseAddress(operation.path);
+    const { title = titleOfAction(operation, own, undefined, name), query, reachesAll = own.key === address.key && REACHING_ALL.includes(operation.method) } = value;
     return [{
       name,
-      title: value.title ?? operation.summary ?? name,
+      title,
       operation,
-      query: this.queryOf(operation, value.query, `${at}/query`),
-      onRecord: asked.length > 0,
+      query: this.queryOf(operation, query, `${at}/query`),
+      onRecord: record !== undefined,
+      asks: recordParametersOf(id, operation.path).filter((parameter) => parameter !== record),
+      ...(reachesAll && { reachesAll }),
     }];
+  }
+
+  private recordAskedBy(id: string, operation: ApiOperation): string | undefined {
+    const asked = recordParametersOf(id, operation.path);
+    if (asked.length < 2) return asked[0];
+    const read = this.settingsOf(id).operations.read?.value;
+    const signature = typeof read === 'string' ? read : read?.operation;
+    const known = signature && recordParametersOf(id, signature.slice(signature.indexOf(' ') + 1))[0];
+    return asked.find((parameter) => parameter === known);
   }
 
   private claim(signature: string, at: string, id: string, address: Address): ApiOperation | undefined {

@@ -1,18 +1,18 @@
 import { ChevronRightIcon, SearchIcon } from 'lucide-react';
 import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { type Resource, useApi } from '~/shared/api';
+import { type ActionGroup, type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '~/shared/ui/input-group';
-import { findResources, groupByTag, type IndexedResource, indexResources, isNamedByItsEntry, repeatedTitles, type ResourceGroup } from './resourceIndex';
+import { findActionGroups, findResources, groupByTag, hasOnlyActions, indexActions, type IndexedActions, type IndexedResource, indexResources, isNamedByItsEntry, repeatedTitles, type ResourceGroup } from './resourceIndex';
 
 const MOST_OPEN_ENTRIES = 30;
 const MOST_RESULTS = 50;
 
 interface NavigationProps {
-  current: Resource | null;
+  current: Resource | ActionGroup | null;
   onNavigate?: () => void;
 }
 
@@ -22,8 +22,9 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
   const [query, setQuery] = useState('');
   const wanted = useDeferredValue(query.trim());
   const entries = useMemo(() => indexResources(parser.getResources()), [parser]);
-  const groups = useMemo(() => groupByTag(entries), [entries]);
-  const top = topOf(current);
+  const groups = useMemo(() => groupByTag(entries, parser.getActionGroups()), [entries, parser]);
+  const actions = useMemo(() => indexActions(parser.getActionGroups()), [parser]);
+  const top = current && 'kind' in current ? topOf(current) : current;
   const isSmall = entries.length <= MOST_OPEN_ENTRIES;
 
   return (
@@ -41,12 +42,14 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
         />
       </InputGroup>
       {wanted ? (
-        <Results entries={entries} query={wanted} onNavigate={onNavigate} />
+        <Results entries={entries} actions={actions} query={wanted} onNavigate={onNavigate} />
       ) : groups.length === 1 && groups[0].tag === '' ? (
         <GroupEntries group={groups[0]} onNavigate={onNavigate} current={top} />
       ) : (
         <div className="flex flex-col gap-1">
-          {groups.map((group) => isNamedByItsEntry(group) ? (
+          {groups.map((group) => hasOnlyActions(group) ? (
+            <ActionsEntry key={group.tag} group={group.actions!} title={group.tag || t.actions} isCurrent={group.actions === top} onNavigate={onNavigate} />
+          ) : isNamedByItsEntry(group) ? (
             <Entries key={group.tag} entries={group.entries} current={top} onNavigate={onNavigate} />
           ) : (
             <Group
@@ -63,19 +66,22 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
   );
 }
 
-function topOf(resource: Resource | null): Resource | null {
-  return resource?.parent ? topOf(resource.parent) : resource;
+function topOf(resource: Resource): Resource {
+  return resource.parent ? topOf(resource.parent) : resource;
 }
 
-const holds = ({ entries, details }: ResourceGroup, current: Resource | null) => [...entries, ...details].some(({ resource }) => resource === current);
+type Current = Resource | ActionGroup | null;
+
+const holds = ({ entries, details, actions }: ResourceGroup, current: Current) =>
+  current !== null && (actions === current || [...entries, ...details].some(({ resource }) => resource === current));
 
 interface EntriesProps {
   entries: IndexedResource[];
-  current: Resource | null;
+  current: Current;
   onNavigate?: () => void;
 }
 
-function Group({ group, isOpen, current, onNavigate }: { group: ResourceGroup; isOpen: boolean; current: Resource | null; onNavigate?: () => void }) {
+function Group({ group, isOpen, current, onNavigate }: { group: ResourceGroup; isOpen: boolean; current: Current; onNavigate?: () => void }) {
   const t = useText();
   return (
     <Section title={group.tag || t.other} isOpen={isOpen}>
@@ -84,7 +90,7 @@ function Group({ group, isOpen, current, onNavigate }: { group: ResourceGroup; i
   );
 }
 
-function GroupEntries({ group: { entries, details }, current, onNavigate }: { group: ResourceGroup; current: Resource | null; onNavigate?: () => void }) {
+function GroupEntries({ group: { entries, details, actions }, current, onNavigate }: { group: ResourceGroup; current: Current; onNavigate?: () => void }) {
   const t = useText();
   const isCurrent = details.some(({ resource }) => resource === current);
   return (
@@ -95,6 +101,7 @@ function GroupEntries({ group: { entries, details }, current, onNavigate }: { gr
           <Entries entries={details} current={current} onNavigate={onNavigate} />
         </Section>
       )}
+      {actions && <ActionsEntry group={actions} title={t.actions} isCurrent={actions === current} onNavigate={onNavigate} />}
     </>
   );
 }
@@ -124,20 +131,26 @@ function Entries({ entries, current, onNavigate }: EntriesProps) {
   );
 }
 
-function Results({ entries, query, onNavigate }: { entries: IndexedResource[]; query: string; onNavigate?: () => void }) {
+function Results({ entries, actions, query, onNavigate }: { entries: IndexedResource[]; actions: IndexedActions[]; query: string; onNavigate?: () => void }) {
   const t = useText();
   const found = findResources(entries, query);
+  const foundActions = findActionGroups(actions, query);
   const shown = found.slice(0, MOST_RESULTS);
   return (
     <>
       <p role="status" className="px-2 text-xs text-muted-foreground">
-        {found.length > 0 ? t.resourceCount(found.length) : t.noResourceFound(query)}
+        {found.length > 0 || foundActions.length === 0 ? (found.length > 0 ? t.resourceCount(found.length) : t.noResourceFound(query)) : t.actionGroupCount(foundActions.length)}
       </p>
-      {found.length === 0 && <p className="px-2 text-xs text-muted-foreground">{t.noResourceFoundHint}</p>}
+      {found.length + foundActions.length === 0 && <p className="px-2 text-xs text-muted-foreground">{t.noResourceFoundHint}</p>}
       <ul aria-label={t.searchResults} className="flex flex-col gap-0.5">
         {shown.map((entry) => (
           <li key={entry.resource.id}>
             <Entry entry={entry} showsAddress isCurrent={false} onNavigate={onNavigate} />
+          </li>
+        ))}
+        {foundActions.map((group) => (
+          <li key={`actions ${group.tag}`}>
+            <ActionsEntry group={group} title={group.tag ? `${group.tag}: ${t.actions}` : t.actions} isCurrent={false} onNavigate={onNavigate} />
           </li>
         ))}
       </ul>
@@ -145,6 +158,9 @@ function Results({ entries, query, onNavigate }: { entries: IndexedResource[]; q
     </>
   );
 }
+
+const ENTRY =
+  'flex min-h-8 min-w-0 flex-col justify-center rounded-md px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground';
 
 interface EntryProps {
   entry: IndexedResource;
@@ -161,7 +177,7 @@ function Entry({ entry: { resource, title }, showsAddress, isCurrent, onNavigate
       onClick={onNavigate}
       aria-label={showsAddress ? undefined : title}
       aria-current={isCurrent ? 'page' : undefined}
-      className="flex min-h-8 min-w-0 flex-col justify-center rounded-md px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground"
+      className={ENTRY}
     >
       <span className="truncate">{title}</span>
       {showsAddress && <span className="font-mono text-xs font-normal wrap-anywhere text-muted-foreground">{resource.id}</span>}
@@ -169,3 +185,11 @@ function Entry({ entry: { resource, title }, showsAddress, isCurrent, onNavigate
   );
 }
 
+function ActionsEntry({ group, title, isCurrent, onNavigate }: { group: ActionGroup; title: string; isCurrent: boolean; onNavigate?: () => void }) {
+  const { groupPageOf } = useApi();
+  return (
+    <Link to={groupPageOf(group.tag)} onClick={onNavigate} aria-current={isCurrent ? 'page' : undefined} className={ENTRY}>
+      <span className="truncate">{title}</span>
+    </Link>
+  );
+}

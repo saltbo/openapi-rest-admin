@@ -1,10 +1,10 @@
 import { PlusIcon } from 'lucide-react';
 import { Link } from 'react-router';
-import { ActionPanel, CreatePanel, usePanel } from '~/features/editing';
+import { ActionButtons, ActionPanels } from '~/features/actions';
+import { CreatePanel, usePanel } from '~/features/editing';
 import { recordPageOf, type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
-import { ActionButtons } from './ActionButtons';
 import { Heading } from './Heading';
 import { OpenRecord } from './OpenRecord';
 
@@ -14,7 +14,6 @@ export function UnlistedPage({ resource, address }: { resource: Resource; addres
   const { panel, open, close } = usePanel();
   const opened = openedRecords.of(address);
   const actions = resource.actions.filter((action) => !action.onRecord);
-  const action = panel?.kind === 'action' && actions.find(({ name }) => name === panel.action);
   return (
     <div className="flex flex-col gap-5">
       <Heading resource={resource} address={address} title={resource.title} detail={decodeURI(address)}>
@@ -49,7 +48,7 @@ export function UnlistedPage({ resource, address }: { resource: Resource; addres
         </section>
       )}
       {panel?.kind === 'new' && resource.operations.create && <CreatePanel resource={resource} page={address} onClose={close} />}
-      {action && <ActionPanel resource={resource} action={action} page={address} name="" onClose={close} />}
+      <ActionPanels resource={resource} actions={actions} page={address} name="" title={resource.title} />
     </div>
   );
 }

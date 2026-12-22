@@ -25,7 +25,10 @@
     },
     "/v2/kubernetes/clusters": { "fields": { "order": ["id", "name", "status", "region", "version", "created_at"] } },
     "/v2/apps": { "fields": { "order": ["id", "region", "live_url", "tier_slug", "updated_at"] } },
-    "/v2/volumes": { "fields": { "order": ["id", "name", "size_gigabytes", "region", "droplet_ids"] } },
+    "/v2/volumes": {
+      "fields": { "order": ["id", "name", "size_gigabytes", "region", "droplet_ids"] },
+      "actions": { "delete": { "reachesAll": false } }
+    },
     "/v2/snapshots": { "fields": { "order": ["id", "name", "resource_type", "size_gigabytes", "created_at"] } },
     "/v2/images": { "fields": { "order": ["id", "name", "distribution", "type", "public", "created_at"] } },
     "/v2/firewalls": {
@@ -42,11 +45,15 @@
       "actions": {
         "droplets": { "operation": "POST /v2/load_balancers/{lb_id}/droplets", "title": "Add droplets" },
         "removeDroplets": { "operation": "DELETE /v2/load_balancers/{lb_id}/droplets", "title": "Remove droplets" },
-        "forwarding_rules": { "operation": "POST /v2/load_balancers/{lb_id}/forwarding_rules", "title": "Add forwarding rules" }
+        "forwarding_rules": { "operation": "POST /v2/load_balancers/{lb_id}/forwarding_rules", "title": "Add forwarding rules" },
+        "cache": { "reachesAll": true }
       },
       "fields": { "order": ["id", "name", "status", "ip", "region", "size", "algorithm"] }
     },
-    "/v2/cdn/endpoints": { "identifier": "id" },
+    "/v2/cdn/endpoints": {
+      "identifier": "id",
+      "actions": { "cache": { "reachesAll": true } }
+    },
     "/v2/reserved_ips": { "identifier": "ip", "fields": { "order": ["ip", "region", "droplet", "locked"] } },
     "/v2/reserved_ipv6": { "identifier": "ip" },
     "/v2/tags": {
@@ -54,6 +61,36 @@
       "actions": { "resources": { "operation": "POST /v2/tags/{tag_id}/resources", "title": "Tag resources" } }
     },
     "/v2/projects": { "fields": { "order": ["id", "name", "environment", "purpose", "is_default"] } },
-    "/v2/vpcs": { "fields": { "order": ["id", "name", "region", "ip_range", "default"] } }
-  }
+    "/v2/vpcs": { "fields": { "order": ["id", "name", "region", "ip_range", "default"] } },
+    "/v1/consent": { "actions": { "put": { "reachesAll": false } } },
+    "/v2/gen-ai/agents/{uuid}/versions": { "actions": { "put": { "reachesAll": false } } },
+    "/v2/gen-ai/workspaces/{workspace_uuid}/agents": { "actions": { "put": { "reachesAll": false } } },
+    "/v2/harness-runtime/sessions": {
+      "actions": {
+        "fork": { "title": "Fork session from a checkpoint" },
+        "upgrade": { "title": "Upgrade session to another agent config" },
+        "hitl": { "title": "Resolve approval request" },
+        "input": { "title": "Send message to session" },
+        "pause": { "title": "Pause session" },
+        "resume": { "title": "Resume session" },
+        "exec": { "title": "Run command in sandbox" },
+        "validate": { "title": "Validate policy" },
+        "stdin": { "title": "Write to command stdin" },
+        "upload": { "title": "Upload file to session workspace" }
+      }
+    },
+    "/v2/harness-runtime/sessions/{session_id}/checkpoints": { "actions": { "rollback": { "title": "Roll back to checkpoint" } } },
+    "/v2/harness-runtime/triggers": { "actions": { "rotate-secret": { "title": "Rotate webhook secret" }, "webhook": { "title": "Receive signed trigger webhook" } } },
+    "/v2/harness-runtime/triggers/{trigger_id}/executions": { "actions": { "cancel": { "title": "Cancel execution" } } },
+    "/v2/harness-runtime/sessions/{session_id}/workspace/transfers": { "actions": { "part-upload-urls": { "title": "Get multipart upload URLs" } } },
+    "/v2/droplets/{droplet_id}/destroy_with_associated_resources": { "actions": { "dangerous": { "title": "Destroy droplet and all its resources" }, "selective": { "title": "Destroy droplet and chosen resources" } } },
+    "/v2/kubernetes/clusters/{cluster_id}/destroy_with_associated_resources": { "actions": { "dangerous": { "title": "Delete cluster and all its resources" }, "selective": { "title": "Delete cluster and chosen resources" } } },
+    "/v2/databases/{database_cluster_uuid}/replicas": { "actions": { "promote": { "title": "Promote replica to primary" } } },
+    "/v2/action-gateway/output-views": { "actions": { "preview": { "title": "Preview output view" } } },
+    "/v2/sandboxes/{sandbox_id}/files/download": { "actions": { "cancel": { "title": "Cancel file download" } } },
+    "/v2/sandboxes/{sandbox_id}/files/upload": { "actions": { "cancel": { "title": "Cancel file upload" }, "commit": { "title": "Commit file upload" } } },
+    "/v2/sandboxes/{sandbox_id}/commands": { "actions": { "signal": { "title": "Send signal to command" } } },
+    "/v2/sandboxes/{sandbox_id}/exec": { "actions": { "kill": { "title": "Kill exec command" } } }
+  },
+  "leaveOut": ["/<upload_url>"]
 }

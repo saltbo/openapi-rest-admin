@@ -33,8 +33,8 @@ export interface Operation {
   servers?: Server[];
   parameters: Parameter[];
   requestBody?: { mediaType: string; readonly form: Schema; encoding: Record<string, FieldEncoding> };
-  /** The successful response: its status as the document writes it, and the first example the document gives for it. */
-  response?: { status: string; mediaType: string; example?: unknown };
+  /** The successful response: its status as the document writes it, the first example the document gives for it, and what it holds. */
+  response?: { status: string; mediaType: string; example?: unknown; readonly content: Schema };
 }
 
 export type Role = 'list' | 'create' | 'read' | 'replace' | 'update' | 'delete';
@@ -53,12 +53,24 @@ export interface Paging {
   moreAt?: string[];
 }
 
-/** Something else that can be done with a resource or one of its records. */
+/** Something else that can be done with a resource, with one of its records, or with a part of the API. */
 export interface Action {
+  /** Unique among the actions of its resource or group. */
   name: string;
   title: string;
   operation: Operation;
   onRecord: boolean;
+  /** The values of the address that neither the resource nor the record gives. */
+  asks: string[];
+  /** Whether it replaces or deletes everything in the list. */
+  reachesAll?: boolean;
+}
+
+/** The actions of a tag that belong to no resource. */
+export interface ActionGroup {
+  /** Empty for operations without a tag. */
+  tag: string;
+  actions: Action[];
 }
 
 /** An operation that the admin leaves out, with the reason. */
@@ -100,6 +112,7 @@ export interface Api {
   serverChoices: Server[];
   operations: Operation[];
   resources: Resource[];
+  groups: ActionGroup[];
   unassigned: UnassignedOperation[];
 }
 

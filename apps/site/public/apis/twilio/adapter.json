@@ -1,12 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
-  "defaults": {
-    "postToRecord": "update",
-    "identifier": "sid",
-    "listAt": "available_phone_numbers",
-    "fields": { "order": ["sid", "friendly_name", "status", "date_created"] }
-  },
+  "defaults": { "postToRecord": "update", "identifier": "sid", "listAt": "available_phone_numbers", "fields": { "order": ["sid", "friendly_name", "status", "date_created"] } },
   "resources": {
     "/2010-04-01/Accounts.json": { "actions": { "Tokens": { "title": "Create network traversal token" } } },
     "/2010-04-01/Accounts/{AccountSid}/Messages.json": {
@@ -15,12 +10,22 @@
     },
     "/2010-04-01/Accounts/{AccountSid}/Calls.json": {
       "fields": { "order": ["sid", "from", "to", "status", "direction", "start_time", "duration"] },
-      "actions": { "UserDefinedMessages": { "title": "Send user-defined message" } }
+      "actions": {
+        "UserDefinedMessages": { "title": "Send user-defined message" },
+        "POST {CallSid}/Payments.json": { "title": "Start a payment" },
+        "POST {CallSid}/Payments/{Sid}.json": { "title": "Change a payment" },
+        "POST {CallSid}/Transcriptions.json": { "title": "Start a transcription" },
+        "POST {CallSid}/Transcriptions/{Sid}.json": { "title": "Stop a transcription" },
+        "POST {CallSid}/Siprec.json": { "title": "Start SIPREC" },
+        "POST {CallSid}/Siprec/{Sid}.json": { "title": "Stop SIPREC" },
+        "POST {CallSid}/Streams.json": { "title": "Start a stream" },
+        "POST {CallSid}/Streams/{Sid}.json": { "title": "Stop a stream" },
+        "POST {CallSid}/UserDefinedMessageSubscriptions.json": { "title": "Subscribe to user-defined messages" },
+        "DELETE {CallSid}/UserDefinedMessageSubscriptions/{Sid}.json": { "title": "Unsubscribe from user-defined messages" }
+      }
     },
     "/2010-04-01/Accounts/{AccountSid}/IncomingPhoneNumbers.json": { "fields": { "order": ["sid", "phone_number", "friendly_name", "status", "date_created"] } },
     "/2010-04-01/Accounts/{AccountSid}/Recordings.json": { "fields": { "order": ["sid", "call_sid", "status", "duration", "date_created"] } },
-    "/2010-04-01/Accounts/{AccountSid}/Queues/{QueueSid}/Members.json": {
-      "actions": { "dequeue": { "operation": "POST /2010-04-01/Accounts/{AccountSid}/Queues/{QueueSid}/Members/{CallSid}.json", "title": "Dequeue member" } }
-    }
+    "/2010-04-01/Accounts/{AccountSid}/Queues/{QueueSid}/Members.json": { "actions": { "dequeue": { "operation": "POST /2010-04-01/Accounts/{AccountSid}/Queues/{QueueSid}/Members/{CallSid}.json", "title": "Dequeue member" } } }
   }
 }

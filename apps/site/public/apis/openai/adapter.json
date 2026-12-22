@@ -13,7 +13,11 @@
     "/chat/completions": { "fields": { "order": ["id", "model", "created", "metadata"] } },
     "/organization/audit_logs": { "fields": { "order": ["id", "type", "effective_at", "actor", "project"] } },
     "/organization/projects/{project_id}/service_accounts": { "actions": { "api_keys": { "title": "Create API key" } } },
-    "/organization/webhook_endpoints": { "actions": { "test": { "title": "Send test event" } } },
-    "/webhook_endpoints": { "actions": { "test": { "title": "Send test event" } } }
-  }
+    "/organization/webhook_endpoints": { "actions": { "test": { "title": "Send test event" }, "rotate_secret": { "title": "Rotate signing secret" } } },
+    "/webhook_endpoints": { "actions": { "test": { "title": "Send test event" }, "rotate_secret": { "title": "Rotate signing secret" } } },
+    "/responses": { "actions": { "cancel": { "title": "Cancel response" } } },
+    "/threads/{thread_id}/runs": { "actions": { "cancel": { "title": "Cancel run" } } },
+    "/organization/external_keys": { "actions": { "validate": { "title": "Validate" } } }
+  },
+  "leaveOut": ["*?beta=true"]
 }

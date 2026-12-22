@@ -2,18 +2,16 @@
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
   "securitySchemes": { "BearerToken": { "type": "http", "scheme": "bearer", "description": "The token of a service account or a user." } },
-  "leaveOut": ["*/watch/*", "/api/", "/api/v1/", "/apis/", "/apis/*/"],
+  "leaveOut": ["*/watch/*", "/api/", "/api/v1/", "/apis/", "/apis/*/", "*/proxy", "*/proxy/{path}", "*/exec", "*/attach", "*/portforward"],
   "defaults": { "identifier": ["metadata", "name"], "fields": { "order": ["metadata", "spec", "status"], "hide": ["apiVersion", "kind"] } },
   "resources": {
     "/api/v1/namespaces": {
-      "actions": { "bindings": null },
-      "fields": { "order": ["metadata", "status", "spec"] }
+      "fields": { "order": ["metadata", "status", "spec"] },
+      "actions": { "finalize": { "title": "Finalize" } }
     },
-    "/api/v1/nodes": {
-      "fields": { "order": ["metadata", "status", "spec"] }
-    },
+    "/api/v1/nodes": { "fields": { "order": ["metadata", "status", "spec"] } },
     "/api/v1/namespaces/{namespace}/pods": {
-      "actions": { "binding": null, "eviction": { "title": "Evict" } },
+      "actions": { "eviction": { "title": "Evict" } },
       "fields": { "order": ["metadata", "status", "spec"] }
     },
     "/apis/apps/v1/namespaces/{namespace}/deployments": {
@@ -32,17 +30,9 @@
       "actions": { "scale": { "operation": "PUT /api/v1/namespaces/{namespace}/replicationcontrollers/{name}/scale", "title": "Scale" } },
       "fields": { "order": ["metadata", "status", "spec"] }
     },
-    "/api/v1/namespaces/{namespace}/configmaps": {
-      "fields": { "order": ["metadata", "data"] }
-    },
-    "/api/v1/namespaces/{namespace}/secrets": {
-      "fields": { "order": ["metadata", "type", "data"] }
-    },
-    "/api/v1/namespaces/{namespace}/serviceaccounts": {
-      "actions": { "token": { "title": "Create token" } }
-    },
-    "/apis/batch/v1/namespaces/{namespace}/jobs": {
-      "fields": { "order": ["metadata", "status", "spec"] }
-    }
+    "/api/v1/namespaces/{namespace}/configmaps": { "fields": { "order": ["metadata", "data"] } },
+    "/api/v1/namespaces/{namespace}/secrets": { "fields": { "order": ["metadata", "type", "data"] } },
+    "/api/v1/namespaces/{namespace}/serviceaccounts": { "actions": { "token": { "title": "Create token" } } },
+    "/apis/batch/v1/namespaces/{namespace}/jobs": { "fields": { "order": ["metadata", "status", "spec"] } }
   }
 }

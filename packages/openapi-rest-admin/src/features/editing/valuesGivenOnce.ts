@@ -36,7 +36,7 @@ function placeOfRecord({ recordAt, listAt }: Resource, answer: unknown): string[
   return [recordAt ?? [], listAt].find((at) => at.length > 0 && isObject(valueAt(answer, at))) ?? [];
 }
 
-function textsIn(value: unknown, at: string[] = []): { at: string[]; text: string }[] {
+export function textsIn(value: unknown, at: string[] = []): { at: string[]; text: string }[] {
   const text = textOf(value);
   if (text) return [{ at, text }];
   if (typeof value !== 'object' || value === null) return [];

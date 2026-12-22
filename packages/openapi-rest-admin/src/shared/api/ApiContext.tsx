@@ -7,6 +7,7 @@ interface AdminApi extends OpenedApi {
   version: number;
   base: string;
   pageOf(address: string): string;
+  groupPageOf(tag: string): string;
   addressOf(pathname: string): string;
   knownValues: Map<string, string>;
   openedRecords: OpenedRecords;
@@ -20,6 +21,7 @@ export function ApiProvider({ api, base = '', children }: { api: OpenedApi; base
       ...api,
       base,
       pageOf: (address: string) => `${base}/r${address.replace(/[{}]/g, encodeURIComponent)}`,
+      groupPageOf: (tag: string) => `${base}/actions${tag && `/${encodeURIComponent(tag)}`}`,
       addressOf: (pathname: string) => pathname.slice(`${base}/r`.length),
       knownValues: new Map<string, string>(),
       openedRecords: new OpenedRecords(),

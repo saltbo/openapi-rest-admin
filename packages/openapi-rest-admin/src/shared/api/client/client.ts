@@ -26,6 +26,7 @@ export interface ApiAnswer {
 
 const RESERVED_HEADERS = ['accept', 'content-type', 'authorization'];
 const JSON_TYPE = /[/+]json\b/i;
+const TEXT_TYPE = /^(text\/|application\/([^;]+\+)?(xml|yaml|x-yaml|sql|x-ndjson|jsonl|javascript|x-www-form-urlencoded))/i;
 
 export class ApiClient {
   constructor(
@@ -77,7 +78,7 @@ export class ApiClient {
     const payload = request.body === undefined ? undefined : writeBody(operation.requestBody, request.body);
     const givenHeaders = this.givenHeaders(operation, given);
     const headers = {
-      Accept: operation.response && !operation.response.mediaType.includes('*') ? operation.response.mediaType : 'application/json',
+      Accept: operation.response && !operation.response.mediaType.includes('*') ? operation.response.mediaType : operation.response ? 'application/json' : 'application/json, */*;q=0.5',
       ...(payload?.contentType && { 'Content-Type': payload.contentType }),
       ...givenHeaders,
       ...attached.headers,
@@ -160,21 +161,30 @@ export class ApiClient {
     return response;
   }
 
-  private async readAnswer({ method }: ApiOperation, response: Response): Promise<ApiAnswer> {
+  private async readAnswer({ method, path }: ApiOperation, response: Response): Promise<ApiAnswer> {
     const { status } = response;
     if (!response.ok) throw await readRefusal(response);
     const answer = { status, link: response.headers.get('link') };
-    if (method === 'DELETE') return { ...answer, body: undefined };
-    const text = await response.text();
     const contentType = response.headers.get('content-type') ?? '';
+    if (contentType && !JSON_TYPE.test(contentType) && !TEXT_TYPE.test(contentType)) return { ...answer, body: await readFile(response, path) };
+    const text = await response.text();
     if (text === '') return { ...answer, body: undefined };
     if (contentType && !JSON_TYPE.test(contentType)) return { ...answer, body: text };
     try {
       return { ...answer, body: readJson(text) };
     } catch {
+      if (method === 'DELETE') return { ...answer, body: text };
       throw new ApiError('The response could not be read as JSON.', { kind: 'unreadable', status });
     }
   }
+}
+
+async function readFile(response: Response, path: string): Promise<File | undefined> {
+  const content = await response.blob();
+  if (content.size === 0) return undefined;
+  const named = /filename="?([^";]+)"?/i.exec(response.headers.get('content-disposition') ?? '')?.[1];
+  const name = named ?? path.split('/').findLast((part) => part && !part.startsWith('{')) ?? 'answer';
+  return new File([content], name.replace(/[\\/]/g, '_'));
 }
 
 function buildRequest(url: URL, init: RequestInit): Request {

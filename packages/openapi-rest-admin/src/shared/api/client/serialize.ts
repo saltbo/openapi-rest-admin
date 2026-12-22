@@ -1,6 +1,6 @@
 import { serializeArrayParam, serializeObjectParam } from 'openapi-fetch';
 import qs from 'qs';
-import type { ApiOperation, ApiParameter, ApiRequestBody, FieldEncoding, Schema } from '../openapi';
+import { type ApiOperation, type ApiParameter, type ApiRequestBody, type FieldEncoding, RAW_MEDIA_TYPE, type Schema } from '../openapi';
 import { writeJson } from './exactJson';
 import { type Part, writeParts } from './multipart';
 
@@ -58,6 +58,7 @@ export function writeBody(described: ApiRequestBody | undefined, value: unknown)
   if (/^application\/x-www-form-urlencoded/i.test(mediaType)) {
     return { body: writeForm(value as Values, described!.encoding), contentType: 'application/x-www-form-urlencoded' };
   }
+  if (RAW_MEDIA_TYPE.test(mediaType)) return { body: value as string | Blob, contentType: mediaType };
   return { body: writeJson(value, described?.form), contentType: mediaType.includes('*') ? 'application/json' : mediaType };
 }
 

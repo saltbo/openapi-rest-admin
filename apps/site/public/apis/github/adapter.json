@@ -13,9 +13,9 @@
       },
       "identifier": "name",
       "actions": {
-        "generate": null,
         "merges": { "title": "Merge a branch" },
-        "dispatches": { "title": "Send a repository dispatch event" }
+        "dispatches": { "title": "Send a repository dispatch event" },
+        "topics": { "reachesAll": true }
       },
       "fields": { "order": ["name", "full_name", "private", "description", "language", "visibility", "default_branch", "stargazers_count", "open_issues_count", "updated_at"] }
     },
@@ -27,13 +27,10 @@
         "delete": "DELETE /orgs/{org}"
       },
       "identifier": "login",
-      "fields": { "order": ["login", "id", "description"] }
+      "fields": { "order": ["login", "id", "description"] },
+      "actions": { "post": { "title": "Enable or disable a security feature" } }
     },
-    "/users": {
-      "identifier": "login",
-      "pagination": { "style": "cursor", "parameter": "since", "sizeParameter": "per_page" },
-      "fields": { "order": ["login", "id", "type", "site_admin"] }
-    },
+    "/users": { "identifier": "login", "pagination": { "style": "cursor", "parameter": "since", "sizeParameter": "per_page" }, "fields": { "order": ["login", "id", "type", "site_admin"] } },
     "/organizations": { "pagination": { "style": "cursor", "parameter": "since", "sizeParameter": "per_page" } },
     "/orgs/{org}/members": { "identifier": "login", "fields": { "order": ["login", "id", "type", "site_admin"] } },
     "/notifications": {
@@ -43,7 +40,8 @@
         "delete": "DELETE /notifications/threads/{thread_id}"
       },
       "identifier": "id",
-      "fields": { "order": ["id", "reason", "unread", "subject", "repository", "updated_at"] }
+      "fields": { "order": ["id", "reason", "unread", "subject", "repository", "updated_at"] },
+      "actions": { "put": { "reachesAll": false } }
     },
     "/orgs/{org}/teams": { "fields": { "order": ["name", "slug", "description", "privacy", "permission"] } },
     "/gists": {
@@ -66,14 +64,11 @@
       "actions": {
         "merge": { "operation": "PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge", "title": "Merge" },
         "update-branch": { "operation": "PUT /repos/{owner}/{repo}/pulls/{pull_number}/update-branch", "title": "Update branch" },
-        "codespaces": { "title": "Create a codespace" },
-        "copilot-code-review": null
+        "codespaces": { "title": "Create a codespace" }
       },
       "fields": { "order": ["number", "title", "state", "draft", "user", "head", "base", "merged_at", "created_at", "updated_at"] }
     },
-    "/repos/{owner}/{repo}/releases": {
-      "fields": { "order": ["tag_name", "name", "draft", "prerelease", "published_at", "author"] }
-    },
+    "/repos/{owner}/{repo}/releases": { "fields": { "order": ["tag_name", "name", "draft", "prerelease", "published_at", "author"] } },
     "/repos/{owner}/{repo}/releases/{release_id}/assets": {
       "operations": {
         "read": "GET /repos/{owner}/{repo}/releases/assets/{asset_id}",
@@ -84,18 +79,16 @@
       "fields": { "order": ["name", "label", "state", "content_type", "size", "download_count", "created_at"] }
     },
     "/repos/{owner}/{repo}/labels": { "fields": { "order": ["name", "color", "description", "default"] } },
-    "/repos/{owner}/{repo}/milestones": {
-      "fields": { "order": ["number", "title", "state", "open_issues", "closed_issues", "due_on"] }
-    },
+    "/repos/{owner}/{repo}/milestones": { "fields": { "order": ["number", "title", "state", "open_issues", "closed_issues", "due_on"] } },
     "/repos/{owner}/{repo}/branches": { "identifier": "name", "fields": { "order": ["name", "protected", "commit"] } },
     "/repos/{owner}/{repo}/commits": { "identifier": "sha", "fields": { "order": ["sha", "commit", "author", "committer"] } },
-    "/repos/{owner}/{repo}/collaborators": {
-      "identifier": "login",
-      "fields": { "order": ["login", "id", "role_name", "permissions"] }
-    },
+    "/repos/{owner}/{repo}/collaborators": { "identifier": "login", "fields": { "order": ["login", "id", "role_name", "permissions"] } },
     "/repos/{owner}/{repo}/assignees": { "identifier": "login", "fields": { "order": ["login", "id", "type"] } },
     "/repos/{owner}/{repo}/hooks": {
-      "actions": { "pings": { "title": "Ping" }, "tests": { "title": "Test push" } },
+      "actions": {
+        "pings": { "title": "Ping" },
+        "tests": { "title": "Test push" }
+      },
       "fields": { "order": ["id", "name", "active", "events", "config", "updated_at"] }
     },
     "/repos/{owner}/{repo}/actions/workflows": {
@@ -103,8 +96,8 @@
       "fields": { "order": ["id", "name", "state", "path", "updated_at"] }
     },
     "/repos/{owner}/{repo}/actions/runs": {
-      "actions": { "deployment_protection_rule": null },
-      "fields": { "order": ["id", "display_title", "event", "status", "conclusion", "head_branch", "run_number", "created_at"] }
+      "fields": { "order": ["id", "display_title", "event", "status", "conclusion", "head_branch", "run_number", "created_at"] },
+      "actions": { "logs": { "reachesAll": true } }
     },
     "/repos/{owner}/{repo}/actions/runs/{run_id}/jobs": {
       "operations": { "read": "GET /repos/{owner}/{repo}/actions/jobs/{job_id}" },
@@ -112,9 +105,51 @@
       "fields": { "order": ["id", "name", "status", "conclusion", "started_at", "completed_at", "runner_name"] }
     },
     "/repos/{owner}/{repo}/commits/{ref}/check-runs": {
-      "operations": { "read": "GET /repos/{owner}/{repo}/check-runs/{check_run_id}", "update": "PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}" },
+      "operations": {
+        "read": "GET /repos/{owner}/{repo}/check-runs/{check_run_id}",
+        "update": "PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}"
+      },
       "identifier": "id",
       "fields": { "order": ["id", "name", "status", "conclusion", "started_at", "completed_at"] }
-    }
+    },
+    "/repos/{owner}/{repo}/notifications": { "actions": { "put": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/pulls/{pull_number}/merge-async": { "actions": { "put": { "reachesAll": false } } },
+    "/orgs/{org}/attestations/{subject_digest}": { "actions": { "delete": { "reachesAll": false } } },
+    "/users/{username}/attestations/{subject_digest}": { "actions": { "delete": { "reachesAll": false } } },
+    "/orgs/{org}/secret-scanning/custom-patterns": { "actions": { "delete": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/secret-scanning/custom-patterns": { "actions": { "delete": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/actions/caches": { "actions": { "delete": { "reachesAll": false, "title": "Delete caches by key" } } },
+    "/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/apps": { "actions": { "delete": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/teams": { "actions": { "delete": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/users": { "actions": { "delete": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/interaction-limits/pulls/bypass-list": { "actions": { "put": { "reachesAll": false, "title": "Add users to the bypass list" }, "delete": { "reachesAll": false, "title": "Remove users from the bypass list" } } },
+    "/user/emails": { "actions": { "delete": { "reachesAll": false } } },
+    "/user/social_accounts": { "actions": { "delete": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/branches/{branch}/protection/required_status_checks": { "actions": { "PUT contexts": { "reachesAll": true } } },
+    "/orgs/{org}/organization-roles": { "actions": { "DELETE teams/{team_slug}": { "reachesAll": true }, "DELETE users/{username}": { "reachesAll": true } } },
+    "/orgs/{org}/personal-access-token-requests": { "actions": { "post": { "title": "Review a token request" } } },
+    "/orgs/{org}/personal-access-tokens": { "actions": { "post": { "title": "Update token access" } } },
+    "/orgs/{org}/properties/installations": {
+      "actions": {
+        "DELETE values/{property_name}": { "title": "Delete a property value" },
+        "PATCH values/{property_name}": { "title": "Change a property value" },
+        "PATCH values": { "title": "Set external property values" }
+      }
+    },
+    "/user/codespaces": { "actions": { "publish": { "title": "Publish to a new repository" } } },
+    "/orgs/{org}/properties/values": { "actions": { "patch": { "title": "Set property values for repositories" } } },
+    "/orgs/{org}/actions/permissions/repositories": { "actions": { "put": { "title": "Set repositories enabled for Actions" } } },
+    "/orgs/{org}/actions/permissions/self-hosted-runners/repositories": { "actions": { "put": { "title": "Set repositories for self-hosted runners" } } },
+    "/orgs/{org}/actions/runner-groups/{runner_group_id}/repositories": { "actions": { "put": { "title": "Set repository access for the group" } } },
+    "/orgs/{org}/actions/runners/{runner_id}/labels": { "actions": { "put": { "title": "Set custom labels" }, "delete": { "title": "Remove all custom labels" } } },
+    "/repos/{owner}/{repo}/actions/runners/{runner_id}/labels": { "actions": { "put": { "title": "Set custom labels" }, "delete": { "title": "Remove all custom labels" } } },
+    "/orgs/{org}/actions/runners": { "actions": { "generate-jitconfig": { "title": "Create just-in-time runner config" } } },
+    "/repos/{owner}/{repo}/actions/runners": { "actions": { "generate-jitconfig": { "title": "Create just-in-time runner config" } } },
+    "/orgs/{org}/copilot/coding-agent/permissions/repositories": { "actions": { "put": { "title": "Set repositories for Copilot cloud agent" } } },
+    "/orgs/{org}/dependabot/repository-access": { "actions": { "patch": { "title": "Update Dependabot repository access" } } },
+    "/repos/{owner}/{repo}/dependabot/updates": { "actions": { "multi-ecosystem-groups": { "title": "Trigger multi-ecosystem group updates" } } },
+    "/orgs/{org}/copilot/billing": { "actions": { "DELETE selected_teams": { "title": "Remove teams from Copilot" }, "DELETE selected_users": { "title": "Remove users from Copilot" } } },
+    "/enterprises/{enterprise}/code-security/configurations": { "actions": { "defaults": { "title": "Set as the default configuration" } } },
+    "/orgs/{org}/code-security/configurations": { "actions": { "defaults": { "title": "Set as the default configuration" } } }
   }
 }

@@ -19,13 +19,13 @@ const LONG_TEXT_LENGTH = 1000;
 const LONGEST_NAME = 60;
 const LONG_TEXT = ['description', 'content', 'body', 'text', 'notes', 'note', 'comment', 'message', 'bio', 'summary'];
 
-export function describeForm(operation: ApiOperation, resource: Resource, { fixed = [] }: FormOptions = {}): FormDescription {
+export function describeForm(operation: ApiOperation, resource: Resource | undefined, { fixed = [] }: FormOptions = {}): FormDescription {
   const form = operation.requestBody?.form;
   if (!form) return { schema: { type: 'object', properties: {} }, uiSchema: {}, fields: [] };
-  if (!form.properties) return { schema: writeSchema(form), uiSchema: describeField('', form), fields: [] };
+  if (!form.properties) return { schema: writeSchema(form), uiSchema: describeField('content', form), fields: [] };
 
   const all = Object.entries(form.properties as Record<string, Schema>);
-  const shown = inOrder(all.filter(([name, field]) => !field.readOnly && !resource.hiddenFields.includes(name)), resource);
+  const shown = inOrder(all.filter(([name, field]) => !field.readOnly && !resource?.hiddenFields.includes(name)), resource);
   const names = shown.map(([name]) => name);
   const { schema, uiSchema } = writeObject(form, shown);
   for (const name of names.filter((candidate) => fixed.includes(candidate))) uiSchema[name] = { ...uiSchema[name], 'ui:readonly': true };
@@ -112,7 +112,7 @@ function closestVariant(value: object, schema: Schema): Schema | undefined {
   return variants.sort((a, b) => known(b) - known(a))[0];
 }
 
-function inOrder(fields: [string, Schema][], { fields: shown, schema }: Resource): [string, Schema][] {
+function inOrder(fields: [string, Schema][], { fields: shown = [], schema = {} }: Partial<Resource> = {}): [string, Schema][] {
   const isOrdered = shown.some(({ name }) => 'x-order' in (schema.properties?.[name] ?? {}));
   const placeOf = ([name, field]: [string, Schema]) => {
     const place = shown.findIndex((candidate) => candidate.name === name);

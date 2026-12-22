@@ -1,7 +1,7 @@
 import { ChevronRightIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { hasList, recordParametersOf, type Resource, type UnassignedOperation, type UnassignedReason, useApi } from '~/shared/api';
+import { type ActionGroup, hasList, recordParametersOf, type Resource, type UnassignedOperation, type UnassignedReason, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
@@ -13,7 +13,7 @@ const MOST_LISTED = 50;
 export function ResourceOverview() {
   const t = useText();
   const { parser } = useApi();
-  const groups = useMemo(() => groupByTag(indexResources(parser.getResources())), [parser]);
+  const groups = useMemo(() => groupByTag(indexResources(parser.getResources()), parser.getActionGroups()), [parser]);
   const alone = groups.filter(isNamedByItsEntry);
   const unassigned = parser.getUnassignedOperations();
   return (
@@ -28,11 +28,12 @@ export function ResourceOverview() {
       ) : (
         <div className="flex flex-col gap-8">
           {alone.length > 0 && <Entries entries={alone.flatMap((group) => group.entries)} />}
-          {groups.filter((group) => !alone.includes(group)).map(({ tag, entries, details }) => (
+          {groups.filter((group) => !alone.includes(group)).map(({ tag, entries, details, actions }) => (
             <section key={tag} aria-label={tag || t.other} className="flex flex-col gap-2">
               {(tag || groups.length > 1) && <h2 className="font-medium text-muted-foreground">{tag || t.other}</h2>}
-              <Entries entries={entries} />
+              {entries.length > 0 && <Entries entries={entries} />}
               {details.length > 0 && <Details entries={details} />}
+              {actions && <ActionsLink group={actions} />}
             </section>
           ))}
         </div>
@@ -88,6 +89,17 @@ function ResourceLink({ resource, title }: { resource: Resource; title: string }
       <span className="font-medium group-hover/link:text-primary">{title}</span>
       <span className="font-mono text-xs wrap-anywhere text-muted-foreground">{resource.id}</span>
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+    </Link>
+  );
+}
+
+function ActionsLink({ group }: { group: ActionGroup }) {
+  const t = useText();
+  const { groupPageOf } = useApi();
+  return (
+    <Link to={groupPageOf(group.tag)} className="group/link flex min-w-0 flex-col gap-0.5 rounded-md py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring">
+      <span className="font-medium group-hover/link:text-primary">{t.actions}</span>
+      <span className="text-xs text-muted-foreground">{t.actionCount(group.actions.length)}</span>
     </Link>
   );
 }

@@ -84,6 +84,13 @@ Feature: Adapters
     Then the action carries the new title, or is absent and its operation says that the adapter left it out
     And an adapter that names an action the document does not give is refused with its place
 
+  @adapters/action-reaches-all @unit
+  Scenario: An adapter says whether an action reaches everything
+    Given an operation on a whole list that only touches what is named in it, and one elsewhere that deletes everything
+    When an adapter says so of each
+    Then the first is an ordinary action
+    And the second is confirmed like one that empties a list
+
   @adapters/mistake-says-where @unit
   Scenario: A mistake in an adapter is refused with its place
     Given an adapter that names an operation, a field, or a setting that does not exist

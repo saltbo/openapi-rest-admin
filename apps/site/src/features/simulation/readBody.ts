@@ -1,16 +1,15 @@
 import type { Operation, Schema } from 'openapi-rest-admin';
 import qs from 'qs';
-import { type Fields, isObject } from './places';
+import type { Fields } from './places';
 
 const SEPARATORS: Record<string, string> = { form: ',', spaceDelimited: '%20', pipeDelimited: '|' };
 
-export async function readBody(request: Request, { requestBody }: Operation): Promise<Fields> {
+export async function readBody(request: Request, { requestBody }: Operation): Promise<unknown> {
   const contentType = request.headers.get('content-type') ?? '';
   if (contentType.startsWith('multipart/form-data')) return readParts(await request.formData());
   const text = await request.text();
   if (contentType.startsWith('application/x-www-form-urlencoded')) return readForm(text, requestBody);
-  const body: unknown = JSON.parse(text);
-  return isObject(body) ? body : {};
+  return /[/+]json/i.test(contentType) ? JSON.parse(text) : text;
 }
 
 function readForm(text: string, requestBody: Operation['requestBody']): Fields {

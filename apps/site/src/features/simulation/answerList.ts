@@ -28,7 +28,7 @@ export function answerList(resource: Resource, collection: Collection, url: URL)
   return Response.json(answer, isUnsaid && hasMore ? { headers: { link: `<${addressAt(url, pagination.parameter!, collection.identifierOf(records[end - 1]) ?? String(end))}>; rel="next"` } } : {});
 }
 
-function select(resource: Resource, collection: Collection, query: URLSearchParams): Fields[] {
+export function select(resource: Resource, collection: Collection, query: URLSearchParams): Fields[] {
   const { operations, schema, pagination } = resource;
   const paging = [pagination.parameter, pagination.sizeParameter];
   const filters = operations.list!.parameters.flatMap((parameter) => {

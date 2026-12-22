@@ -11,6 +11,8 @@ const LIST_OF_CHANGES = /^application\/json-patch\+json/i;
 const MAP_FEATURES = /^application\/(vnd\.)?geo\+json/i;
 const JSON_MEDIA_TYPE = /^(application\/json|[^/]+\/([^;]+\+)?json|\*\/\*|application\/\*)\s*(;|$)/i;
 const FORM_LEVELS = 4;
+const RESPONSE_LEVELS = 3;
+export const RAW_MEDIA_TYPE = /^(text\/(?!event-stream)|application\/(octet-stream|(x-)?yaml|sql))/i;
 const FORM_MEDIA_TYPE = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i;
 
 export function readApi(document: SourceDocument, reader: SchemaReader, documentUrl: string | null, adapted: Raw = {}): ApiModel {
@@ -97,7 +99,7 @@ function readParameters(sources: unknown[], reader: SchemaReader): ApiParameter[
 
 function readRequestBody(source: unknown, reader: SchemaReader): ApiOperation['requestBody'] {
   const requestBody = reader.follow(source);
-  const body = requestBody && (pickBody(requestBody, JSON_MEDIA_TYPE, reader) ?? pickBody(requestBody, FORM_MEDIA_TYPE, reader));
+  const body = requestBody && (pickBody(requestBody, JSON_MEDIA_TYPE, reader) ?? pickBody(requestBody, FORM_MEDIA_TYPE, reader) ?? pickBody(requestBody, RAW_MEDIA_TYPE, reader));
   if (!body) return undefined;
   let form: Schema | undefined;
   return {
@@ -105,17 +107,27 @@ function readRequestBody(source: unknown, reader: SchemaReader): ApiOperation['r
     required: requestBody.required ?? false,
     encoding: reader.follow(requestBody.content[body.mediaType])?.encoding ?? {},
     get form() {
-      return (form ??= reader.expandRecord(body.schema, FORM_LEVELS));
+      return (form ??= RAW_MEDIA_TYPE.test(body.mediaType) ? textOrFile(body.mediaType) : reader.expandRecord(body.schema, FORM_LEVELS));
     },
   };
 }
+
+const textOrFile = (mediaType: string): Schema => ({ type: 'string', ...(/octet-stream/i.test(mediaType) && { format: 'binary' }) });
 
 function readResponse(responses: Raw = {}, reader: SchemaReader): ApiOperation['response'] {
   const declared = Object.keys(responses).filter((status) => /^2/.test(status)).sort();
   const statuses = declared.length > 0 ? declared : ['default'];
   for (const status of statuses) {
     const body = pickBody(reader.follow(responses[status]) ?? {}, JSON_MEDIA_TYPE, reader);
-    if (body) return { ...body, status };
+    if (!body) continue;
+    let content: Schema | undefined;
+    return {
+      ...body,
+      status,
+      get content() {
+        return (content ??= reader.expandRecord(body.schema, RESPONSE_LEVELS));
+      },
+    };
   }
   return undefined;
 }

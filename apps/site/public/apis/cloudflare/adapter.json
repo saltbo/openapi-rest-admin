@@ -5,16 +5,34 @@
     "/zones": {
       "actions": {
         "purge_cache": { "operation": "POST /zones/{zone_id}/purge_cache", "title": "Purge cached files" },
-        "activation_check": { "operation": "PUT /zones/{zone_id}/activation_check", "title": "Rerun the activation check" }
+        "activation_check": { "operation": "PUT /zones/{zone_id}/activation_check", "title": "Rerun the activation check" },
+        "DELETE {zone_id}/purge_cache": { "title": "Purge cached content (deprecated)" }
       },
       "fields": { "order": ["id", "name", "status", "type", "paused", "created_on"] }
     },
-    "/zones/{zone_id}/dns_records": { "fields": { "order": ["id", "type", "name", "content", "ttl", "proxied"] } },
+    "/zones/{zone_id}/dns_records": {
+      "fields": { "order": ["id", "type", "name", "content", "ttl", "proxied"] },
+      "actions": {
+        "batch": { "title": "Run batch DNS record changes" },
+        "scan": { "title": "Scan and add DNS records" }
+      }
+    },
     "/zones/{zone_id}/pagerules": { "fields": { "order": ["id", "status", "priority", "targets", "actions"] } },
     "/zones/{zone_id}/workers/routes": { "fields": { "order": ["id", "pattern", "script"] } },
-    "/zones/{zone_id}/firewall/rules": { "fields": { "order": ["id", "description", "action", "paused", "priority"] } },
+    "/zones/{zone_id}/firewall/rules": {
+      "fields": { "order": ["id", "description", "action", "paused", "priority"] },
+      "actions": {
+        "put": { "reachesAll": false },
+        "delete": { "reachesAll": false }
+      }
+    },
     "/zones/{zone_id}/rulesets": {
-      "pagination": { "style": "cursor", "parameter": "cursor", "sizeParameter": "per_page", "nextAt": ["result_info", "cursors", "after"] },
+      "pagination": {
+        "style": "cursor",
+        "parameter": "cursor",
+        "sizeParameter": "per_page",
+        "nextAt": ["result_info", "cursors", "after"]
+      },
       "fields": { "order": ["id", "name", "kind", "phase", "version", "last_updated"] }
     },
     "/accounts": {
@@ -26,22 +44,25 @@
     },
     "/accounts/{account_id}/members": { "fields": { "order": ["id", "user", "status", "roles"] } },
     "/accounts/{account_id}/rulesets": {
-      "pagination": { "style": "cursor", "parameter": "cursor", "sizeParameter": "per_page", "nextAt": ["result_info", "cursors", "after"] },
+      "pagination": {
+        "style": "cursor",
+        "parameter": "cursor",
+        "sizeParameter": "per_page",
+        "nextAt": ["result_info", "cursors", "after"]
+      },
       "fields": { "order": ["id", "name", "kind", "phase", "version", "last_updated"] }
     },
-    "/accounts/{account_id}/workers/scripts": {
-      "identifier": "id",
-      "operations": { "read": null },
-      "actions": { "assets-upload-session": null },
-      "fields": { "order": ["id", "modified_on", "created_on", "usage_model", "compatibility_date"] }
-    },
+    "/accounts/{account_id}/workers/scripts": { "identifier": "id", "operations": { "read": null }, "fields": { "order": ["id", "modified_on", "created_on", "usage_model", "compatibility_date"] } },
     "/accounts/{account_id}/storage/kv/namespaces": { "fields": { "order": ["id", "title"] } },
-    "/accounts/{account_id}/r2/buckets": {
-      "fields": { "order": ["name", "location", "storage_class", "creation_date"] }
-    },
+    "/accounts/{account_id}/r2/buckets": { "fields": { "order": ["name", "location", "storage_class", "creation_date"] } },
     "/accounts/{account_id}/d1/database": {
       "identifier": "uuid",
-      "actions": { "raw": { "title": "Run SQL, rows as arrays" }, "query": { "title": "Run SQL" } },
+      "actions": {
+        "raw": { "title": "Run SQL, rows as arrays" },
+        "query": { "title": "Run SQL" },
+        "import": { "title": "Import SQL into database" },
+        "restore": { "title": "Restore to a bookmark or point in time" }
+      },
       "fields": { "order": ["uuid", "name", "version", "num_tables", "file_size", "created_at"] }
     },
     "/accounts/{account_id}/cfd_tunnel": {
@@ -49,6 +70,101 @@
       "fields": { "order": ["id", "name", "status", "tun_type", "created_at"] }
     },
     "/accounts/{account_id}/pages/projects": { "fields": { "order": ["name", "production_branch", "subdomain", "created_on"] } },
-    "/user/tokens": { "fields": { "order": ["id", "name", "status", "expires_on", "last_used_on"] } }
+    "/user/tokens": { "fields": { "order": ["id", "name", "status", "expires_on", "last_used_on"] } },
+    "/accounts/{account_id}/email-security/settings/domains": { "actions": { "delete": { "reachesAll": false } } },
+    "/accounts/{account_id}/magic/cf_interconnects": { "actions": { "put": { "reachesAll": false } } },
+    "/accounts/{account_id}/magic/gre_tunnels": { "actions": { "put": { "reachesAll": false } } },
+    "/accounts/{account_id}/magic/ipsec_tunnels": { "actions": { "put": { "reachesAll": false } } },
+    "/accounts/{account_id}/magic/routes": { "actions": { "put": { "reachesAll": false }, "delete": { "reachesAll": false } } },
+    "/accounts/{account_id}/mnm/rules": { "actions": { "put": { "reachesAll": false } } },
+    "/accounts/{account_id}/r2/buckets/{bucket_name}/objects": { "actions": { "delete": { "reachesAll": false } } },
+    "/accounts/{account_id}/rules/lists/{list_id}/items": { "actions": { "delete": { "reachesAll": false } } },
+    "/accounts/{account_id}/secrets_store/stores/{store_id}/secrets": { "actions": { "delete": { "reachesAll": false } } },
+    "/accounts/{account_id}/workers/dispatch/namespaces/{dispatch_namespace}/scripts/{script_name}/secrets": { "actions": { "put": { "reachesAll": false } } },
+    "/accounts/{account_id}/workers/scripts/{script_name}/secrets": { "actions": { "put": { "reachesAll": false } } },
+    "/accounts/{account_id}/workers/domains": { "actions": { "put": { "reachesAll": false } } },
+    "/accounts/{account_id}/queues/{queue_id}/purge": { "actions": { "post": { "reachesAll": true } } },
+    "/accounts/{account_id}/queues": { "actions": { "POST {queue_id}/messages/ack": { "title": "Acknowledge or retry messages" }, "POST {queue_id}/messages/preview/ack": { "title": "Delete previewed messages" } } },
+    "/accounts/{account_id}/intel/indicator-feeds": { "actions": { "snapshot": { "title": "Update feed data" } } },
+    "/accounts/{account_id}/intel/attack-surface-report/issues": { "actions": { "dismiss": { "title": "Archive insight" } } },
+    "/accounts/{account_id}/security-center/insights": { "actions": { "dismiss": { "title": "Archive insight" }, "classification": { "title": "Change insight classification" } } },
+    "/accounts/{account_id}/r2-catalog/{bucket_name}": { "actions": { "enable": { "title": "Enable R2 catalog" } } },
+    "/accounts/{account_id}/media/live_inputs": { "actions": { "disable": { "title": "Disable live input" }, "enable": { "title": "Enable live input" }, "rotate_keys": { "title": "Rotate live input keys" } } },
+    "/accounts/{account_id}/stream/live_inputs": { "actions": { "disable": { "title": "Disable live input" }, "enable": { "title": "Enable live input" }, "rotate_keys": { "title": "Rotate live input keys" } } },
+    "/accounts/{account_id}/pages/projects/{project_name}/deployments": { "actions": { "retry": { "title": "Retry deployment" }, "rollback": { "title": "Roll back to this deployment" } } },
+    "/accounts/{account_id}/slurper/jobs": { "actions": { "abort": { "title": "Abort job" }, "pause": { "title": "Pause job" }, "resume": { "title": "Resume job" } } },
+    "/accounts/{account_id}/media/{identifier}/captions": { "actions": { "generate": { "title": "Generate captions with AI" } } },
+    "/accounts/{account_id}/stream/{identifier}/captions": { "actions": { "generate": { "title": "Generate captions with AI" } } },
+    "/accounts/{account_id}/workers/dispatch/namespaces/{dispatch_namespace}/scripts": {
+      "actions": {
+        "content": { "title": "Replace script content" },
+        "PUT {script_name}/tags": { "title": "Replace script tags" },
+        "assets-upload-session": { "title": "Create assets upload session" },
+        "secrets-bulk": { "title": "Change several secrets" }
+      }
+    },
+    "/accounts/{account_id}/email-security/investigate": { "actions": {} },
+    "/accounts/{account_id}/tokens": { "actions": { "value": { "title": "Roll token secret" } } },
+    "/accounts/{account_id}/ai-search/namespaces/{namespace}/instances/{id}/items": { "actions": { "put": { "reachesAll": false } } },
+    "/accounts/{account_id}/alerting/v3/silences": { "actions": { "put": { "reachesAll": false } } },
+    "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators": { "actions": { "delete": { "reachesAll": false } } },
+    "/accounts/{account_id}/cloudforce-one/requests/{request_id}/asset/{asset_id}": { "actions": { "put": { "reachesAll": false }, "delete": { "reachesAll": false } } },
+    "/accounts/{account_id}/devices/registrations": { "actions": { "delete": { "reachesAll": false } } },
+    "/accounts/{account_id}/ai-search/namespaces/{namespace}/instances": { "actions": { "purge_cache": { "reachesAll": true } } },
+    "/accounts/{account_id}/builds/workers": { "actions": { "purge_build_cache": { "reachesAll": true } } },
+    "/accounts/{account_id}/basin-catalog/{bucket_name}": { "actions": { "enable": { "title": "Enable R2 bucket as a catalog" } } },
+    "/accounts/{account_id}/containers/registries": { "actions": { "credentials": { "title": "Generate registry credentials" } } },
+    "/accounts/{account_id}/abuse-reports": { "actions": { "post": { "title": "Submit an abuse report" } } },
+    "/accounts/{account_id}/access/apps": { "actions": { "PUT {app_id}/settings": { "title": "Replace application settings" }, "PATCH {app_id}/settings": { "title": "Update some application settings" } } },
+    "/accounts/{account_id}/access/identity_providers": { "actions": { "saml_certificate": { "title": "Create SAML encryption certificate" } } },
+    "/accounts/{account_id}/calls/apps": { "actions": { "rotate": { "title": "Rotate app secret (deprecated)" } } },
+    "/accounts/{account_id}/cloudforce-one/v2/requests/{project_type}": {
+      "actions": {
+        "multipart": { "title": "Start a chunked asset upload" },
+        "abort": { "title": "Abort a chunked asset upload" },
+        "complete": { "title": "Complete a chunked asset upload" },
+        "upload": { "title": "Upload an asset to the request" }
+      }
+    },
+    "/accounts/{account_id}/cloudforce-one/v2/requests/{project_type}/{request_id}/messages": { "actions": { "new": { "title": "Add a follow-on message" } } },
+    "/accounts/{account_id}/cloudforce-one/v2/threat-signals/articles/{article_id}/skills": { "actions": { "run": { "title": "Run skill on this article" } } },
+    "/accounts/{account_id}/dlp/datasets": { "actions": { "versions": { "title": "Set column information for upload" } } },
+    "/accounts/{account_id}/dlp/document_fingerprints": { "actions": { "post": { "title": "Update document fingerprint" } } },
+    "/accounts/{account_id}/data-security/posture/webhooks": { "actions": { "POST evaluate": { "title": "Test a new webhook" } } },
+    "/accounts/{account_id}/data-security/posture/findings": { "actions": { "reset_finding_severity": { "title": "Reset finding severity" } } },
+    "/accounts/{account_id}/data-security/posture/findings/{finding_id}/instances": { "actions": { "unarchive": { "title": "Unarchive a finding" } } },
+    "/accounts/{account_id}/devices/policy/{policy_id}/include": { "actions": { "put": { "title": "Set the Split Tunnel include list" } } },
+    "/accounts/{account_id}/devices/policy/{policy_id}/exclude": { "actions": { "put": { "title": "Set the Split Tunnel exclude list" } } },
+    "/accounts/{account_id}/devices/policy/{policy_id}/fallback_domains": { "actions": { "put": { "title": "Set the Local Domain Fallback list" } } },
+    "/accounts/{account_id}/cloudforce-one/rules/structured": { "actions": { "resubmit": { "title": "Revise and resubmit rejected approval" } } },
+    "/accounts/{account_id}/billing/profile": { "actions": { "payment-method": { "title": "Start adding a payment method" } } },
+    "/zones/{zone_id}/api_gateway/labels/user": { "actions": { "delete": { "reachesAll": false }, "operation": { "reachesAll": true } } },
+    "/zones/{zone_id}/api_gateway/operations": { "actions": { "delete": { "reachesAll": false }, "PUT {operation_id}/labels": { "reachesAll": true }, "schema_validation": { "title": "Update schema validation settings" } } },
+    "/zones/{zone_id}/filters": { "actions": { "put": { "reachesAll": false }, "delete": { "reachesAll": false } } },
+    "/zones/{zone_id}/origin_tls_client_auth/hostnames": { "actions": { "put": { "reachesAll": false, "title": "Set hostname client authentication" } } },
+    "/zones/{zone_id}/settings/zaraz/history": { "actions": { "put": { "reachesAll": false } } },
+    "/zones/{zone_id}/cache/cache_reserve_clear": { "actions": { "post": { "reachesAll": true, "title": "Clear Cache Reserve" } } },
+    "/zones/{zone_id}/smart_shield/cache_reserve_clear": { "actions": { "post": { "reachesAll": true, "title": "Clear Cache Reserve" } } },
+    "/zones/{zone_id}/api_gateway/labels/managed": { "actions": { "operation": { "reachesAll": true } } },
+    "/zones/{zone_id}/token_validation/config": { "actions": { "PUT {config_id}/credentials": { "reachesAll": true } } },
+    "/zones/{zone_id}/cloud_connector/rules": { "actions": { "put": { "title": "Replace Cloud Connector rules" } } },
+    "/zones/{zone_id}/environments": { "actions": { "DELETE {environment_id}/purge_cache": { "title": "Purge environment cache (deprecated)" }, "put": { "title": "Replace zone environments" } } },
+    "/zones/{zone_id}/custom_hostnames": {
+      "actions": {
+        "DELETE {custom_hostname_id}/certificate_pack/{certificate_pack_id}/certificates/{certificate_id}": { "title": "Delete hostname certificate and key" },
+        "PUT {custom_hostname_id}/certificate_pack/{certificate_pack_id}/certificates/{certificate_id}": { "title": "Replace hostname certificate and key" }
+      }
+    },
+    "/zones/{zone_id}/ai-security/custom-topics": { "actions": { "put": { "title": "Replace AI Security custom topics" } } },
+    "/zones/{zone_id}/security-center/insights": { "actions": { "classification": { "title": "Update insight classification" }, "dismiss": { "title": "Archive insight" } } },
+    "/{account_or_zone}/{account_or_zone_id}/security-center/insights": { "actions": { "classification": { "title": "Update insight classification" }, "dismiss": { "title": "Archive insight" } } },
+    "/zones/{zone_id}/ssl/certificate_packs": { "actions": { "order": { "title": "Order an Advanced certificate pack" } } },
+    "/zones/{zone_id}/email/routing/dns": { "actions": { "delete": { "title": "Disable Email Routing and remove MX" } } },
+    "/zones/{zone_id}/schema_validation/settings/operations": { "actions": { "patch": { "title": "Edit schema validation per operation" } } },
+    "/zones/{zone_id}/origin/cloud_regions": { "actions": { "PUT batch": { "title": "Add or update origin region mappings" } } },
+    "/user/load_balancers/pools": { "actions": { "patch": { "title": "Update pools" } } },
+    "/accounts/{account_id}/access/apps/{app_id}/policies": { "actions": { "make_reusable": { "title": "Convert to a reusable policy" } } },
+    "/accounts/{account_id}/subscriptions": { "actions": { "append": { "title": "Append an action" } } },
+    "/accounts/{account_id}/workers/observability/issues": { "actions": { "notification-runs": { "title": "Run notification" } } }
   }
 }

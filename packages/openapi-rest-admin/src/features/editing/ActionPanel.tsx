@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import type { ApiAnswer, Resource, ResourceAction } from '~/shared/api';
+import { type ApiParameter, type Resource, type ResourceAction, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Confirm } from '~/shared/ui/confirm';
 import { FieldGroup } from '~/shared/ui/field';
@@ -10,14 +10,17 @@ import { type FieldText, isFieldEmpty, readFieldText, ValueField, writeFieldText
 import { RequestError } from '~/features/connection';
 import { AnswerPanel, isEmptyAnswer } from './AnswerPanel';
 import { BodyForm } from './BodyForm';
+import { ConfirmAll } from './ConfirmAll';
 import { FormFooter } from './FormFooter';
 import { describeForm, describesNoFields } from './formSchema';
 import { LeaveGuard } from './LeaveGuard';
+import { secretsIn } from './secretsIn';
 import { SendProblem } from './SendProblem';
-import { useChange } from './useChange';
+import { type Change, useChange } from './useChange';
+import type { GivenValue } from './valuesGivenOnce';
 
 interface ActionPanelProps {
-  resource: Resource;
+  resource?: Resource;
   action: ResourceAction;
   page: string;
   record?: Record<string, unknown>;
@@ -28,30 +31,54 @@ interface ActionPanelProps {
 export function ActionPanel({ resource, action, page, record, name, onClose }: ActionPanelProps) {
   const t = useText();
   const toasts = useToastManager();
-  const { operation, title } = action;
+  const { knownValues } = useApi();
+  const { operation, title, reachesAll } = action;
   const hasChanges = useRef(false);
-  const [answer, setAnswer] = useState<ApiAnswer>();
+  const [answer, setAnswer] = useState<{ body: unknown; secrets: GivenValue[] }>();
+  const [unconfirmed, setUnconfirmed] = useState<Change>();
   const form = useMemo(() => describeForm(operation, resource), [operation, resource]);
-  const asked = operation.parameters.filter((parameter) => parameter.in === 'query');
-  const [texts, setTexts] = useState(() => asked.map(({ name: parameter, schema }) => writeFieldText(schema, action.query[parameter] ?? schema.default)));
+  const asked = useMemo(() => askedValues(action), [action]);
+  const placeOf = (parameter: string) => operation.path.slice(0, operation.path.indexOf(`{${parameter}}`) + parameter.length + 2);
+  const [texts, setTexts] = useState(() =>
+    asked.map(({ name: parameter, in: place, schema }) =>
+      writeFieldText(schema, place === 'path' ? knownValues.get(placeOf(parameter)) : (action.query[parameter] ?? schema.default)),
+    ),
+  );
   const [problems, setProblems] = useState<(string | undefined)[]>([]);
-  const run = useChange({ resource, page, record }, action, (given) => {
+  const run = useChange({ resource, page, record }, action, ({ body }, { body: sent }) => {
     hasChanges.current = false;
     toasts.add({ type: 'success', title: t.ran(title) });
-    if (!isEmptyAnswer(given.body)) setAnswer(given);
-    else onClose();
+    if (isEmptyAnswer(body)) onClose();
+    else setAnswer({ body, secrets: secretsIn(body, sent) });
   });
 
   if (answer) {
-    return <AnswerPanel title={t.ran(title)} answer={answer.body} onClose={onClose} />;
+    return <AnswerPanel title={t.ran(title)} answer={answer.body} given={answer.secrets} onClose={onClose} />;
   }
 
   const question = t.runQuestion(title, name);
   if (asked.length === 0 && describesNoFields(form)) {
     const send = () => run.mutate({ body: operation.requestBody && {} });
+    const problem = run.error && <RequestError error={run.error} onRetry={send} />;
+    if (reachesAll) {
+      return (
+        <ConfirmAll resource={resource} action={action} page={page} name={name} isWorking={run.isPending} onConfirm={send} onCancel={onClose}>
+          {problem}
+        </ConfirmAll>
+      );
+    }
     return (
-      <Confirm isOpen title={question} description={<Markdown text={operation.description ?? t.runHint} className="max-h-48 overflow-y-auto text-left" />} confirm={t.run} isWorking={run.isPending} onConfirm={send} onCancel={onClose}>
-        {run.error && <RequestError error={run.error} onRetry={send} />}
+      <Confirm
+        isOpen
+        title={question}
+        description={<Markdown text={operation.description ?? t.runHint} className="max-h-48 overflow-y-auto text-left" />}
+        confirm={t.run}
+        isDestructive={operation.method === 'DELETE'}
+        isWorking={run.isPending}
+        onConfirm={send}
+        onCancel={onClose}
+      >
+        {problem}
       </Confirm>
     );
   }
@@ -60,8 +87,16 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
     const found = asked.map(({ name: parameter, required, schema }, index) => problemOf(texts[index], () => readFieldText(schema, texts[index]), required ? t.fillIn(parameter) : undefined, t.jsonInvalid));
     setProblems(found);
     if (found.some(Boolean)) return;
-    const given = asked.flatMap(({ name: parameter, schema }, index) => (isFieldEmpty(texts[index]) ? [] : [[parameter, readFieldText(schema, texts[index])]]));
-    run.mutate({ query: Object.fromEntries(given), body: operation.requestBody ? (body ?? {}) : undefined });
+    const given = (wanted: 'path' | 'query') =>
+      Object.fromEntries(
+        asked.flatMap(({ name: parameter, in: place, schema }, index) => (place !== wanted || isFieldEmpty(texts[index]) ? [] : [[parameter, readFieldText(schema, texts[index])]])),
+      );
+    const path = Object.fromEntries(Object.entries(given('path')).map(([parameter, value]) => [parameter, String(value)]));
+    for (const [parameter, value] of Object.entries(path)) knownValues.set(placeOf(parameter), value);
+    const nothing = ['string', 'array'].includes(String(operation.requestBody?.form.type)) ? undefined : {};
+    const change = { path, query: given('query'), body: operation.requestBody ? (body ?? nothing) : undefined };
+    if (reachesAll) setUnconfirmed(change);
+    else run.mutate(change);
   };
 
   return (
@@ -71,7 +106,7 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
         <FieldGroup className="mb-6">
           {asked.map((parameter, index) => (
             <ValueField
-              key={parameter.name}
+              key={`${parameter.in} ${parameter.name}`}
               {...parameter}
               value={texts[index]}
               problem={problems[index]}
@@ -84,11 +119,30 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
         </FieldGroup>
       )}
       <BodyForm form={form} problem={run.error} onChange={() => (hasChanges.current = true)} onSubmit={submit}>
-        <FormFooter submit={t.run} isSending={run.isPending} onCancel={onClose} />
+        <FormFooter submit={reachesAll ? t.goOn : t.run} isSending={run.isPending} onCancel={onClose} />
       </BodyForm>
+      {unconfirmed && (
+        <ConfirmAll
+          resource={resource}
+          action={action}
+          page={page}
+          name={name}
+          isWorking={run.isPending}
+          onConfirm={() => run.mutate(unconfirmed, { onError: () => setUnconfirmed(undefined) })}
+          onCancel={() => setUnconfirmed(undefined)}
+        />
+      )}
       <LeaveGuard hasChanges={hasChanges} />
     </Panel>
   );
+}
+
+function askedValues({ operation, asks }: ResourceAction): ApiParameter[] {
+  const inAddress = asks.map((name): ApiParameter => {
+    const declared = operation.parameters.find((parameter) => parameter.in === 'path' && parameter.name === name);
+    return { ...declared, name, in: 'path', required: true, schema: declared?.schema ?? {} };
+  });
+  return [...inAddress, ...operation.parameters.filter((parameter) => parameter.in === 'query')];
 }
 
 function problemOf(text: FieldText, read: () => unknown, whenEmpty: string | undefined, whenInvalid: string): string | undefined {

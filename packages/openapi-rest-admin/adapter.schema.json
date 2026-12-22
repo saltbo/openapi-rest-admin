@@ -308,6 +308,10 @@
         },
         "query": {
           "$ref": "#/definitions/query"
+        },
+        "reachesAll": {
+          "description": "Whether the action replaces or deletes a whole list. The admin asks a person to type the name of the list before it runs one. By the conventions this holds for PUT and DELETE on the address of a list.",
+          "type": "boolean"
         }
       },
       "minProperties": 1
