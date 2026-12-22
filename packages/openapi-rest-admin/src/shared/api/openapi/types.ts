@@ -70,7 +70,7 @@ export interface ApiOperation {
   tags: string[];
   parameters: ApiParameter[];
   requestBody?: ApiRequestBody;
-  response?: ApiBody & { status: string };
+  response?: ApiBody & { status: string; readonly content: Schema };
   servers?: ApiServer[];
   security?: string[][];
 }
@@ -121,6 +121,13 @@ export interface ResourceAction {
   operation: ApiOperation;
   query: QueryValues;
   onRecord: boolean;
+  asks: string[];
+  reachesAll?: boolean;
+}
+
+export interface ActionGroup {
+  tag: string;
+  actions: ResourceAction[];
 }
 
 export type ResourceKind = 'records' | 'object';
@@ -159,11 +166,6 @@ export type UnassignedReason =
   | 'plain-value'
   | 'list-unclear'
   | 'records-without-fields'
-  | 'list-not-recognized'
-  | 'never-read'
-  | 'acts-on-whole-collection'
-  | 'posts-to-a-record'
-  | 'stands-alone'
   | 'address-already-taken'
   | 'hidden'
   | 'left-out';
@@ -176,5 +178,6 @@ export interface UnassignedOperation {
 
 export interface ResourceMap {
   resources: Resource[];
+  groups: ActionGroup[];
   unassigned: UnassignedOperation[];
 }

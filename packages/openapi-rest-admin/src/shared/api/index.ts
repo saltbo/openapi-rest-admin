@@ -5,6 +5,7 @@ export { forwardedFetch } from './forwardedFetch';
 export { type ListOptions, listOptionsOf, readOptionsOf, type SortChoice } from './listOptions';
 export { OpenAPIDocumentParser, type ResourceLocation } from './OpenAPIDocumentParser';
 export {
+  type ActionGroup,
   AdapterError,
   type ApiDescription,
   type ApiOperation,

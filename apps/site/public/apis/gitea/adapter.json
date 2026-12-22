@@ -20,19 +20,28 @@
       },
       "identifier": "name",
       "actions": {
-        "generate": null,
         "diffpatch": { "title": "Apply a diff patch" },
         "mirror-sync": { "title": "Sync the mirror" },
-        "push_mirrors-sync": { "title": "Sync all push mirrors" }
+        "push_mirrors-sync": { "title": "Sync all push mirrors" },
+        "PUT {repo}/topics": { "title": "Replace topics", "reachesAll": true },
+        "transfer": { "title": "Transfer ownership" }
       },
       "fields": { "order": ["name", "full_name", "description", "private", "fork", "archived", "default_branch", "stars_count", "open_issues_count", "updated_at"] }
     },
     "/orgs": {
       "identifier": "username",
-      "fields": { "order": ["username", "full_name", "description", "visibility", "id"] }
+      "fields": { "order": ["username", "full_name", "description", "visibility", "id"] },
+      "actions": {
+        "DELETE {org}/avatar": { "title": "Delete avatar" },
+        "POST {org}/avatar": { "title": "Update avatar" }
+      }
     },
     "/orgs/{org}/teams": {
-      "operations": { "read": "GET /teams/{id}", "update": "PATCH /teams/{id}", "delete": "DELETE /teams/{id}" },
+      "operations": {
+        "read": "GET /teams/{id}",
+        "update": "PATCH /teams/{id}",
+        "delete": "DELETE /teams/{id}"
+      },
       "identifier": "id",
       "fields": { "order": ["name", "description", "permission", "includes_all_repositories", "id"] }
     },
@@ -40,7 +49,11 @@
     "/admin/users": {
       "operations": { "read": "GET /users/{username}" },
       "identifier": "login",
-      "actions": { "orgs": { "title": "Create an organization" }, "repos": { "title": "Create a repository" } },
+      "actions": {
+        "orgs": { "title": "Create an organization" },
+        "repos": { "title": "Create a repository" },
+        "POST {username}/keys": { "title": "Add a public key for a user" }
+      },
       "fields": { "order": ["login", "full_name", "email", "is_admin", "active", "prohibit_login", "last_login", "created"] }
     },
     "/admin/cron": {
@@ -48,9 +61,12 @@
       "actions": { "run": { "operation": "POST /admin/cron/{task}", "title": "Run now" } }
     },
     "/notifications": {
-      "operations": { "read": "GET /notifications/threads/{id}", "update": "PATCH /notifications/threads/{id}" },
+      "operations": {
+        "read": "GET /notifications/threads/{id}",
+        "update": "PATCH /notifications/threads/{id}"
+      },
       "identifier": "id",
-      "actions": { "markRead": { "operation": "PUT /notifications", "title": "Mark all as read" } }
+      "actions": { "markRead": { "operation": "PUT /notifications", "title": "Mark all as read", "reachesAll": false } }
     },
     "/repos/{owner}/{repo}/issues": {
       "identifier": "number",
@@ -58,7 +74,11 @@
         "lock": { "operation": "PUT /repos/{owner}/{repo}/issues/{index}/lock", "title": "Lock" },
         "unlock": { "operation": "DELETE /repos/{owner}/{repo}/issues/{index}/lock", "title": "Unlock" },
         "pin": { "operation": "POST /repos/{owner}/{repo}/issues/{index}/pin", "title": "Pin" },
-        "unpin": { "operation": "DELETE /repos/{owner}/{repo}/issues/{index}/pin", "title": "Unpin" }
+        "unpin": { "operation": "DELETE /repos/{owner}/{repo}/issues/{index}/pin", "title": "Unpin" },
+        "PATCH {index}/pin/{position}": { "title": "Move pin" },
+        "delete": { "title": "Delete stopwatch" },
+        "stop": { "title": "Stop stopwatch" },
+        "DELETE {index}/assignees": { "reachesAll": false }
       },
       "fields": { "order": ["number", "title", "state", "user", "labels", "assignees", "comments", "created_at", "updated_at"] }
     },
@@ -66,7 +86,8 @@
       "identifier": "number",
       "actions": {
         "merge": { "operation": "POST /repos/{owner}/{repo}/pulls/{index}/merge", "title": "Merge" },
-        "update": { "title": "Update branch" }
+        "update": { "title": "Update branch" },
+        "DELETE {index}/merge": { "title": "Cancel auto merge" }
       },
       "fields": { "order": ["number", "title", "state", "draft", "user", "head", "base", "merged", "mergeable", "created_at"] }
     },
@@ -75,16 +96,41 @@
     "/repos/{owner}/{repo}/milestones": { "fields": { "order": ["title", "state", "open_issues", "closed_issues", "due_on", "id"] } },
     "/repos/{owner}/{repo}/branches": { "identifier": "name", "fields": { "order": ["name", "protected", "commit", "user_can_push", "user_can_merge"] } },
     "/repos/{owner}/{repo}/tags": { "identifier": "name", "fields": { "order": ["name", "message", "id", "commit"] } },
-    "/repos/{owner}/{repo}/commits": {
-      "operations": { "read": "GET /repos/{owner}/{repo}/git/commits/{sha}" },
-      "identifier": "sha",
-      "fields": { "order": ["sha", "commit", "author", "committer", "created"] }
-    },
+    "/repos/{owner}/{repo}/commits": { "operations": { "read": "GET /repos/{owner}/{repo}/git/commits/{sha}" }, "identifier": "sha", "fields": { "order": ["sha", "commit", "author", "committer", "created"] } },
     "/repos/{owner}/{repo}/collaborators": { "identifier": "login", "fields": { "order": ["login", "full_name", "email", "id"] } },
     "/repos/{owner}/{repo}/assignees": { "identifier": "login", "fields": { "order": ["login", "full_name", "id"] } },
     "/repos/{owner}/{repo}/hooks": { "fields": { "order": ["id", "type", "active", "events", "config", "updated_at"] } },
     "/repos/{owner}/{repo}/actions/runs": {
-      "fields": { "order": ["id", "display_title", "event", "status", "conclusion", "head_branch", "run_number", "created_at"] }
-    }
+      "fields": { "order": ["id", "display_title", "event", "status", "conclusion", "head_branch", "run_number", "created_at"] },
+      "actions": {
+        "rerun": { "title": "Rerun workflow run" },
+        "rerun-failed-jobs": { "title": "Rerun failed jobs" }
+      }
+    },
+    "/admin/users/{username}/badges": { "actions": { "delete": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/issues/comments/{id}/reactions": { "actions": { "delete": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/issues/{index}/blocks": { "actions": { "delete": { "reachesAll": false, "title": "Unblock an issue" } } },
+    "/repos/{owner}/{repo}/issues/{index}/dependencies": { "actions": { "delete": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/issues/{index}/reactions": { "actions": { "delete": { "reachesAll": false } } },
+    "/repos/{owner}/{repo}/notifications": { "actions": { "put": { "reachesAll": false, "title": "Mark repository notifications" } } },
+    "/user/emails": { "actions": { "delete": { "reachesAll": false } } },
+    "/admin/actions/runner-groups": { "actions": { "registration-token": { "title": "Get runner group registration token" } } },
+    "/orgs/{org}/actions/runner-groups": { "actions": { "registration-token": { "title": "Get runner group registration token" } } },
+    "/repos/{owner}/{repo}/keys": { "actions": { "tokens": { "title": "Add a deploy token" } } },
+    "/repos/{owner}/{repo}/branch_protections": { "actions": { "priority": { "title": "Reorder branch protections" } } },
+    "/repos/{owner}/{repo}/pulls/{index}/reviews": { "actions": { "undismissals": { "title": "Undo review dismissal" } } },
+    "/repos/{owner}/{repo}/merge-queue/{branch}": { "actions": { "delete": { "title": "Clear the merge queue" } } },
+    "/repos/{owner}/{repo}/actions/runs/{run}/jobs": { "actions": { "rerun": { "title": "Rerun job" } } },
+    "/repos/{owner}/{repo}/issues/{index}/times": { "actions": { "delete": { "title": "Reset tracked time" } } },
+    "/user": {
+      "actions": {
+        "PUT actions/secrets/{secretname}": { "title": "Set secret" },
+        "DELETE actions/secrets/{secretname}": { "title": "Delete secret" },
+        "DELETE avatar": { "title": "Delete avatar" },
+        "POST avatar": { "title": "Update avatar" }
+      }
+    },
+    "/packages/{owner}/{type}/{name}": { "actions": { "unlink": { "title": "Unlink from repository" } } },
+    "/repos/{owner}/{repo}/actions/workflows": { "actions": { "dispatches": { "title": "Run workflow" } } }
   }
 }

@@ -24,7 +24,79 @@
         "cancel": { "operation": "POST /v1/payment_intents/{intent}/cancel", "title": "Cancel" }
       }
     },
-    "/v1/customers": { "actions": { "funding_instructions": { "title": "Create funding instructions" } } },
-    "/v1/accounts": { "actions": { "login_links": { "title": "Create login link" } } }
+    "/v1/customers": {
+      "actions": {
+        "funding_instructions": { "title": "Create funding instructions" },
+        "fund_cash_balance": { "operation": "POST /v1/test_helpers/customers/{customer}/fund_cash_balance", "title": "Fund the test cash balance" }
+      }
+    },
+    "/v1/accounts": { "actions": { "login_links": { "title": "Create login link" } } },
+    "/v1/issuing/authorizations": {
+      "actions": {
+        "test_create": { "operation": "POST /v1/test_helpers/issuing/authorizations", "title": "Create a test authorization" },
+        "test_capture": { "operation": "POST /v1/test_helpers/issuing/authorizations/{authorization}/capture", "title": "Capture (test)" },
+        "test_expire": { "operation": "POST /v1/test_helpers/issuing/authorizations/{authorization}/expire", "title": "Expire (test)" },
+        "test_finalize_amount": { "operation": "POST /v1/test_helpers/issuing/authorizations/{authorization}/finalize_amount", "title": "Finalize the amount (test)" },
+        "test_increment": { "operation": "POST /v1/test_helpers/issuing/authorizations/{authorization}/increment", "title": "Increment (test)" },
+        "test_reverse": { "operation": "POST /v1/test_helpers/issuing/authorizations/{authorization}/reverse", "title": "Reverse (test)" },
+        "test_respond": { "operation": "POST /v1/test_helpers/issuing/authorizations/{authorization}/fraud_challenges/respond", "title": "Respond to the fraud challenge (test)" }
+      }
+    },
+    "/v1/issuing/cards": {
+      "actions": {
+        "test_submit": { "operation": "POST /v1/test_helpers/issuing/cards/{card}/shipping/submit", "title": "Submit shipping (test)" },
+        "test_ship": { "operation": "POST /v1/test_helpers/issuing/cards/{card}/shipping/ship", "title": "Ship (test)" },
+        "test_deliver": { "operation": "POST /v1/test_helpers/issuing/cards/{card}/shipping/deliver", "title": "Deliver (test)" },
+        "test_fail": { "operation": "POST /v1/test_helpers/issuing/cards/{card}/shipping/fail", "title": "Fail shipping (test)" },
+        "test_return": { "operation": "POST /v1/test_helpers/issuing/cards/{card}/shipping/return", "title": "Return shipping (test)" }
+      }
+    },
+    "/v1/issuing/personalization_designs": {
+      "actions": {
+        "test_activate": { "operation": "POST /v1/test_helpers/issuing/personalization_designs/{personalization_design}/activate", "title": "Activate (test)" },
+        "test_deactivate": { "operation": "POST /v1/test_helpers/issuing/personalization_designs/{personalization_design}/deactivate", "title": "Deactivate (test)" },
+        "test_reject": { "operation": "POST /v1/test_helpers/issuing/personalization_designs/{personalization_design}/reject", "title": "Reject (test)" }
+      }
+    },
+    "/v1/issuing/transactions": {
+      "actions": {
+        "test_capture": { "operation": "POST /v1/test_helpers/issuing/transactions/create_force_capture", "title": "Create a test force capture" },
+        "test_unlinked": { "operation": "POST /v1/test_helpers/issuing/transactions/create_unlinked_refund", "title": "Create a test unlinked refund" },
+        "test_refund": { "operation": "POST /v1/test_helpers/issuing/transactions/{transaction}/refund", "title": "Refund (test)" }
+      }
+    },
+    "/v1/refunds": { "actions": { "test_expire": { "operation": "POST /v1/test_helpers/refunds/{refund}/expire", "title": "Expire (test)" } } },
+    "/v1/terminal/readers": {
+      "actions": {
+        "test_present": { "operation": "POST /v1/test_helpers/terminal/readers/{reader}/present_payment_method", "title": "Present a payment method (test)" },
+        "test_succeed": { "operation": "POST /v1/test_helpers/terminal/readers/{reader}/succeed_input_collection", "title": "Succeed the input collection (test)" },
+        "test_timeout": { "operation": "POST /v1/test_helpers/terminal/readers/{reader}/timeout_input_collection", "title": "Time out the input collection (test)" }
+      }
+    },
+    "/v1/treasury/inbound_transfers": {
+      "actions": {
+        "test_succeed": { "operation": "POST /v1/test_helpers/treasury/inbound_transfers/{id}/succeed", "title": "Succeed (test)" },
+        "test_fail": { "operation": "POST /v1/test_helpers/treasury/inbound_transfers/{id}/fail", "title": "Fail (test)" },
+        "test_return": { "operation": "POST /v1/test_helpers/treasury/inbound_transfers/{id}/return", "title": "Return (test)" }
+      }
+    },
+    "/v1/treasury/outbound_payments": {
+      "actions": {
+        "test_update": { "operation": "POST /v1/test_helpers/treasury/outbound_payments/{id}", "title": "Change tracking (test)" },
+        "test_post": { "operation": "POST /v1/test_helpers/treasury/outbound_payments/{id}/post", "title": "Post (test)" },
+        "test_fail": { "operation": "POST /v1/test_helpers/treasury/outbound_payments/{id}/fail", "title": "Fail (test)" },
+        "test_return": { "operation": "POST /v1/test_helpers/treasury/outbound_payments/{id}/return", "title": "Return (test)" }
+      }
+    },
+    "/v1/treasury/outbound_transfers": {
+      "actions": {
+        "test_update": { "operation": "POST /v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}", "title": "Change tracking (test)" },
+        "test_post": { "operation": "POST /v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/post", "title": "Post (test)" },
+        "test_fail": { "operation": "POST /v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/fail", "title": "Fail (test)" },
+        "test_return": { "operation": "POST /v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/return", "title": "Return (test)" }
+      }
+    },
+    "/v1/treasury/received_credits": { "actions": { "test_create": { "operation": "POST /v1/test_helpers/treasury/received_credits", "title": "Create a test received credit" } } },
+    "/v1/treasury/received_debits": { "actions": { "test_create": { "operation": "POST /v1/test_helpers/treasury/received_debits", "title": "Create a test received debit" } } }
   }
 }

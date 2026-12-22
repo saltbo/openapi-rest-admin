@@ -19,8 +19,8 @@
   "GET /pet/{petId}": "read of /pet",
   "DELETE /pet/{petId}": "delete of /pet",
   "POST /pet": "create of /pet",
-  "POST /pet/{petId}": "changeStatus of /pet",
-  "POST /pet/{petId}/uploadImage": "uploadImage of /pet",
+  "POST /pet/{petId}": "changeStatus of a record in /pet",
+  "POST /pet/{petId}/uploadImage": "uploadImage of a record in /pet",
   "GET /store/inventory": "read of /store/inventory",
   "GET /store/order/{orderId}": "read of /store/order",
   "DELETE /store/order/{orderId}": "delete of /store/order",
@@ -28,13 +28,13 @@
   "GET /user/{username}": "read of /user",
   "PUT /user/{username}": "replace of /user",
   "DELETE /user/{username}": "delete of /user",
-  "POST /user": "create of /user"
+  "POST /user": "create of /user",
+  "POST /user/createWithArray": "createWithArray of /user",
+  "POST /user/createWithList": "createWithList of /user"
  },
  "leftOut": {
   "GET /pet/findByTags": "hidden",
   "GET /user/logout": "response-not-described",
-  "POST /user/createWithArray": "stands-alone",
-  "POST /user/createWithList": "stands-alone",
   "GET /user/login": "plain-value"
  }
 }

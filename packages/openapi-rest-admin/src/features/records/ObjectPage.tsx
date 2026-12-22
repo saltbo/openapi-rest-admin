@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { ActionButtons, ActionPanels } from '~/features/actions';
 import { RequestError } from '~/features/connection';
-import { ActionPanel, CreatePanel, DeleteDialog, DeletePanel, EditPanel, editRoleOf, takesValues, usePanel } from '~/features/editing';
+import { CreatePanel, DeleteDialog, DeletePanel, EditPanel, editRoleOf, takesValues, usePanel } from '~/features/editing';
 import { ApiError, readOptionsOf, type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
 import { Skeleton } from '~/shared/ui/skeleton';
-import { ActionButtons } from './ActionButtons';
 import { shownFields } from './fields';
 import { FullValue, RecordFields } from './FieldValue';
 import { Filters } from './Filters';
@@ -34,15 +34,14 @@ export function ObjectPage({ resource, address }: { resource: Resource; address:
   const canEdit = operations[editRole] !== undefined;
   const createRole = (['create', 'replace', 'update'] as const).find((role) => operations[role]);
   const object = read.error ? undefined : objectOf(read.data);
-  const action = panel?.kind === 'action' && resource.actions.find(({ name }) => name === panel.action);
   const startDelete = () => (takesValues(operations.delete) ? open({ kind: 'delete' }) : setIsDeleting(true));
 
   return (
     <div className="flex flex-col gap-6">
       <Heading resource={resource} address={address} title={title} detail={decodeURI(address)}>
+        {(read.isSuccess || isMissing) && <ActionButtons actions={resource.actions} />}
         {!read.error && !read.isPending && (
           <>
-            <ActionButtons actions={resource.actions} />
             {operations.create && !canEdit && (
               <Button variant="outline" onClick={() => open({ kind: 'new' })}>
                 {operations.create.summary ?? t.create}
@@ -100,7 +99,7 @@ export function ObjectPage({ resource, address }: { resource: Resource; address:
 
       {panel?.kind === 'new' && createRole && <CreatePanel resource={resource} role={createRole} page={address} onClose={close} />}
       {object && panel?.kind === 'edit' && canEdit && <EditPanel resource={resource} page={address} record={object} name={title} onClose={close} />}
-      {action && <ActionPanel resource={resource} action={action} page={address} name="" onClose={close} />}
+      <ActionPanels resource={resource} actions={resource.actions} page={address} name="" title={title} />
       {panel?.kind === 'delete' && takesValues(operations.delete) && <DeletePanel resource={resource} page={address} name={title} onDeleted={close} onClose={close} />}
       {isDeleting && <DeleteDialog resource={resource} page={address} name={title} onDeleted={() => setIsDeleting(false)} onClose={() => setIsDeleting(false)} />}
     </div>

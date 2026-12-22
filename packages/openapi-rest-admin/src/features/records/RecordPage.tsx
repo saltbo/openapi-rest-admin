@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { ActionButtons, ActionPanels } from '~/features/actions';
 import { RequestError } from '~/features/connection';
-import { ActionPanel, DeleteDialog, DeletePanel, EditPanel, editRoleOf, takesValues, usePanel } from '~/features/editing';
+import { DeleteDialog, DeletePanel, EditPanel, editRoleOf, takesValues, usePanel } from '~/features/editing';
 import { openedRecordOf, PathParamResolver, type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Skeleton } from '~/shared/ui/skeleton';
 import { actionsOnRecord } from './abilities';
-import { ActionButtons } from './ActionButtons';
 import { nameOf, shownFields } from './fields';
 import { FullValue, RecordFields } from './FieldValue';
 import { Heading } from './Heading';
@@ -35,7 +35,6 @@ export function RecordPage({ resource, address }: { resource: Resource; address:
   const isRecord = resource.recordAt !== null && typeof read.data === 'object' && read.data !== null && !Array.isArray(read.data);
   const record = isRecord ? (read.data as Raw) : undefined;
   const title = record && nameOf(resource, record);
-  const action = panel?.kind === 'action' ? actions.find((candidate) => candidate.name === panel.action) : undefined;
   const startDelete = () => (takesValues(operations.delete) ? open({ kind: 'delete' }) : setIsDeleting(true));
   const leave = () => {
     openedRecords.forget(home, id);
@@ -45,9 +44,9 @@ export function RecordPage({ resource, address }: { resource: Resource; address:
   return (
     <div className="flex flex-col gap-6">
       <Heading resource={resource} address={address} showsRecord title={title ?? id} detail={title && title !== id ? id : undefined}>
+        {read.isSuccess && <ActionButtons actions={actions} />}
         {record && (
           <>
-            <ActionButtons actions={actions} />
             {canEdit && <Button onClick={() => open({ kind: 'edit' })}>{t.editRecord}</Button>}
             {operations.delete && (
               <Button variant="destructive" onClick={startDelete}>
@@ -81,7 +80,7 @@ export function RecordPage({ resource, address }: { resource: Resource; address:
       {!read.error && <RelatedResources resource={resource} address={address} />}
 
       {record && panel?.kind === 'edit' && canEdit && <EditPanel resource={resource} page={address} record={record} name={title ?? id} onClose={close} />}
-      {record && action && <ActionPanel resource={resource} action={action} page={address} record={record} name={title ?? id} onClose={close} />}
+      {read.data !== undefined && <ActionPanels resource={resource} actions={actions} page={address} record={record} name={title ?? id} title={title ?? id} />}
       {record && panel?.kind === 'delete' && takesValues(operations.delete) && (
         <DeletePanel resource={resource} page={address} record={record} name={title ?? id} onDeleted={leave} onClose={close} />
       )}

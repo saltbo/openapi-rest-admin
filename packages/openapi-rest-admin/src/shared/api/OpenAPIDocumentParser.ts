@@ -1,4 +1,5 @@
 import {
+  type ActionGroup,
   AdapterError,
   type ApiDescription,
   type DocumentProblem,
@@ -71,6 +72,10 @@ export class OpenAPIDocumentParser {
     return this.api.resources.find((resource) => resource.id === id) ?? null;
   }
 
+  getActionGroups(): ActionGroup[] {
+    return this.api.groups;
+  }
+
   getUnassignedOperations(): UnassignedOperation[] {
     return this.api.unassigned;
   }
@@ -91,9 +96,12 @@ export class OpenAPIDocumentParser {
   }
 
   getResourceStatistics(): ResourceStatistics {
-    const { resources, unassigned, pathCount } = this.api;
+    const { resources, groups, unassigned, pathCount } = this.api;
     const operations = [
-      ...new Set(resources.flatMap((resource) => [...Object.values(resource.operations), ...resource.actions.map((action) => action.operation)])),
+      ...new Set([
+        ...resources.flatMap((resource) => Object.values(resource.operations)),
+        ...[...resources, ...groups].flatMap(({ actions }) => actions.map((action) => action.operation)),
+      ]),
     ];
     return {
       totalResources: resources.length,

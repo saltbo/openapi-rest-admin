@@ -7,11 +7,20 @@ export type QueryValues = Record<string, string | number | boolean | (string | n
 /** A method and an address as the document writes them, such as "GET /pet/findByStatus", alone or with query values. */
 export type OperationRule = string | { operation: string; query?: QueryValues } | { operation?: string; query: QueryValues };
 
-/** An operation is left out for an action that the conventions give, to change its title, which is what the admin calls it, or its query values. */
+/** An operation is left out for an action that the conventions give, to change its title, which is what the admin calls it, its query values, or whether it reaches all records. */
 export type ActionRule =
-  | { operation: string; title?: string; query?: QueryValues }
-  | { operation?: string; title: string; query?: QueryValues }
-  | { operation?: string; title?: string; query: QueryValues };
+  | (ActionSettings & { operation: string })
+  | (ActionSettings & { title: string })
+  | (ActionSettings & { query: QueryValues })
+  | (ActionSettings & { reachesAll: boolean });
+
+interface ActionSettings {
+  operation?: string;
+  title?: string;
+  query?: QueryValues;
+  /** Whether the action replaces or deletes a whole list. The admin asks a person to type the name of the list before it runs one. */
+  reachesAll?: boolean;
+}
 
 export type PaginationRule = PagedRule | UnpagedRule;
 

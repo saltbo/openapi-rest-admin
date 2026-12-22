@@ -1,6 +1,6 @@
 import { MenuIcon } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation, useMatch } from 'react-router';
 import { ConnectionButton } from '~/features/connection';
 import { Navigation } from '~/features/navigation';
 import { useApi } from '~/shared/api';
@@ -24,7 +24,9 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignI
   const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const current = useMemo(() => parser.locate(addressOf(pathname))?.resource ?? null, [parser, pathname, addressOf]);
-  useDocumentTitle(siteTitle && current && current.title, siteTitle, consoleTitle);
+  const groupTag = useMatch(`${base}/actions/:tag?`)?.params;
+  const group = groupTag && (parser.getActionGroups().find(({ tag }) => tag === (groupTag.tag ?? '')) ?? null);
+  useDocumentTitle(siteTitle && (current?.title ?? (group && (group.tag || t.actions))), siteTitle, consoleTitle);
 
   return (
     <div className="@container/admin flex min-h-(--admin-height,100dvh) flex-col">
@@ -47,14 +49,14 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignI
       />
       <div className="flex flex-1">
         <aside className="sticky top-12 hidden h-[calc(var(--admin-height,100dvh)-3rem)] w-64 shrink-0 overflow-y-auto border-r bg-sidebar p-3 @4xl/admin:block">
-          <Navigation current={current} />
+          <Navigation current={current ?? group ?? null} />
         </aside>
         <main className="min-w-0 flex-1 p-4 @4xl/admin:px-8 @4xl/admin:py-6">
           <Outlet />
         </main>
       </div>
       <Panel title={t.resources} side="left" isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)}>
-        <Navigation current={current} onNavigate={() => setIsMenuOpen(false)} />
+        <Navigation current={current ?? group ?? null} onNavigate={() => setIsMenuOpen(false)} />
       </Panel>
     </div>
   );

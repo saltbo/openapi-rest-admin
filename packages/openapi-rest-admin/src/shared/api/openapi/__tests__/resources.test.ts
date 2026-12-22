@@ -140,69 +140,30 @@ describe('operations', () => {
     expect(resourceAt(api, '/people').operations.list?.parameters).toEqual([{ name: 'q', in: 'query', required: true, schema: { type: 'integer' } }]);
   });
 
-  it('that post to a word under a record are actions of the record [spec: resources/word-under-a-record-is-an-action]', () => {
-    const api = readPaths({
-      '/people': { get: listOf(person) },
-      '/people/{id}': { get: answers(person) },
-      '/people/{id}/send_reminder': { post: operation },
-      '/people/{id}/pets': { get: listOf(person), post: operation },
-      '/people/{id}/photo': { post: operation, delete: operation },
-      '/people/{id}/notes': { post: operation },
-      '/people/{id}/notes/{noteId}': { delete: operation },
-      '/people/import': { post: operation },
-      '/people/{id}/visits/latest': { post: operation },
-      '/zones': { get: listOf(person) },
-      '/zones/{type}': { get: listOf(person) },
-      '/zones/{type}/purge': { post: operation },
-    });
-
-    expect(resourceAt(api, '/people').actions).toMatchObject([{ name: 'send_reminder', title: 'Send reminder', operation: { path: '/people/{id}/send_reminder' }, onRecord: true }]);
-    expect(reasonsOf(api)).toEqual({
-      'POST /people/{id}/photo': 'never-read',
-      'DELETE /people/{id}/photo': 'never-read',
-      'POST /people/{id}/notes': 'never-read',
-      'DELETE /people/{id}/notes/{noteId}': 'never-read',
-      'POST /people/import': 'stands-alone',
-      'POST /people/{id}/visits/latest': 'stands-alone',
-      'POST /zones/{type}/purge': 'stands-alone',
-    });
-  });
-
   it('that belong to no resource say why [spec: resources/left-out-operation-has-a-reason]', () => {
     const api = readPaths({
-      '/people': { get: listOf(person), delete: operation, head: operation },
-      '/people/{id}': { get: answers(person), post: operation },
+      '/people': { get: listOf(person), head: operation },
+      '/people/{id}': { get: answers(person) },
       '/people/{personId}': { get: answers(person) },
-      '/invitations/send': { post: operation },
-      '/invitations/{id}': { delete: operation },
-      '/settings': { get: answers({ type: 'object', properties: { theme: text } }), post: operation },
       '/motto': { get: answers(text), put: operation },
       '/reports': { get: { responses: { 200: { description: 'A file' } } } },
       '/tags': { get: listOf({ type: 'string' }) },
-      '/zones': { get: listOf(person) },
-      '/zones/{type}': { get: listOf(person), delete: operation },
     });
 
     expect(reasonsOf(api)).toEqual({
-      'DELETE /people': 'acts-on-whole-collection',
       'HEAD /people': 'method-outside-conventions',
-      'POST /people/{id}': 'posts-to-a-record',
       'GET /people/{personId}': 'address-already-taken',
-      'POST /invitations/send': 'stands-alone',
-      'DELETE /invitations/{id}': 'never-read',
-      'POST /settings': 'posts-to-a-record',
       'GET /motto': 'plain-value',
-      'PUT /motto': 'list-not-recognized',
       'GET /reports': 'response-not-described',
       'GET /tags': 'records-without-fields',
-      'DELETE /zones/{type}': 'acts-on-whole-collection',
     });
     expect(api.unassigned.every(({ message }) => message.endsWith('.'))).toBe(true);
   });
 
   it.each(Object.entries({ cloudflare, gitea, kubernetes, petstore, twilio }))('of %s are each assigned once or explained [spec: resources/left-out-operation-has-a-reason]', (_, document) => {
     const api = readText(document);
-    const assigned = api.resources.flatMap((resource) => [...Object.values(resource.operations), ...resource.actions.map((action) => action.operation)]);
+    const actions = [...api.resources, ...api.groups].flatMap((place) => place.actions.map((action) => action.operation));
+    const assigned = [...api.resources.flatMap((resource) => Object.values(resource.operations)), ...actions];
 
     expect(new Set([...assigned, ...api.unassigned.map((left) => left.operation)])).toEqual(new Set(api.operations));
     expect(assigned.length + api.unassigned.length).toBe(api.operations.length);
@@ -269,13 +230,14 @@ describe('a single object', () => {
     ['changes it, when it sends its fields', { post: sends({ theme: text }) }, 'update'],
     ['creates it, when PUT changes it', { post: sends({ theme: text }), put: operation }, 'create'],
     ['creates it, when it can be deleted and is sent something else', { post: sends({ plan: text }), delete: operation }, 'create'],
-    ['is left out, when it is sent something else', { post: sends({ query: text, theme: text, a: text, b: text }) }, undefined],
+    ['starts something, when it is sent something else', { post: sends({ query: text, theme: text, a: text, b: text }) }, undefined],
   ])('is posted to, which %s [spec: resources/post-to-a-single-object]', (_, methods, role) => {
     const api = readPaths({ '/settings': { get: settings, ...methods } });
     const [resource] = api.resources;
 
     expect(Object.entries(resource.operations).find(([, { method }]) => method === 'POST')?.[0]).toBe(role);
-    expect(reasonsOf(api)).toEqual(role ? {} : { 'POST /settings': 'posts-to-a-record' });
+    expect(resource.actions.map(({ operation: { method } }) => method)).toEqual(role ? [] : ['POST']);
+    expect(api.unassigned).toEqual([]);
   });
 
   it.each([
@@ -342,7 +304,7 @@ describe('addresses', () => {
     const api = readPaths({ '/zones': { get: wrapped }, '/zones/{type}': { delete: operation, get: wrapped } });
 
     expect(resourceAt(api, '/zones/{type}')).toMatchObject({ kind: 'records', parent: { id: '/zones' }, operations: { list: { path: '/zones/{type}' } } });
-    expect(reasonsOf(api)).toEqual({ 'DELETE /zones/{type}': 'acts-on-whole-collection' });
+    expect(resourceAt(api, '/zones/{type}').actions).toMatchObject([{ operation: { method: 'DELETE' }, reachesAll: true }]);
   });
 
   it('do not depend on a format, a query, or a closing slash', () => {

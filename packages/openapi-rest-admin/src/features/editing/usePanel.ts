@@ -1,7 +1,7 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 export interface PanelAddress {
-  kind: 'new' | 'edit' | 'view' | 'delete' | 'action';
+  kind: 'new' | 'edit' | 'view' | 'delete' | 'action' | 'actions';
   action?: string;
   record?: string;
 }
@@ -15,12 +15,12 @@ export function usePanel() {
   const { state } = useLocation();
   const navigate = useNavigate();
 
-  const open = ({ kind, action, record }: PanelAddress) => {
+  const open = ({ kind, action, record }: PanelAddress, { replaces = false } = {}) => {
     const next = new URLSearchParams(params);
     next.set(PANEL, kind === 'action' ? ACTION + action : kind);
     if (record === undefined) next.delete(RECORD);
     else next.set(RECORD, record);
-    setParams(next, { state: { ...state, isPanel: true } });
+    setParams(next, { replace: replaces, state: { ...state, isPanel: replaces ? state?.isPanel : true } });
   };
   const close = () => {
     if (state?.isPanel) return void navigate(-1);
@@ -36,6 +36,6 @@ function readPanel(params: URLSearchParams): PanelAddress | null {
   const kind = params.get(PANEL);
   const record = params.get(RECORD) ?? undefined;
   if (kind?.startsWith(ACTION)) return { kind: 'action', action: kind.slice(ACTION.length), record };
-  if (kind === 'new' || kind === 'edit' || kind === 'view' || kind === 'delete') return { kind, record };
+  if (kind === 'new' || kind === 'edit' || kind === 'view' || kind === 'delete' || kind === 'actions') return { kind, record };
   return null;
 }

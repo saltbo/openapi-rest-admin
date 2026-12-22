@@ -1,15 +1,19 @@
 import { isUnder, type OperationRole, recordParametersOf, type Resource, type ResourceAction } from './openapi';
 import { PathParamResolver } from './PathParamResolver';
 
-export function prepareRequest(resource: Resource, use: OperationRole | ResourceAction, page: string, record?: any) {
-  const { operation, query } =
-    typeof use === 'string' ? { operation: resource.operations[use], query: resource.query[use] ?? {} } : use;
+export function prepareRequest(resource: Resource | undefined, use: OperationRole | ResourceAction, page: string, record?: any) {
+  if (!resource) {
+    if (typeof use === 'string') throw new Error(`Only a resource has a ${use} operation`);
+    return { operation: use.operation, options: { path: {}, preset: use.query } };
+  }
+  const { operation, query, asks, onRecord } =
+    typeof use === 'string' ? { operation: resource.operations[use], query: resource.query[use] ?? {}, asks: [] as string[], onRecord: true } : use;
   if (!operation) throw new Error(`Resource '${resource.id}' has no ${use} operation`);
   const pageAddresses = isUnder(operation.path, resource.id) ? [operation.path] : [resource.id, resource.recordAddress ?? resource.id];
   const path: Record<string, string> = Object.assign({}, ...pageAddresses.map((address) => PathParamResolver.extractPathParams(page, address)));
   const opened = openedRecordOf(resource, page);
-  if (opened !== undefined || record) {
-    for (const parameter of recordParametersOf(resource.id, operation.path)) path[parameter] = opened ?? identifierOf(resource, record);
+  if (onRecord && (opened !== undefined || record)) {
+    for (const parameter of recordParametersOf(resource.id, operation.path).filter((name) => !asks.includes(name))) path[parameter] = opened ?? identifierOf(resource, record);
   }
   return { operation, options: { path, preset: query } };
 }

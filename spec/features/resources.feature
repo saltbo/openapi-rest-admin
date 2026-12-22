@@ -54,20 +54,13 @@ Feature: Resources
     Given single objects that take values, some of them the fields they have and some of them others
     When the admin reads the document
     Then values that match its fields change the object
-    And an operation that could as well start something else stays out with its reason
+    And an operation that could as well start something else is an action of the object
 
   @resources/operations-by-purpose @unit
   Scenario: A resource knows how to read, create, change, and delete its records
     Given a collection with operations on it and on its records
     When the admin reads the document
     Then each operation belongs to the resource for its purpose
-
-  @resources/word-under-a-record-is-an-action @unit
-  Scenario: A word under a record that only takes a POST is an action of the record
-    Given a record whose address has a further word under it, where the document has no other operation and nothing else claims the address
-    When the admin reads the document
-    Then the resource of the record offers an action named by that word, for its records
-    And an address that something else claims, or that does not go through a record, stays out with its reason
 
   @resources/same-name-different-address @unit
   Scenario: Resources that share a name stay apart
@@ -115,7 +108,7 @@ Feature: Resources
   Scenario: Every operation that belongs to no resource says why
     Given an API with operations that depart from the conventions
     When the admin reads the document
-    Then every operation either belongs to one resource or carries the reason it does not
+    Then every operation has one place in the admin, or carries the reason it has none
 
   @resources/read-without-the-interface @unit
   Scenario: A page can read the resources the admin finds without showing the admin

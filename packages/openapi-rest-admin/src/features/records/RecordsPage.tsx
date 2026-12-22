@@ -2,15 +2,15 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { PlusIcon, RefreshCwIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { ActionButtons, ActionPanels } from '~/features/actions';
 import { RequestError } from '~/features/connection';
-import { ActionPanel, CreatePanel, DeleteDialog, takesValues, usePanel } from '~/features/editing';
+import { CreatePanel, DeleteDialog, takesValues, usePanel } from '~/features/editing';
 import { listOptionsOf, pageOfWhole, prepareRequest, type ListedResource, type ResourcePage, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
 import { Panel } from '~/shared/ui/panel';
 import { can, canEdit, recordActionsOf } from './abilities';
-import { ActionButtons } from './ActionButtons';
 import { RecordFields } from './FieldValue';
 import { Filters } from './Filters';
 import { Heading } from './Heading';
@@ -72,10 +72,11 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
   const largest = sizeParameter?.schema.maximum ?? Number.POSITIVE_INFINITY;
   const sizes = whole ? PAGE_SIZES : takesSize ? PAGE_SIZES.filter((size) => size <= largest) : [];
   const viewed = panel?.kind === 'view' ? shown?.records[Number(panel.record)] : undefined;
-  const listAction = panel?.kind === 'action' && resource.actions.find((action) => action.name === panel.action && !action.onRecord);
+  const listActions = resource.actions.filter((action) => !action.onRecord);
+  const recordActions = recordActionsOf(resource);
   const opensRecord = (panel?.kind === 'edit' && canEdit(resource)) ||
     (panel?.kind === 'delete' && can(resource, 'delete') && takesValues(resource.operations.delete)) ||
-    (panel?.kind === 'action' && recordActionsOf(resource).some((action) => action.name === panel.action));
+    (panel?.kind === 'action' && recordActions.some((action) => action.name === panel.action));
 
   return (
     <div className="flex flex-col gap-5">
@@ -83,7 +84,7 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
         <Button variant="ghost" size="icon" aria-label={t.refresh} onClick={() => void answer.refetch()}>
           <RefreshCwIcon className={answer.isFetching ? 'motion-safe:animate-spin' : undefined} />
         </Button>
-        <ActionButtons actions={resource.actions.filter((action) => !action.onRecord)} />
+        <ActionButtons actions={listActions} />
         {create && (
           <Button onClick={() => open({ kind: 'new' })}>
             <PlusIcon data-icon="inline-start" />
@@ -142,8 +143,12 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
           </div>
         </Panel>
       )}
-      {listAction && <ActionPanel resource={resource} action={listAction} page={address} name="" onClose={close} />}
-      {opensRecord && panel && <ListedRecordPanel resource={resource} page={address} panel={panel} listed={shown?.records} onClose={close} />}
+      {panel?.kind === 'actions' && panel.record !== undefined ? (
+        <ActionPanels resource={resource} actions={recordActions} page={address} name={panel.record} title={panel.record} />
+      ) : (
+        <ActionPanels resource={resource} actions={listActions} page={address} name="" title={title} />
+      )}
+      {opensRecord && panel && <ListedRecordPanel key={panel.record} resource={resource} page={address} panel={panel} listed={shown?.records} onClose={close} />}
       {deleting && (
         <DeleteDialog
           resource={resource}

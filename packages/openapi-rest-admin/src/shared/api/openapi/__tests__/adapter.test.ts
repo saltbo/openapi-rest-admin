@@ -234,11 +234,26 @@ describe('a rule for one resource', () => {
     const words = { ...paths, '/groups/{id}/archive': { post: done }, '/groups/{id}/purge': { post: done }, '/groups/{id}/close': { post: done } };
     const api = adapted({ resources: { '/groups': { actions: { archive: { title: 'Put away' }, purge: null, end: { operation: 'POST /groups/{id}/close', title: 'End' } } } } }, words);
 
-    expect(resourceAt(api, '/groups').actions.map(({ name, title }) => [name, title])).toEqual([['end', 'End'], ['archive', 'Put away']]);
+    expect(resourceAt(api, '/groups').actions.map(({ name, title }) => [name, title])).toEqual([
+      ['archive', 'Put away'],
+      ['end', 'End'],
+      ['post', 'Groups'],
+    ]);
     expect(reasonsOf(api)).toMatchObject({ 'POST /groups/{id}/purge': 'left-out' });
     expect(mistakes(() => adapted({ resources: { '/groups': { actions: { merge: null } } } }, words))).toEqual({
       'adapter#/resources/~1groups/actions/merge': 'By the conventions this resource has no action "merge". Name one in "operation".',
     });
+  });
+
+  it('says whether an action reaches everything [spec: adapters/action-reaches-all]', () => {
+    const wholes = { ...paths, '/groups': { ...paths['/groups'], delete: { ...done, summary: 'Delete the groups named' } }, '/groups/clear': { post: done } };
+    const said = { 'DELETE /groups': { reachesAll: false }, clear: { reachesAll: true } };
+    const named = resourceAt(adapted({}, wholes), '/groups').actions.filter(({ onRecord }) => !onRecord);
+    const [first] = named;
+    const api = adapted({ resources: { '/groups': { actions: { [first.name]: said['DELETE /groups'], clear: said.clear } } } }, wholes);
+
+    expect(named.map(({ reachesAll }) => Boolean(reachesAll))).toEqual([true, false]);
+    expect(resourceAt(api, '/groups').actions.filter(({ onRecord }) => !onRecord).map(({ reachesAll }) => Boolean(reachesAll))).toEqual([false, true]);
   });
 
   it('hides the resource [spec: adapters/hidden-resource]', () => {
@@ -252,7 +267,6 @@ describe('a rule for one resource', () => {
       'POST /people/{id}': 'hidden',
       'DELETE /people/{id}': 'hidden',
       'POST /people/{id}/invitation': 'hidden',
-      'POST /groups/{id}': 'posts-to-a-record',
     });
   });
 
@@ -270,8 +284,8 @@ describe('a rule for one resource', () => {
       { name: 'invite', title: 'Invite', operation: { path: '/people/{id}/invitation' }, query: { note: 'hello' }, onRecord: true },
       { name: 'touch', title: 'Touch', onRecord: true },
     ]);
-    expect(resourceAt(api, '/groups').actions).toMatchObject([{ title: 'invite', onRecord: false }]);
-    expect(reasonsOf(api)).toEqual({ 'POST /groups/{id}': 'posts-to-a-record' });
+    expect(resourceAt(api, '/groups').actions).toMatchObject([{ title: 'Invite', onRecord: false }, { operation: { method: 'POST', path: '/groups/{id}' }, onRecord: true }]);
+    expect(api.unassigned).toEqual([]);
   });
 
   it('keeps the resource in its place among the others', () => {
@@ -410,7 +424,6 @@ describe('a mistake', () => {
       'adapter#/resources/~1people/operations/create': 'The address of POST /people/{id} asks for "id", which /people does not give.',
       'adapter#/resources/~1people/operations/replace': 'The address of PUT /people/{id}/pets/{petId} asks for "id" and "petId", which /people does not give.',
       'adapter#/resources/~1people/operations/delete/operation': 'The document has no operation "DELETE /people/7".',
-      'adapter#/resources/~1people/actions/look/operation': 'The address of GET /people/{id}/pets/{petId} asks for "id" and "petId", which /people does not give.',
       'adapter#/resources/~1people/actions/invite/query/nte': 'POST /people/{id}/invitation has no query parameter "nte".',
       'adapter#/resources/~1groups/operations/create': 'POST /people/{id} is already named for another resource, and an operation belongs to one resource.',
       'adapter#/resources/~1groups/recordAt': 'The response has nothing at "data".',

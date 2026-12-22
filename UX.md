@@ -5,7 +5,9 @@ The interaction rules of the admin. They hold for every API it opens, so none of
 ## What is offered
 
 - **Only what the document declares.** Search, sorting, filters, page sizes, forms, and buttons appear when an operation or a parameter stands behind them. What the API cannot do has no disabled control, and nothing is searched or sorted in the browser over one page as if it were the whole list.
-- **An operation outside create, read, update, and delete is a button with its own title**, on the record or on the list that it acts on. It comes before Edit and Delete, and on a row it is in the row's menu. Up to three stand side by side. With more, the first two do and the others are in a menu, so that the heading stays one line on a wide screen.
+- **An operation outside create, read, update, and delete is a button with its own title**, on the record, the object, or the list that it acts on. It comes before Edit and Delete, and on a row it is in the row's menu. Up to three stand side by side. With more, the first two do and the others are in a menu, so that the heading stays one line on a wide screen.
+- **More actions than a menu holds, which is eight, open as a list in the panel**, with a search and grouped by tag. A row's menu then shows the first five and leads to that list.
+- **What replaces or deletes a whole list is never a button.** It stands last in the menu or the list of actions, under a heading that says so.
 - **Descriptions from the document are shown formatted**, as Markdown and the formatting of web pages. Nothing in one runs or loads, and only web and mail addresses are links.
 - **An API that does not list its records is no dead end.** The page of such a resource asks for the value that stands for a record, and offers New when the API creates them. Nothing is asked of the API before that.
 - **What the admin leaves out is listed** at the end of the first page, with the reason, so that nobody takes a missing resource for an empty one.
@@ -13,6 +15,7 @@ The interaction rules of the admin. They hold for every API it opens, so none of
 ## Where things are
 
 - **Resources that stand on their own are in the navigation, grouped by tag.** A resource under a record or an object is reached from there or by search. A tag with a single resource of the same name is shown as that resource. In a large document the groups start closed.
+- **Actions that belong to no resource have a page for their tag**, reached by the entry "Actions" in the tag, or by the tag itself when it holds nothing else. Search finds them too.
 - **Collections come before single objects in a group.** More than three objects beside collections go into a closed section, "Settings and details", so that what people work with most stays in sight.
 - **A resource is named by what it is**, never by its method. Its address stands below the name where two share one.
 - **Search in the navigation finds every resource**, by name, address, and tag, including those under a record.
@@ -54,5 +57,7 @@ In a console the service comes first in the address. The resource, the record, s
 
 - Deleting always asks, and the question names the record or the object. When the API takes values for deleting, a form asks for them.
 - A record that was added where nothing lists it is opened. When its identifier is not known, the panel shows what the API answered.
-- An action that asks for no values runs after a question. One that asks for values runs from its form. When the API answers it with content, the panel shows the answer.
+- An action that asks for no values runs after a question. One that asks for values runs from its form, which also asks for what its address needs. A link to an action opens the question or the form and runs nothing.
+- An action that reaches a whole list says so, with the number of records as far as the API tells it, and runs once the name of the list is typed, after the record it belongs to, as in `default/pods`. The button stays off until the name is complete, and Enter does not press it.
+- When the API answers an action with content, the panel shows the answer, or offers to save it when it is a file. Values named like secrets stand first and stay until the person is done with them.
 - The page waits for the API and then loads what it shows again. A short message confirms success. What the API gave only when a record was added, such as a secret, stays in the panel until the person is done with it, because nothing shows it again. A failure stays where it happened, with the status and reason the API gave and a way to try again.

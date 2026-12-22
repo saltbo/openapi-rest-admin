@@ -19,6 +19,7 @@ interface ConfirmProps {
   confirm: string;
   cancel?: string;
   isDestructive?: boolean;
+  isReady?: boolean;
   isWorking?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -26,7 +27,7 @@ interface ConfirmProps {
 }
 
 export function Confirm(props: ConfirmProps) {
-  const { isOpen, title, description, confirm, cancel, isDestructive, isWorking, onConfirm, onCancel, children } = props;
+  const { isOpen, title, description, confirm, cancel, isDestructive, isReady = true, isWorking, onConfirm, onCancel, children } = props;
   const t = useText();
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && !isWorking && onCancel()}>
@@ -38,7 +39,7 @@ export function Confirm(props: ConfirmProps) {
         {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isWorking}>{cancel ?? t.cancel}</AlertDialogCancel>
-          <AlertDialogAction variant={isDestructive ? 'destructive' : 'default'} disabled={isWorking} onClick={onConfirm}>
+          <AlertDialogAction variant={isDestructive ? 'destructive' : 'default'} disabled={isWorking || !isReady} onClick={onConfirm}>
             {isWorking && <Spinner aria-label={t.loading} data-icon="inline-start" />}
             {confirm}
           </AlertDialogAction>

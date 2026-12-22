@@ -37,7 +37,7 @@ it('a measurement holds what the admin finds in a document, and what it leaves o
     covered: {
       'GET /orders': 'list of /orders',
       'GET /orders/{id}': 'read of /orders',
-      'POST /orders/{id}/cancel': 'cancel of /orders',
+      'POST /orders/{id}/cancel': 'cancel of a record in /orders',
       'GET /notes': 'list of /notes',
       'DELETE /notes/{key}': 'delete of /notes',
     },

@@ -72,11 +72,26 @@ Feature: Simulated data
     When a visitor adds a record under one of them
     Then the others do not have it
 
+  @simulation/actions-answered @unit
+  Scenario: Actions on simulated data answer as the document describes
+    Given an API with actions on records, on lists, and on their own
+    When a visitor runs them
+    Then each answers what the document describes, or that it is done
+    And an action that answers with the record keeps what was entered
+    And an action on a record that does not exist is refused
+
+  @simulation/whole-list @unit
+  Scenario: A simulated list can be emptied and replaced as a whole
+    Given a list whose API can delete or replace all of it
+    When a visitor does so
+    Then the list holds nothing, or only what they sent
+    And when they name some of the records, the others stay
+
   @simulation/refuses-the-rest @unit
-  Scenario: What is not simulated is refused with the reason
-    Given an operation that does more than manage records
-    When a visitor starts it on simulated data
-    Then it is refused, and the reason says that it is not simulated
+  Scenario: What the admin does not offer is refused with the reason
+    Given an operation that the admin leaves out
+    When a request for it reaches the simulated data
+    Then it is refused, and the reason says so
 
   @simulation/asks-for-no-credentials @e2e
   Scenario: Simulated data asks for no credentials
@@ -91,9 +106,16 @@ Feature: Simulated data
     Then the first is shown
     And the second is missing, with the identifiers that exist
 
+  @simulation/unrecognized-identifier @unit
+  Scenario: Simulated records without a recognized identifier can be found again
+    Given an API whose records do not show the value that their address asks for
+    When a visitor adds a record and opens one by a value that belongs to none
+    Then the answer names the values that exist, and the new record is among them
+
   @simulation/single-object @unit
   Scenario: A simulated single object keeps its changes
     Given an API with an object that exists once, for everyone or for each record
     When a visitor changes, deletes, or creates it
     Then it reads as they left it
     And the objects of other records stay as they were
+    And changing an object that was deleted does not bring it back when the API has an operation that creates it

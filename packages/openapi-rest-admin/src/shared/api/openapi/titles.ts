@@ -1,11 +1,16 @@
 import { titleOf } from '~/shared/lib/names';
-import type { Address } from './addresses';
-import type { ApiOperation } from './types';
+import { type Address, isSameNoun, nounOf, parseAddress } from './addresses';
+import type { ApiOperation, Resource, ResourceAction } from './types';
 
 const READING = /^(?:gets?|retrieves?|reads?|fetch(?:es)?|shows?|returns?|views?|lists?|finds?|describes?)\s+/i;
 const ARTICLE = /^(?:(?:a|an|the|your|all|current)\s+)+/i;
 const WHOSE = /\s+(?:for|in|from|on|of|by|associated with)\s+(?:a|an|the|your|this|that|given|specific|specified|id|uuid|name)\b[^,]*$/i;
 const VERSION = /^v?\d+(?:\.\d+)*(?:(?:alpha|beta)\d*)?$/i;
+const OBJECT = /\s+(?:(?:for|in|from|on|of|to|by|using|with)\s+)?(?:a|an|the|your|this|that|given|specific|specified)\s+(?:(?:given|specific|specified|existing|single)\s+)?(\S+(?:\s+\S+)?)$/i;
+const SAYS_NOTHING_ALONE = /^(?:create|add|delete|remove|update|change|replace|set|get|list|edit)$/i;
+const FIRST_SENTENCE = /\n|\.\s/;
+const VERBS: Record<string, string> = { DELETE: 'Delete', PUT: 'Set', PATCH: 'Change' };
+const MOST_LETTERS_OF_ACTION = 80;
 const MOST_WORDS = 7;
 const MOST_LETTERS = 60;
 
@@ -16,16 +21,42 @@ export function titleOfObject(address: Address, read: ApiOperation): string {
   return said.includes(' ') || words.length < 2 || words[0].toLowerCase() === said.toLowerCase() ? said : titleOf(`${words[0]} ${said.toLowerCase()}`);
 }
 
+export function titleOfAction({ method, summary, description = '' }: ApiOperation, address: Address, resource?: Resource, name = [VERBS[method], ...wordsOf(address)].filter(Boolean).join(' ')): string {
+  const [said] = [summary, description].map((text = '') => plainText(text.split(FIRST_SENTENCE)[0])).filter((text) => text && text.length <= MOST_LETTERS_OF_ACTION);
+  if (!said) return titleOf(name);
+  const [whole, object = ''] = OBJECT.exec(said) ?? [];
+  const isItsPlace = whole !== undefined && resource !== undefined && !address.segments.at(-1)!.includes(object) && isSameNoun(nounOf(object), nounOf(resource.name));
+  const rest = isItsPlace ? said.slice(0, -whole.length) : said;
+  return capitalized(SAYS_NOTHING_ALONE.test(rest) ? said : rest);
+}
+
+export function tellApart(actions: ResourceAction[]): void {
+  for (const same of Map.groupBy(actions, ({ title, onRecord }) => JSON.stringify([title, onRecord])).values()) {
+    if (same.length === 1) continue;
+    const words = same.map(({ operation }) => parseAddress(operation.path)).map(({ segments, parameters }) => segments.filter((_, index) => parameters[index] === null));
+    const own = words.map((all) => all.filter((word) => !words.every((others) => others.includes(word))));
+    const isSameAddress = own.every((left) => left.length === 0);
+    same.forEach((action, index) => {
+      const difference = isSameAddress ? (VERBS[action.operation.method] ?? 'Send') : titleOf(own[index].join(' ') || (words[index].at(-1) ?? action.operation.path));
+      action.title += ` (${difference.toLowerCase()})`;
+    });
+  }
+}
+
+const plainText = (text: string) => text.replace(/<[^>]*>/g, '').replace(/[.\s]+$/, '').trim();
+
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 export function nameOfPlace({ segments, parameters }: Address): string | undefined {
   return segments.findLast((_, index) => parameters[index] === null);
 }
 
 function titleFromSummary(summary = ''): string | undefined {
-  const plain = summary.replace(/<[^>]*>/g, '').replace(/[.\s]+$/, '').trim();
+  const plain = plainText(summary);
   const what = plain.replace(READING, '').replace(ARTICLE, '').replace(/\s+(?:details|information)$/i, '');
   const title = what.replace(WHOSE, '');
   if (!title || title.length > MOST_LETTERS || title.split(/\s+/).length > MOST_WORDS || /[.;:]\s/.test(title)) return undefined;
-  return title.charAt(0).toUpperCase() + title.slice(1);
+  return capitalized(title);
 }
 
 function wordsOf({ segments, parameters }: Address): string[] {

@@ -46,6 +46,7 @@ Feature: Browsing
     When a person opens it
     Then the first actions are shown, and the others are in a menu
     And an action from the menu starts like the others
+    And when a menu would be too long, all actions open in a panel instead
 
   @browsing/identifier-inside-an-object @unit
   Scenario: A record whose identifier is inside an object is named in the list

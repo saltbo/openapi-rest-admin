@@ -2,6 +2,7 @@ import { EllipsisIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { recordPageOf, type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
+import { RecordActionItems } from '~/features/actions';
 import { takesValues, usePanel } from '~/features/editing';
 import { Button } from '~/shared/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '~/shared/ui/dropdown-menu';
@@ -33,11 +34,7 @@ export function RowMenu({ resource, page, record, name, onDelete }: RowMenuProps
         {id !== undefined && resource.recordAddress && (
           <DropdownMenuItem render={<Link to={pageOf(recordPageOf(resource, page, id))} />}>{t.viewRecord}</DropdownMenuItem>
         )}
-        {actions.map((action) => (
-          <DropdownMenuItem key={action.name} onClick={() => open({ kind: 'action', action: action.name, record: id })}>
-            {action.title}
-          </DropdownMenuItem>
-        ))}
+        <RecordActionItems actions={actions} record={id} />
         {canEdit(resource) && <DropdownMenuItem onClick={() => open({ kind: 'edit', record: id })}>{t.editRecord}</DropdownMenuItem>}
         {can(resource, 'delete') && (
           <>

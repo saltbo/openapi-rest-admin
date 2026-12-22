@@ -26,7 +26,7 @@ An adapter tells the admin how an API departs from the [conventions](../spec/REA
 
 `POST /pet`, `GET /pet/{petId}`, and `DELETE /pet/{petId}` are not mentioned, because the conventions already give them to a resource at `/pet`.
 
-An action that the conventions give needs no `operation`. They give `eviction` and `binding` to the pods of Kubernetes. This renames the first and removes the second:
+An action that the conventions give needs no `operation`. They give `eviction` and `binding` to the pods of Kubernetes, named by the last word of the address. This renames the first and removes the second:
 
 ```json kubernetes
 {
@@ -68,7 +68,7 @@ x-admin-resources:
 | --- | --- |
 | `title` | What the admin calls the resource, in place of the name from the document. |
 | `operations` | Which operation does `list`, `create`, `read`, `replace`, `update`, and `delete`. A value is `"GET /pet/findByStatus"`, or an object with `operation`, `query`, or both. `null` says that the resource has no such operation. A resource with `"list": null` opens its records by their identifier. Without a list, a `read` whose address asks for no value beyond those of the resource makes it a single object. |
-| `actions` | What else can be done, by name: an `operation`, and optionally a `title` and `query`. Each is a button in the admin, and with more than three on a record all but the first two are in a menu. Those with an `operation` come first, in the order written here. An action acts on one record when its address asks for one more value than the resource gives. The conventions already give an action for `POST` on a word under a record, named by that word. Without an `operation`, a rule changes its `title` or `query`, and `null` removes it. |
+| `actions` | What else can be done, by name: an `operation`, and optionally a `title`, a `query`, and `reachesAll`. The actions named here come first, in the order written, and the admin shows the first ones as buttons. An action acts on one record when its address asks for the record, and a form asks for any further values of the address. `reachesAll` says whether it replaces or deletes a whole list, which the admin confirms by the name of the list. Without an `operation`, a rule changes an action that the [conventions](../spec/README.md#conventions) give, and `null` removes it. Such an action is named by the last word of its address, or by its method in lower case when the address ends at the resource. Where two would share a name, each is its method and the rest of its address, as in `PUT {id}/photo`. |
 | `identifier` | The field whose value stands for the record in its address. |
 | `listAt`, `recordAt` | Where the records are in the response of the list, and where the record is in the response that reads one. |
 | `pagination` | A `style` of `page`, `offset`, `cursor`, or `none`, the query `parameter` that turns the page, the `sizeParameter`, and where the total (`totalAt`) and the next cursor (`nextAt`) are. |
@@ -86,7 +86,7 @@ With `pagination`, `nextAt` says where the next page is, and `totalAt` says whet
 `defaults` takes `identifier`, `listAt`, `recordAt`, `pagination`, and `fields`, and two members of its own:
 
 - `query` gives a value to every operation that has a parameter of that name.
-- `postToRecord` says what `POST` on the address of a record or of a single object does: `update` or `replace`. The conventions leave this operation out, because in some APIs it starts an action. Stripe, OpenAI, and Twilio change their records with it:
+- `postToRecord` says what `POST` on the address of a record or of a single object does: `update` or `replace`. The conventions make it an action, because in some APIs it starts something. Stripe, OpenAI, and Twilio change their records with it:
 
 ```json stripe
 { "version": 1, "defaults": { "postToRecord": "update" } }

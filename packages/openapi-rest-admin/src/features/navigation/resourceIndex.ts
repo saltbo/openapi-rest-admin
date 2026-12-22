@@ -1,4 +1,4 @@
-import { hasList, type Resource } from '~/shared/api';
+import { type ActionGroup, hasList, type Resource } from '~/shared/api';
 
 export interface IndexedResource {
   resource: Resource;
@@ -7,10 +7,16 @@ export interface IndexedResource {
   text: string;
 }
 
+export interface IndexedActions {
+  group: ActionGroup;
+  text: string;
+}
+
 export interface ResourceGroup {
   tag: string;
   entries: IndexedResource[];
   details: IndexedResource[];
+  actions?: ActionGroup;
 }
 
 const MOST_BESIDE = 3;
@@ -23,15 +29,20 @@ export function indexResources(resources: Resource[]): IndexedResource[] {
   });
 }
 
-export function groupByTag(entries: IndexedResource[]): ResourceGroup[] {
+export function indexActions(groups: ActionGroup[]): IndexedActions[] {
+  return groups.map((group) => ({ group, text: [group.tag, ...group.actions.map(({ title, operation: { path } }) => `${title} ${path}`)].join(' ').toLowerCase() }));
+}
+
+export function groupByTag(entries: IndexedResource[], actions: ActionGroup[]): ResourceGroup[] {
   const groups = Map.groupBy(
     entries.filter(({ resource }) => !resource.parent),
     ({ tag }) => tag,
   );
-  return [...groups].map(([tag, grouped]) => ({ tag, ...arrange(grouped) })).sort((a, b) => Number(a.tag === '') - Number(b.tag === ''));
+  const tags = new Set([...groups.keys(), ...actions.map(({ tag }) => tag)]);
+  return [...tags].map((tag) => ({ tag, ...arrange(groups.get(tag) ?? []), actions: actions.find((group) => group.tag === tag) })).sort((a, b) => Number(a.tag === '') - Number(b.tag === ''));
 }
 
-function arrange(entries: IndexedResource[]): Omit<ResourceGroup, 'tag'> {
+function arrange(entries: IndexedResource[]): Pick<ResourceGroup, 'entries' | 'details'> {
   const rankOf = ({ resource }: IndexedResource) => (resource.kind === 'object' ? 2 : Number(!hasList(resource)));
   const ordered = [...entries].sort((a, b) => rankOf(a) - rankOf(b));
   const records = ordered.filter(({ resource }) => resource.kind === 'records');
@@ -39,7 +50,9 @@ function arrange(entries: IndexedResource[]): Omit<ResourceGroup, 'tag'> {
   return records.length > 0 && objects.length > MOST_BESIDE ? { entries: records, details: objects } : { entries: ordered, details: [] };
 }
 
-export const isNamedByItsEntry = ({ tag, entries, details }: ResourceGroup) => entries.length === 1 && details.length === 0 && entries[0].title.toLowerCase() === tag.toLowerCase();
+export const hasOnlyActions = ({ entries, details, actions }: ResourceGroup) => actions !== undefined && entries.length + details.length === 0;
+
+export const isNamedByItsEntry = ({ tag, entries, details, actions }: ResourceGroup) => !actions && entries.length === 1 && details.length === 0 && entries[0].title.toLowerCase() === tag.toLowerCase();
 
 export function findResources(entries: IndexedResource[], query: string): IndexedResource[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -55,6 +68,11 @@ export function findResources(entries: IndexedResource[], query: string): Indexe
     .map((entry) => [rankOf(entry), entry] as const)
     .sort(([a, first], [b, second]) => a - b || first.resource.id.length - second.resource.id.length)
     .map(([, entry]) => entry);
+}
+
+export function findActionGroups(indexed: IndexedActions[], query: string): ActionGroup[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return indexed.filter(({ text }) => words.every((word) => text.includes(word))).map(({ group }) => group);
 }
 
 export const repeatedTitles = (entries: IndexedResource[]): Set<string> => {

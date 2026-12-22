@@ -18,7 +18,7 @@
   "GET /bookings/{bookingId}": "read of /bookings",
   "DELETE /bookings/{bookingId}": "delete of /bookings",
   "POST /bookings": "create of /bookings",
-  "POST /bookings/{bookingId}/payment": "payment of /bookings"
+  "POST /bookings/{bookingId}/payment": "payment of a record in /bookings"
  },
  "leftOut": {
   "QUERY /stations": "method-outside-conventions",

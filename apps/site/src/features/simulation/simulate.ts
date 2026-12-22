@@ -1,13 +1,13 @@
-import type { Api, Resource } from 'openapi-rest-admin';
+import type { Action, Api, Resource } from 'openapi-rest-admin';
+import { answerAction } from './answerAction';
 import { answerList } from './answerList';
 import { Collection } from './Collection';
-import { place } from './places';
+import { type Fields, isObject, place } from './places';
 import { readBody } from './readBody';
-import { findRoute, isListedByPlace, placeOfRecord } from './routes';
-
-const ONLY = '';
+import { findRoute, isListedByPlace, placeOfRecord, type Route } from './routes';
 
 const refuse = (status: number, message: string) => Response.json({ message }, { status });
+const nothing = () => new Response(null, { status: 204 });
 
 export function simulate(api: Api): (request: Request) => Promise<Response> {
   const collections = new Map<string, Collection>();
@@ -17,7 +17,29 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
     if (!collections.has(key)) collections.set(key, new Collection(resource, values, key));
     return collections.get(key)!;
   };
-  const openedCollectionsOf = (resource: Resource) => [...collections.values()].filter((collection) => collection.resource === resource);
+  const locate = (resource: Resource, route: Route) => {
+    const { collectionValues, identifier } = isListedByPlace(resource) ? placeOfRecord(resource, route) : { ...placeOfRecord(resource, route), collectionValues: {} };
+    const opened = [...collections.values()].filter((collection) => collection.resource === resource);
+    const own = () => (collectionValues ? collectionAt(resource, collectionValues) : (opened[0] ?? collectionAt(resource, {})));
+    const find = (body: Fields) => {
+      const candidates = collectionValues || opened.length === 0 ? [own()] : opened;
+      const wanted = identifier ?? candidates[0].identifierIn(body, route.operation);
+      const collection = candidates.find((candidate) => candidate.find(wanted));
+      return collection ? { collection, record: collection.find(wanted)! } : refuse(404, describeMissing(resource, wanted, own()));
+    };
+    return { own, find };
+  };
+
+  const act = async (route: Route, { action, resource }: { action: Action; resource?: Resource }, request: Request) => {
+    const sent = request.body ? await readBody(request, route.operation) : undefined;
+    const input = { action, resource, sent, url: new URL(request.url) };
+    if (!resource) return answerAction(input);
+    const { own, find } = locate(resource, route);
+    if (resource.kind === 'object') return answerAction({ ...input, collection: own(), record: own().only });
+    if (!action.onRecord) return answerAction({ ...input, collection: own() });
+    const found = find({});
+    return found instanceof Response ? found : answerAction({ ...input, ...found });
+  };
 
   return async (request) => {
     const url = new URL(request.url);
@@ -25,50 +47,57 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
     const route = findRoute(api, request.method, url.pathname);
     if (!route) return refuse(404, `The document has no operation ${call}.`);
     const { operation, resource, role } = route;
-    const action = api.resources.flatMap((candidate) => candidate.actions).find((candidate) => candidate.operation === operation);
-    if (action && !role) return refuse(501, `${action.title} is not simulated. Simulated data can only be listed, opened, added, changed, and deleted.`);
-    if (!resource || !role) return refuse(501, `Simulated data can be listed, opened, added, changed, and deleted. ${call} is not simulated.`);
+    if (!resource || !role) {
+      const started = findAction(api, route);
+      return started ? act(route, started, request) : refuse(501, `${call} is not simulated, because the admin does not offer it.`);
+    }
 
-    const { collectionValues, identifier: addressed } = isListedByPlace(resource) ? placeOfRecord(resource, route) : { ...placeOfRecord(resource, route), collectionValues: {} };
-    const ownCollection = () => (collectionValues ? collectionAt(resource, collectionValues) : (openedCollectionsOf(resource)[0] ?? collectionAt(resource, {})));
-    if (role === 'list') return answerList(resource, ownCollection(), url);
+    const { own, find } = locate(resource, route);
+    if (role === 'list') return answerList(resource, own(), url);
 
-    const body = request.body ? await readBody(request, operation) : {};
+    const sent = request.body ? await readBody(request, operation) : {};
+    const body = isObject(sent) ? sent : {};
     const answer = (record: unknown) => {
       const status = Number(operation.response?.status);
       return Response.json(place(record, resource.recordAt ?? []), { status: status || (role === 'create' ? 201 : 200) });
     };
     if (resource.kind === 'object') {
-      const object = ownCollection();
-      const { create, replace, update } = resource.operations;
-      const current = object.find(ONLY);
-      if (role === 'read') return current ? answer(current) : refuse(404, `${resource.title}: there is nothing here now.`);
-      if (role !== 'delete') return answer(current ? object.change(ONLY, body, operation) : object.createAt(ONLY, body, operation));
-      if (create ?? replace ?? update) object.delete(ONLY);
-      else object.reset(ONLY);
-      return new Response(null, { status: 204 });
+      const object = own();
+      const { create, replace } = resource.operations;
+      if (role === 'delete') {
+        if (create ?? replace) object.delete(object.records);
+        else object.reset();
+        return nothing();
+      }
+      if (object.only) return answer(role === 'read' ? object.only : object.change(object.only, body, operation));
+      const creates = role === 'create' || (role === 'replace' && !create);
+      return creates ? answer(object.createOnly(body, operation)) : refuse(404, `${resource.title}: there is nothing here now.`);
     }
     if (role === 'create') {
-      const created = ownCollection().create(body, operation);
+      const created = own().create(body, operation);
       return created ? answer(created) : refuse(409, `This ${resource.name} record already exists.`);
     }
 
-    const candidates = collectionValues ? [collectionAt(resource, collectionValues)] : openedCollectionsOf(resource);
-    const identifier = addressed ?? candidates[0]?.identifierIn(body, operation);
-    const collection = candidates.find((candidate) => candidate.find(identifier));
-    if (!collection) return refuse(404, describeMissing(resource, identifier, collectionValues && ownCollection()));
-    if (role === 'read') return answer(collection.find(identifier));
+    const found = find(body);
+    if (found instanceof Response) return found;
+    const { collection, record } = found;
+    if (role === 'read') return answer(record);
     if (role === 'delete') {
-      collection.delete(identifier);
-      return new Response(null, { status: 204 });
+      collection.delete([record]);
+      return nothing();
     }
-    const changed = collection.change(identifier, body, operation);
+    const changed = collection.change(record, body, operation);
     return changed ? answer(changed) : refuse(409, `This ${resource.name} record already exists.`);
   };
 }
 
-function describeMissing({ name, operations }: Resource, identifier: string | undefined, collection: Collection | undefined): string {
-  const known = operations.list ? [] : (collection?.someIdentifiers ?? []);
+function findAction(api: Api, { operation }: Route): { action: Action; resource?: Resource } | undefined {
+  const all = [...api.resources.flatMap((resource) => resource.actions.map((action) => ({ action, resource }))), ...api.groups.flatMap(({ actions }) => actions.map((action) => ({ action })))];
+  return all.find(({ action }) => action.operation === operation);
+}
+
+function describeMissing({ name, operations, identifier }: Resource, wanted: string | undefined, collection: Collection): string {
+  const known = operations.list && identifier.recognized ? [] : collection.someIdentifiers;
   const others = known.length > 0 ? ` It has ${known.join(', ')}.` : '';
-  return `${name} has no record ${identifier}.${others} Simulated data starts over when the page is reloaded.`;
+  return `${name} has no record ${wanted}.${others} Simulated data starts over when the page is reloaded.`;
 }
