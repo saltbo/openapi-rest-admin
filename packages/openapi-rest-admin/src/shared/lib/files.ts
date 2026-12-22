@@ -1,10 +1,12 @@
+const TIME_TO_START = 10_000;
+
 export const addressOfFile = (file: File): string => URL.createObjectURL(new Blob([file], { type: 'application/octet-stream' }));
 
 export function saveFile(file: File): void {
   const address = addressOfFile(file);
   const link = Object.assign(document.createElement('a'), { href: address, download: file.name });
   link.click();
-  URL.revokeObjectURL(address);
+  setTimeout(() => URL.revokeObjectURL(address), TIME_TO_START);
 }
 
 export async function readText(file: File): Promise<string | undefined> {

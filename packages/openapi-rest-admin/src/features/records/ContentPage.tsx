@@ -24,7 +24,7 @@ interface ContentPageProps {
 
 export function ContentPage({ resource, address }: ContentPageProps) {
   const t = useText();
-  const { connection } = useApi();
+  const { connection, version } = useApi();
   const [params, setParams] = useSearchParams();
   const { title, operations, content } = resource;
   const options = useMemo(() => readOptionsOf(operations.read!, connection.securitySchemes), [operations, connection]);
@@ -45,7 +45,7 @@ export function ContentPage({ resource, address }: ContentPageProps) {
         onChange={(changed) => setParams(writeListState(params, { ...state, ...changed }, connection.securitySchemes))}
       />
       <section aria-label={title} className="@container max-w-4xl">
-        {content === 'file' ? <FileContent key={JSON.stringify(query)} {...place} /> : <ReadContent {...place} />}
+        {content === 'file' ? <FileContent key={JSON.stringify([query, version])} {...place} /> : <ReadContent {...place} />}
       </section>
       <RelatedResources resource={resource} address={address} />
       <ActionPanels resource={resource} actions={resource.actions} page={address} name="" title={title} />
@@ -161,7 +161,7 @@ function ContentProblem({ resource, address, query, error, onRetry }: Place & { 
   const { client } = useApi();
   const isUnreachable = error instanceof ApiError && ['redirected', 'unreachable'].includes(error.kind ?? '');
   const { operation, options } = prepareRequest(resource, 'read', address);
-  const elsewhere = isUnreachable ? client.addressOf(operation, { ...options, query }) : '';
+  const elsewhere = isUnreachable ? client.addressOf(operation, { ...options, query }, 'absent') : '';
   const canBeOpened = /^https?:/i.test(elsewhere) && new URL(elsewhere).origin !== location.origin;
   return (
     <div className="flex flex-col items-start gap-3">

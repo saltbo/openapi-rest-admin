@@ -3,6 +3,7 @@ import type { RequestHooks } from '../../../../adapter.d.ts';
 import type { ApiOperation, ApiParameter, ListedResource, Resource, Schema } from '../openapi';
 import { sendWithHooks } from '../requestHooks';
 import { addressWithoutQuery, type ApiConnection } from './ApiConnection';
+import { namesSecret } from '~/shared/lib/secrets';
 import { ApiError, MissingParametersError, readRefusal } from './ApiError';
 import { readJson } from './exactJson';
 import { isWithin } from './isWithin';
@@ -113,22 +114,24 @@ export class ApiClient {
     if (missing.length > 0) throw new MissingParametersError(operation, missing, request.preset);
   }
 
-  addressOf(operation: ApiOperation, { path = {}, preset = {}, query = {} }: ApiRequest = {}): string {
+  addressOf(operation: ApiOperation, { path = {}, preset = {}, query = {} }: ApiRequest = {}, secrets: 'masked' | 'absent' = 'masked'): string {
     const address = this.connection.shownBaseUrlOf(operation) + writePath(operation, path);
-    const written = withQuery(address, this.queryOf(operation, { path, preset, query }, this.connection.parametersOf(operation)));
+    const values = Object.entries(this.queryValues(operation, { preset, query }, this.connection.parametersOf(operation)));
+    const shown = secrets === 'absent' ? values.filter(([name]) => !namesSecret(name)) : values.map(([name, value]) => [name, namesSecret(name) && !isMissing(value) ? '***' : value]);
+    const written = withQuery(address, writeQuery(operation, Object.fromEntries(shown)));
     return (URL.canParse(written) ? new URL(written).href : written).replace(/%7B/gi, '{').replace(/%7D/gi, '}');
   }
 
-  private queryOf(operation: ApiOperation, { preset, query }: ApiRequest, given: Values): string {
+  private queryValues(operation: ApiOperation, { preset, query }: ApiRequest, given: Values): Values {
     const names = operation.parameters.filter((parameter) => parameter.in === 'query').map((parameter) => parameter.name);
-    return writeQuery(operation, { ...preset, ...Object.fromEntries(Object.entries(given).filter(([name]) => names.includes(name))), ...query });
+    return { ...preset, ...Object.fromEntries(Object.entries(given).filter(([name]) => names.includes(name))), ...query };
   }
 
   private targetOf(operation: ApiOperation, { path = {}, preset = {}, query = {}, url }: ApiRequest, given: Values): URL {
     const base = this.connection.baseUrlOf(operation);
     const address = base + writePath(operation, path);
     if (url === undefined) {
-      const target = new URL(withQuery(address, this.queryOf(operation, { preset, query }, given)));
+      const target = new URL(withQuery(address, writeQuery(operation, this.queryValues(operation, { preset, query }, given))));
       if (!isWithin(target.href, base)) {
         const about = addressWithoutQuery(target.href);
         throw new ApiError(`${about} is not at ${base}, the address of the API, so nothing was sent.`, { kind: 'address-elsewhere', about });

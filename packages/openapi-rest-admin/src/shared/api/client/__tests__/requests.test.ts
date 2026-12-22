@@ -389,3 +389,12 @@ it('the address of a request is told before it is sent, without credentials [spe
 it('Stripe is still one resource with its cursor', () => {
   expect(listedAt(readText(stripe), '/v1/customers').pagination).toEqual({ style: 'cursor', parameter: 'starting_after', sizeParameter: 'limit', moreAt: ['has_more'] });
 });
+
+it('an address that is shown hides a secret that was given for the connection, and one to open leaves it out [spec: actions/shows-its-request]', () => {
+  const query = ['access_token', 'state'].map((name) => ({ name, in: 'query', schema: { type: 'string' } }));
+  const { client, connection, api } = connect(read({ paths: { '/people': { get: listOf(person, { parameters: query }) } } }));
+  connection.giveParameters(api.operations[0], { access_token: 'hush' });
+
+  expect(client.addressOf(api.operations[0], { query: { state: 'open' } })).toBe(`${HOME}/people?access_token=***&state=open`);
+  expect(client.addressOf(api.operations[0], { query: { state: 'open' } }, 'absent')).toBe(`${HOME}/people?state=open`);
+});
