@@ -77,6 +77,31 @@ describe('a session', () => {
     expect(auth.tokenFor('https://api.example.com')).toBeUndefined();
   });
 
+  it('that the provider no longer knows is forgotten', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })));
+    sessionStorage.setItem(`openapi-rest-admin:session:${issuer}:site`, 'https://api.example.com');
+    const auth = new AuthService(config);
+    const listener = vi.fn();
+    auth.subscribe(listener);
+
+    await auth.start();
+
+    expect(fetch).toHaveBeenCalled();
+    expect(listener).toHaveBeenCalledOnce();
+    expect(auth.state).toEqual({ status: 'signed-out' });
+    expect({ ...sessionStorage }).toEqual({});
+  });
+
+  it('is not looked for in the address of another page', async () => {
+    history.replaceState(null, '', '/r/books?state=sold');
+    const auth = new AuthService(config);
+
+    await auth.start();
+
+    expect(location.search).toBe('?state=sold');
+    expect(auth.state).toEqual({ status: 'signed-out' });
+  });
+
   it('that the provider refuses says why', async () => {
     returnFromProvider('error=access_denied&state=s1');
     const auth = new AuthService(config);

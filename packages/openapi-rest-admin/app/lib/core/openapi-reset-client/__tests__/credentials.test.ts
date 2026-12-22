@@ -76,6 +76,8 @@ describe('which credentials go', () => {
     const signedIn = (security?: object[]) => connect(apiWith(security), [], { [HOME]: 'session' });
 
     expect(secretOf(await sendList(signedIn([{ oidc: [] }]))).authorization).toBe('Bearer session');
+    expect(secretOf(await sendList(signedIn([{ bearer: [] }]))).authorization).toBe('Bearer session');
+    expect(secretOf(await sendList(enterAll(signedIn([{ oidc: [], headerKey: [] }]))))).toEqual({ ...nothing, authorization: 'Bearer session', key: 'key' });
     expect(secretOf(await sendList(signedIn([{ basic: [] }])))).toEqual(nothing);
     expect(secretOf(await sendList(signedIn([])))).toEqual(nothing);
     expect(secretOf(await sendList(enterAll(signedIn([{ oidc: [] }, { headerKey: [] }]))))).toEqual({ ...nothing, key: 'key' });

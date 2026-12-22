@@ -3,6 +3,7 @@ import { createOpenAPIService } from '../..';
 import { answers, listOf, person, readText, resourceAt } from '../../openapi/__tests__/sampleApi';
 import stripe from '../../openapi/__tests__/fixtures/stripe.json?raw';
 import twilio from '../../openapi/__tests__/fixtures/twilio.json?raw';
+import { fillServer, readServers } from '../../openapi/servers';
 import { MissingParametersError } from '../src';
 import { connect, describe as read, HOME, json } from './sampleConnection';
 
@@ -141,7 +142,8 @@ describe('required values [spec: requests/required-values-are-asked-for]', () =>
 
     kit.connection.giveParameters(list, { status: ['new', 'sold'], 'X-Version': 2 });
     await kit.client.send(list);
-    expect(kit.sent[0]).toMatchObject({ url: `${HOME}/people?status=new&status=sold`, headers: { 'X-Version': '2' }, redirect: 'manual' });
+    expect(kit.sent[0]).toMatchObject({ url: `${HOME}/people?status=new&status=sold`, redirect: 'manual' });
+    expect(kit.sent[0].headers).toEqual({ Accept: 'application/json', 'X-Version': '2' });
 
     await kit.client.list(people, { pageSize: 5, position: { url: '/people?page=2' } });
     expect(kit.sent[1]).toMatchObject({ url: `${HOME}/people?page=2`, headers: { 'X-Version': '2' } });
@@ -198,6 +200,17 @@ describe('servers [spec: requests/choice-of-server]', () => {
     expect(open.connection.origin).toBeUndefined();
     await expect(open.client.send(open.resource('/people').operations.list)).rejects.toThrow('is not complete');
     expect(open.sent).toEqual([]);
+  });
+
+  it.each([
+    ['/v2', 'https://docs.example.com/v2'],
+    ['./v2', 'https://docs.example.com/specs/v2'],
+    ['v2', 'https://docs.example.com/specs/v2'],
+    ['//api.example.com/v2', 'https://api.example.com/v2'],
+  ])('%s is read from where the document is', (url, expected) => {
+    const [server] = readServers([{ url }], 'https://docs.example.com/specs/openapi.json');
+
+    expect(fillServer(server)).toBe(expected);
   });
 
   it('there has to be one', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listOf, person, readText } from '../../openapi/__tests__/sampleApi';
+import { answers, listOf, person, readText } from '../../openapi/__tests__/sampleApi';
 import stripe from '../../openapi/__tests__/fixtures/stripe.json?raw';
 import twilio from '../../openapi/__tests__/fixtures/twilio.json?raw';
 import type { PagePosition } from '../src';
@@ -53,6 +53,13 @@ describe('numbers and offsets', () => {
     expect((await open(list, [null])).page).toEqual({ records: [], pageSize: 2, isNumbered: false });
   });
 
+  it('a full page that says it is the last has no next', async () => {
+    const list = { ...envelope({ has_more: { type: 'boolean' } }), parameters: query({ page: {}, size: {} }) };
+
+    expect((await open(list, [{ data: people(2), has_more: false }])).page.next).toBeUndefined();
+    expect((await open(list, [{ data: people(2), has_more: true }])).page.next).toEqual({ page: 2 });
+  });
+
   it('a list without paging is asked for whole', async () => {
     const { page, url } = await open(listOf(person, { parameters: query({ limit: {} }) }), [people(5)]);
 
@@ -97,6 +104,17 @@ describe('cursors', () => {
     const list = { ...envelope({ next_cursor: {} }), parameters: query({ cursor: {}, limit: {} }) };
 
     expect((await open(list, [{ data: people(2), next_cursor: next }])).page.next).toBeUndefined();
+  });
+
+  it('a numeric identifier continues the list too', async () => {
+    const list = { ...envelope({ has_more: { type: 'boolean' } }), parameters: query({ starting_after: {}, limit: {} }) };
+    const record = { get: { ...answers(person), parameters: [{ name: 'id', in: 'path', required: true, schema: {} }] } };
+    const kit = connect(read({ paths: { '/people': { get: list }, '/people/{id}': record } }), [() => json({ data: people(2, 8), has_more: true }), () => json({ data: [] })]);
+    const { next } = await kit.client.list(kit.resource('/people'), { pageSize: 2 });
+
+    await kit.client.list(kit.resource('/people'), { pageSize: 2, position: next });
+
+    expect(kit.sent[1].url).toBe(`${HOME}/people?starting_after=9&limit=2`);
   });
 
   it('Twilio leads to the address it gives', async () => {
