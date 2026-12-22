@@ -58,7 +58,7 @@ function answer(route: Route, pets: Pet[]) {
   if (index < 0) return respond({ message: `Nothing answers ${call}` }, 404);
   if (request.method() === 'DELETE') {
     pets.splice(index, 1);
-    return route.fulfill({ headers, contentType: 'text/plain', body: 'Pet deleted' });
+    return route.fulfill({ headers, contentType: 'application/json', body: 'Pet deleted' });
   }
   return respond(pets[index]);
 }

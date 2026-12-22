@@ -289,10 +289,10 @@ export class BaseOpenapiClient {
     let data: T;
     const contentType = response.headers.get("content-type");
 
-    if (contentType?.includes("application/json")) {
-      data = await response.json();
-    } else if (response.status === 204 || operation.method === "DELETE") {
+    if (response.status === 204 || operation.method === "DELETE") {
       data = undefined as any;
+    } else if (contentType?.includes("application/json")) {
+      data = await response.json();
     } else {
       data = (await response.text()) as any;
     }

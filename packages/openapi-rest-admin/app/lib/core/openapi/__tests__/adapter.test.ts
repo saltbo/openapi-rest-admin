@@ -366,6 +366,28 @@ describe('a mistake', () => {
     });
   });
 
+  it('in the operation of an action or a list is reported once, at the name [spec: adapters/mistake-says-where]', () => {
+    const document = { '/pets': { get: answers(people) }, '/pets/{id}': { get: answers(person) }, '/staff/find': { get: answers(people) } };
+    expect(
+      mistakes(() =>
+        adapted(
+          {
+            resources: {
+              '/pets': { actions: { sell: { operation: 'POST /pets/{id}/sale' } } },
+              '/owners': { operations: { list: 'GET /owners/find' } },
+              '/staff': { operations: { list: 'GET /pets/{id}' } },
+            },
+          },
+          document,
+        ),
+      ),
+    ).toEqual({
+      'adapter#/resources/~1pets/actions/sell/operation': 'The document has no operation "POST /pets/{id}/sale".',
+      'adapter#/resources/~1owners/operations/list': 'The document has no operation "GET /owners/find".',
+      'adapter#/resources/~1staff/operations/list': 'The address of GET /pets/{id} asks for "id", which /staff does not give.',
+    });
+  });
+
   it('in the form of an adapter is refused with its place [spec: adapters/mistake-says-where]', () => {
     expect(
       mistakes(() =>
