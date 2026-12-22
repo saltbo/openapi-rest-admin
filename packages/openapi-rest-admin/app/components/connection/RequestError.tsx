@@ -15,7 +15,7 @@ export function RequestError({ error, connection, onRetry }: RequestErrorProps) 
     return (
       <>
         <Alert type="info" showIcon message="请先填写 API 要求的参数" style={{ marginBottom: 16 }} />
-        <ParameterForm connection={connection} operation={error.operation} onGiven={() => onRetry?.()} />
+        <ParameterForm connection={connection} operation={error.operation} preset={error.preset} onGiven={() => onRetry?.()} />
       </>
     );
   }

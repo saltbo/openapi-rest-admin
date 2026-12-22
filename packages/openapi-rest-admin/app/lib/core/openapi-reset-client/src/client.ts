@@ -1,13 +1,16 @@
+import type { RequestHooks } from '../../../../../adapter.d.ts';
 import type { ApiOperation, ApiParameter, Resource } from '../../openapi';
+import { sendWithHooks } from '../../requestHooks';
 import type { ApiConnection } from './ApiConnection';
 import { ApiError, MissingParametersError, readRefusal } from './ApiError';
 import { type PagePosition, pageSizeOf, readPage, type ResourcePage, valueAt, writePosition } from './paging';
 import { isMissing, type Values, writeBody, writeHeader, writePath, writeQuery } from './serialize';
 
-export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+export type Fetch = (request: Request) => Promise<Response>;
 
 export interface ApiRequest {
   path?: Values;
+  preset?: Values;
   query?: Values;
   body?: unknown;
   url?: string;
@@ -26,16 +29,18 @@ export class ApiClient {
   constructor(
     private readonly connection: ApiConnection,
     private readonly fetch: Fetch,
+    private readonly hooks: RequestHooks = {},
   ) {}
 
   async list(
     resource: Resource,
-    { path, query, position = { page: 1 }, pageSize }: { path?: Values; query?: Values; position?: PagePosition; pageSize: number },
+    { path, preset, query, position = { page: 1 }, pageSize }: Omit<ApiRequest, 'body' | 'url'> & { position?: PagePosition; pageSize: number },
   ): Promise<ResourcePage> {
     const { list } = resource.operations;
     const size = pageSizeOf(resource, pageSize);
     const answer = await this.send(list, {
       path,
+      preset,
       query: { ...query, ...writePosition(resource, position, size) },
       ...('url' in position && { url: position.url }),
     });
@@ -47,14 +52,14 @@ export class ApiClient {
     return readPage(resource, position, size, { ...answer, records: records ?? [] });
   }
 
-  async read(resource: Resource, operation: ApiOperation, path: Values): Promise<any> {
-    const { body } = await this.send(operation, { path });
+  async read(resource: Resource, operation: ApiOperation, request: ApiRequest): Promise<any> {
+    const { body } = await this.send(operation, request);
     return valueAt(body, resource.recordAt ?? []);
   }
 
   async send(operation: ApiOperation, request: ApiRequest = {}): Promise<ApiAnswer> {
     const given = this.connection.parametersOf(operation);
-    this.requireParameters(operation, { ...given, ...request.query }, request);
+    this.requireParameters(operation, { ...request.preset, ...given, ...request.query }, request);
 
     const url = this.addressOf(operation, request, given);
     const attached = this.connection.attachCredentials(operation, url.origin);
@@ -72,30 +77,36 @@ export class ApiClient {
       ...attached.headers,
     };
     const isPersonal = [attached.headers, attached.query, givenHeaders].some((values) => Object.keys(values).length > 0) || attached.usesCookie;
-    const response = await this.reach(url.href, {
+    const original = buildRequest(url, {
       method: operation.method,
       headers,
       ...(payload && { body: payload.body }),
       credentials: attached.usesCookie ? 'include' : 'same-origin',
       redirect: isPersonal ? 'manual' : 'follow',
     });
-    return this.readAnswer(response);
+    const response = await sendWithHooks(
+      (changed) => this.reach(isPersonal ? confine(changed, url.origin) : changed),
+      original,
+      operation,
+      this.hooks,
+    );
+    return this.readAnswer(operation, response);
   }
 
   private requireParameters(operation: ApiOperation, values: Values, request: ApiRequest): void {
     const missing = requiredParametersOf(operation).filter(
       (parameter) => isMissing(values[parameter.name]) && !(parameter.in === 'query' && request.url),
     );
-    if (missing.length > 0) throw new MissingParametersError(operation, missing);
+    if (missing.length > 0) throw new MissingParametersError(operation, missing, request.preset);
   }
 
-  private addressOf(operation: ApiOperation, { path = {}, query = {}, url }: ApiRequest, given: Values): URL {
+  private addressOf(operation: ApiOperation, { path = {}, preset = {}, query = {}, url }: ApiRequest, given: Values): URL {
     const base = this.connection.baseUrlOf(operation);
     const address = base + writePath(operation, path);
     if (url === undefined) {
       const names = operation.parameters.filter((parameter) => parameter.in === 'query').map((parameter) => parameter.name);
       const givenQuery = Object.fromEntries(Object.entries(given).filter(([name]) => names.includes(name)));
-      const search = writeQuery(operation, { ...givenQuery, ...query });
+      const search = writeQuery(operation, { ...preset, ...givenQuery, ...query });
       return new URL(search ? `${address}${address.includes('?') ? '&' : '?'}${search}` : address);
     }
     const next = new URL(url, address);
@@ -110,25 +121,29 @@ export class ApiClient {
     return Object.fromEntries(headers.map(({ name }) => [name, writeHeader(given[name])]));
   }
 
-  private async reach(url: string, init: RequestInit): Promise<Response> {
+  private async reach(request: Request): Promise<Response> {
+    let response: Response;
     try {
-      return await this.fetch(url, init);
+      response = await this.fetch(request);
     } catch {
-      throw new ApiError(`${new URL(url).origin} could not be reached. The network may be down, or the API may not allow requests from this page.`);
+      throw new ApiError(`${new URL(request.url).origin} could not be reached. The network may be down, or the API may not allow requests from this page.`);
     }
-  }
-
-  private async readAnswer(response: Response): Promise<ApiAnswer> {
     const { status } = response;
     if (response.type === 'opaqueredirect' || (status >= 300 && status < 400)) {
       throw new ApiError('The API redirected the request. It was not followed, because it would carry your credentials along.', {
         ...(status > 0 && { status }),
       });
     }
+    return response;
+  }
+
+  private async readAnswer({ method }: ApiOperation, response: Response): Promise<ApiAnswer> {
+    const { status } = response;
     if (!response.ok) throw await readRefusal(response);
+    const answer = { status, link: response.headers.get('link') };
+    if (method === 'DELETE') return { ...answer, body: undefined };
     const text = await response.text();
     const contentType = response.headers.get('content-type') ?? '';
-    const answer = { status, link: response.headers.get('link') };
     if (text === '') return { ...answer, body: undefined };
     if (contentType && !JSON_TYPE.test(contentType)) return { ...answer, body: text };
     try {
@@ -137,6 +152,22 @@ export class ApiClient {
       throw new ApiError('The response could not be read as JSON.', { status });
     }
   }
+}
+
+function buildRequest(url: URL, init: RequestInit): Request {
+  try {
+    return new Request(url, init);
+  } catch {
+    throw new ApiError('The request could not be built. A header value or a credential has characters that a request cannot carry.');
+  }
+}
+
+function confine(request: Request, origin: string): Request {
+  const target = new URL(request.url).origin;
+  if (target !== origin) {
+    throw new ApiError(`hooks.beforeRequest returned a request to ${target}. It was not sent, because it was made with credentials for ${origin}.`);
+  }
+  return request.redirect === 'manual' ? request : new Request(request, { redirect: 'manual' });
 }
 
 export function requiredParametersOf(operation: ApiOperation): ApiParameter[] {

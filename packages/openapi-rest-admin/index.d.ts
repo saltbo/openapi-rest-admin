@@ -10,6 +10,10 @@ export declare const standaloneAssets: StandaloneAssets;
 
 export declare function getAssetUrl(baseUrl: string, filename: string): string;
 
+import type { Adapter, RequestHooks } from './adapter';
+
+export type * from './adapter';
+
 // Runtime configuration interface
 export interface RuntimeConfig {
   openapiDocUrl?: string;
@@ -21,8 +25,12 @@ export interface RuntimeConfig {
   oidcResponseType?: string;
   oidcScope?: string;
   oidcAudience?: string;
-  /** Carries the requests for the document and the API, in place of the browser's own fetch. */
+  /** Carries the requests for the document, the adapter, and the API, in place of the browser's own fetch. It gets a Request for the API. */
   fetch?: typeof fetch;
+  /** How the API departs from the conventions: an adapter, or the address of a JSON or YAML file that holds one. */
+  adapter?: string | Adapter;
+  /** Code that changes each request before it is sent, and each response before it is read. */
+  hooks?: RequestHooks;
   [key: string]: any;
 }
 

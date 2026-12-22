@@ -27,6 +27,7 @@ export class MissingParametersError extends ApiError {
   constructor(
     readonly operation: ApiOperation,
     readonly parameters: ApiParameter[],
+    readonly preset: Record<string, unknown> = {},
   ) {
     super(`The API needs a value for ${parameters.map((parameter) => parameter.name).join(', ')}.`);
     this.name = 'MissingParametersError';

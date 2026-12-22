@@ -6,7 +6,12 @@ import { createOpenAPIService, type OpenAPIService } from '../lib/core';
 
 async function connect(config: RuntimeConfig, auth: AuthService): Promise<OpenAPIService> {
   const service = createOpenAPIService();
-  await service.initialize(config.openapiDocUrl!, { session: auth, fetch: config.fetch });
+  await service.initialize(config.openapiDocUrl!, {
+    session: auth,
+    fetch: config.fetch,
+    adapter: config.adapter,
+    hooks: config.hooks,
+  });
   const connection = service.getConnection();
   const chosen = auth.returnedFrom?.server;
   if (chosen && connection.servers.some((server) => server.url === chosen.url)) connection.selectServer(chosen);

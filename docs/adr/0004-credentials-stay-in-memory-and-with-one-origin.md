@@ -1,4 +1,4 @@
-# ADR 0003: Credentials stay in memory and with one origin
+# ADR 0004: Credentials stay in memory and with one origin
 
 - Status: accepted
 - Date: 2026-12-22
@@ -15,6 +15,8 @@ The admin runs in a browser and calls APIs with the credentials of the person us
 
 **A request that carries credentials does not follow redirects.** Browsers drop `Authorization` when a redirect leaves the origin but keep other headers, such as an API key, and do not let a page see where a redirect leads. The admin reports the redirect instead, also when it would have stayed on the origin.
 
+**Code of the page that embeds the admin is held to the same rules.** The [hook for requests](../ADAPTERS.md#credentials) sees the final request, credentials included, because signing needs it. What it returns is checked once more before it is sent: a request made with credentials has to stay on its origin, and is set back to not following redirects. A request for another origin is refused instead of stripped of its credentials, because the code may have put them anywhere in it.
+
 **A reload resumes a sign-in through the identity provider**, with a request in a hidden frame that asks for no interaction. The frame returns to the same address as the sign-in, so the provider needs no further registration. When the provider cannot be framed, or the browser withholds its cookies, the person signs in again.
 
 `sessionStorage` holds two things that are not credentials. While a sign-in is under way it holds the state and PKCE verifier that have to survive the trip to the provider, and they are removed on return. While a session exists it holds the origin the session belongs to, so that only a tab that was signed in asks the provider after a reload.
@@ -26,4 +28,6 @@ A popup sign-in would keep even the verifier in memory. It lost because browsers
 - An API that redirects within its own origin has to be described by its final addresses.
 - A key that the document declares as a query parameter is part of the request's address, which the API's access log and the browser's developer tools show. It never reaches the page's own address.
 - Signing out sends no ID token to the provider, because it would show in the address bar, so a provider may ask the person to confirm.
-- Client certificates and signed requests are not covered.
+- Client certificates are not covered. Signing a request is left to the hooks.
+- A hook cannot send requests that carry credentials through a proxy at another origin. Such a proxy has to be a server of the document.
+- A page can also replace `fetch`. What it supplies carries the credentials and has to respect the request's `redirect`, because nothing checks a request after it.

@@ -1,0 +1,388 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OpenAPI REST Admin adapter",
+  "description": "Says how an API departs from the conventions of OpenAPI REST Admin.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "description": "The version of this format.",
+      "const": 1
+    },
+    "defaults": {
+      "description": "Rules for every resource they fit. A rule of a resource wins over them.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "identifier": {
+          "description": "The field whose value stands for a record in its address: its name, or the names on the way to it.",
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minLength": 1,
+          "minItems": 1
+        },
+        "listAt": {
+          "description": "Where the records are in the response of the list. An empty array says that the response is the list.",
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minLength": 1
+        },
+        "recordAt": {
+          "description": "Where the record is in the response that reads one. An empty array says that the response is the record.",
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minLength": 1
+        },
+        "pagination": {
+          "$ref": "#/definitions/pagination"
+        },
+        "fields": {
+          "$ref": "#/definitions/fields"
+        },
+        "postToRecord": {
+          "description": "What POST on the address of a record does, in an API that changes its records that way.",
+          "enum": [
+            "update",
+            "replace"
+          ]
+        },
+        "query": {
+          "$ref": "#/definitions/query"
+        }
+      }
+    },
+    "resources": {
+      "description": "Rules for single resources, by address.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^/"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/resource"
+      }
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "definitions": {
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hidden": {
+          "description": "Leaves the resource out of the admin.",
+          "type": "boolean"
+        },
+        "operations": {
+          "description": "The operations of the resource. The conventions give those that are not named here.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "list": {
+              "description": "The operation that lists the records.",
+              "type": [
+                "string",
+                "object"
+              ],
+              "pattern": "^(GET|PUT|POST|DELETE|PATCH|OPTIONS|HEAD|TRACE|QUERY) /",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "operation": {
+                  "$ref": "#/definitions/operation"
+                },
+                "query": {
+                  "$ref": "#/definitions/query"
+                }
+              }
+            },
+            "create": {
+              "description": "The operation that creates a record. null says that the resource has none.",
+              "type": [
+                "string",
+                "object",
+                "null"
+              ],
+              "pattern": "^(GET|PUT|POST|DELETE|PATCH|OPTIONS|HEAD|TRACE|QUERY) /",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "operation": {
+                  "$ref": "#/definitions/operation"
+                },
+                "query": {
+                  "$ref": "#/definitions/query"
+                }
+              }
+            },
+            "read": {
+              "description": "The operation that reads one record. null says that the resource has none.",
+              "type": [
+                "string",
+                "object",
+                "null"
+              ],
+              "pattern": "^(GET|PUT|POST|DELETE|PATCH|OPTIONS|HEAD|TRACE|QUERY) /",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "operation": {
+                  "$ref": "#/definitions/operation"
+                },
+                "query": {
+                  "$ref": "#/definitions/query"
+                }
+              }
+            },
+            "replace": {
+              "description": "The operation that replaces a record. null says that the resource has none.",
+              "type": [
+                "string",
+                "object",
+                "null"
+              ],
+              "pattern": "^(GET|PUT|POST|DELETE|PATCH|OPTIONS|HEAD|TRACE|QUERY) /",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "operation": {
+                  "$ref": "#/definitions/operation"
+                },
+                "query": {
+                  "$ref": "#/definitions/query"
+                }
+              }
+            },
+            "update": {
+              "description": "The operation that changes parts of a record. null says that the resource has none.",
+              "type": [
+                "string",
+                "object",
+                "null"
+              ],
+              "pattern": "^(GET|PUT|POST|DELETE|PATCH|OPTIONS|HEAD|TRACE|QUERY) /",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "operation": {
+                  "$ref": "#/definitions/operation"
+                },
+                "query": {
+                  "$ref": "#/definitions/query"
+                }
+              }
+            },
+            "delete": {
+              "description": "The operation that deletes a record. null says that the resource has none.",
+              "type": [
+                "string",
+                "object",
+                "null"
+              ],
+              "pattern": "^(GET|PUT|POST|DELETE|PATCH|OPTIONS|HEAD|TRACE|QUERY) /",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "operation": {
+                  "$ref": "#/definitions/operation"
+                },
+                "query": {
+                  "$ref": "#/definitions/query"
+                }
+              }
+            }
+          }
+        },
+        "actions": {
+          "description": "What else can be done with the resource or one of its records, by name.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/action"
+          }
+        },
+        "identifier": {
+          "description": "The field whose value stands for a record in its address: its name, or the names on the way to it.",
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minLength": 1,
+          "minItems": 1
+        },
+        "listAt": {
+          "description": "Where the records are in the response of the list. An empty array says that the response is the list.",
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minLength": 1
+        },
+        "recordAt": {
+          "description": "Where the record is in the response that reads one. An empty array says that the response is the record.",
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minLength": 1
+        },
+        "pagination": {
+          "$ref": "#/definitions/pagination"
+        },
+        "fields": {
+          "$ref": "#/definitions/fields"
+        }
+      }
+    },
+    "operation": {
+      "description": "A method and an address, as the document writes them, such as \"GET /pet/findByStatus\".",
+      "type": "string",
+      "pattern": "^(GET|PUT|POST|DELETE|PATCH|OPTIONS|HEAD|TRACE|QUERY) /"
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "$ref": "#/definitions/operation"
+        },
+        "title": {
+          "description": "What the admin calls the action.",
+          "type": "string"
+        },
+        "query": {
+          "$ref": "#/definitions/query"
+        }
+      },
+      "required": [
+        "operation"
+      ]
+    },
+    "query": {
+      "description": "Values of query parameters, sent when no other value is chosen.",
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "array"
+        ],
+        "items": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        }
+      }
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "description": "The fields that come first, in this order.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hide": {
+          "description": "The fields that the admin does not show.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "pagination": {
+      "description": "How the list is paged.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": {
+          "enum": [
+            "page",
+            "offset",
+            "cursor",
+            "none"
+          ]
+        },
+        "parameter": {
+          "description": "The query parameter that takes the page, the offset, or the cursor.",
+          "type": "string"
+        },
+        "sizeParameter": {
+          "description": "The query parameter that takes the number of records.",
+          "type": "string"
+        },
+        "totalAt": {
+          "description": "Where the number of all records is in the response.",
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minLength": 1
+        },
+        "nextAt": {
+          "description": "Where the next cursor is in the response.",
+          "type": [
+            "string",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minLength": 1
+        }
+      },
+      "required": [
+        "style"
+      ],
+      "if": {
+        "properties": {
+          "style": {
+            "const": "none"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "parameter"
+        ]
+      }
+    }
+  }
+}

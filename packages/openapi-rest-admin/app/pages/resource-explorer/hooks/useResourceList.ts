@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { type OpenAPIService, PathParamResolver, type Resource } from '~/lib/core';
+import { type OpenAPIService, prepareRequest, type Resource } from '~/lib/core';
 import type { PagePosition } from '~/lib/core/openapi-reset-client/src';
 
 const SEARCH_PARAMETERS = ['search', 'q', 'query', 'keyword', 'keywords'];
@@ -28,7 +28,7 @@ export function useResourceList(service: OpenAPIService | null, resource: Resour
     queryFn: () => {
       const searchParameter = searchParameterOf(resource!);
       return service!.getClient().list(resource!, {
-        path: PathParamResolver.extractPathParams(resourcePath, resource!.operations.list.path),
+        ...prepareRequest(resource!, 'list', resourcePath).options,
         query: searchParameter && search ? { [searchParameter]: search } : {},
         position,
         pageSize,

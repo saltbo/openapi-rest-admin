@@ -7,11 +7,13 @@
 import { ApiClient, ApiConnection, type SessionSource } from "./openapi-reset-client/src";
 import { OpenAPIDocumentParser, type ResourceLocation } from "./OpenAPIDocumentParser";
 import type { Resource } from "./openapi";
+import type { Adapter, RequestHooks } from "../../../adapter.d.ts";
 import { SchemaRenderer } from "./SchemaRenderer";
 
 export { OpenAPIDocumentParser } from "./OpenAPIDocumentParser";
 export type { ResourceStatistics, ResourceDataItem, ResourceLocation } from "./OpenAPIDocumentParser";
 export type { ApiOperation, Resource } from "./openapi";
+export { prepareRequest, recordPage } from "./requests";
 
 export { SchemaRenderer } from "./SchemaRenderer";
 export { PathParamResolver } from "./PathParamResolver";
@@ -72,12 +74,17 @@ export class OpenAPIService {
    */
   async initialize(
     apiDocumentUrl: string,
-    { session, fetch: send = globalThis.fetch }: { session: SessionSource; fetch?: typeof fetch }
+    {
+      session,
+      fetch: send = globalThis.fetch,
+      adapter,
+      hooks,
+    }: { session: SessionSource; fetch?: typeof fetch; adapter?: string | Adapter; hooks?: RequestHooks }
   ): Promise<void> {
-    const request = (url: string, init?: RequestInit) => send.call(globalThis, url, init);
-    await this.parser.parseDocument(apiDocumentUrl, (url) => request(url));
+    const request = (target: string | Request) => send.call(globalThis, target);
+    await this.parser.parseDocument(apiDocumentUrl, adapter, request);
     this.apiConnection = new ApiConnection(this.parser.getApi(), session);
-    this.client = new ApiClient(this.apiConnection, request);
+    this.client = new ApiClient(this.apiConnection, request, hooks);
   }
 
   /**
@@ -106,21 +113,6 @@ export class OpenAPIService {
    */
   getTopLevelResources(): Resource[] {
     return this.parser.getTopLevelResources();
-  }
-
-  /**
-   * 获取记录的标识符，用于填充资源地址中的路径参数
-   */
-  getRecordParams(resource: Resource, data: any): Record<string, string> {
-    const { identifier } = resource;
-    if (!identifier.recognized) {
-      throw new Error(`Resource '${resource.id}': ${identifier.message}`);
-    }
-    const value = identifier.at.reduce((node, field) => node?.[field], data);
-    if (value === undefined || value === null) {
-      throw new Error(`Resource '${resource.id}': the record has no value for '${identifier.at.join(".")}'`);
-    }
-    return { [identifier.parameter]: String(value) };
   }
 
   /**
@@ -161,8 +153,10 @@ export class OpenAPIService {
         ...rest,
       });
     } else {
+      const { identifier, takesIdentifier } = resource;
       formSchemaResult = this.renderer.getCreateFormSchema(resourceSchema, {
         excludeFields,
+        identifierField: identifier.recognized && takesIdentifier ? identifier.at[0] : undefined,
         ...rest,
       });
     }

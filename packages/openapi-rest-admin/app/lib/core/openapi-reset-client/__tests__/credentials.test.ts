@@ -22,7 +22,7 @@ const sendList = async (kit: ReturnType<typeof connect>): Promise<SentRequest> =
   return kit.sent.at(-1)!;
 };
 
-const secretOf = ({ url, headers }: SentRequest) => ({ query: new URL(url).search, authorization: headers.Authorization, key: headers['X-Api-Key'] });
+const secretOf = ({ url, headers }: SentRequest) => ({ query: new URL(url).search, authorization: headers.authorization, key: headers['x-api-key'] });
 const nothing = { query: '', authorization: undefined, key: undefined };
 
 describe('where credentials go', () => {

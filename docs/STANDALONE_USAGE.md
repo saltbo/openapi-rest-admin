@@ -89,7 +89,9 @@ The `createAdminInterface` function accepts the following configuration options:
 | `oidcResponseType` | `string` | OIDC response type | - |
 | `oidcScope` | `string` | OIDC scope | - |
 | `oidcAudience` | `string` | OIDC audience | - |
-| `fetch` | `typeof fetch` | Carries the requests for the document and the API, in place of the browser's own `fetch` | `window.fetch` |
+| `fetch` | `typeof fetch` | Carries the requests for the document, the adapter, and the API, in place of the browser's own `fetch`. It gets an address for the first two and a `Request` for the API, and has to respect the request's `redirect` | `window.fetch` |
+| `adapter` | `object` or `string` | How the API departs from the conventions, or the address of a file that says so. See [adapters](ADAPTERS.md) | - |
+| `hooks` | `object` | [Functions](ADAPTERS.md#changing-requests-and-responses-with-code) that change requests and responses. They cannot take [credentials](ADAPTERS.md#credentials) to another address | - |
 
 ## Examples
 
@@ -131,9 +133,9 @@ OpenAPIRestAdmin.createAdminInterface('#app', {
 
 ## Servers and Credentials
 
-The button "服务器与凭据" opens a panel where a person chooses one of the servers in the document, fills in its variables, and enters the credentials the document asks for: an API key, a name and password, or an access token. Client certificates and signed requests are not supported.
+The button "服务器与凭据" opens a panel where a person chooses one of the servers in the document, fills in its variables, and enters the credentials the document asks for: an API key, a name and password, or an access token. Client certificates are not supported. A request is signed by [code of the page](ADAPTERS.md#changing-requests-and-responses-with-code).
 
-Credentials are kept in memory, so a reload asks for them again, and they are sent only to the address they were entered for. A session signed in through OIDC is sent to the server that was chosen when the person signed in, and a reload resumes it when the identity provider can be asked in a hidden frame. [ADR 0003](adr/0003-credentials-stay-in-memory-and-with-one-origin.md) gives the reasons and the limits.
+Credentials are kept in memory, so a reload asks for them again, and they are sent only to the address they were entered for. A session signed in through OIDC is sent to the server that was chosen when the person signed in, and a reload resumes it when the identity provider can be asked in a hidden frame. [ADR 0004](adr/0004-credentials-stay-in-memory-and-with-one-origin.md) gives the reasons and the limits.
 
 ## Return Value
 

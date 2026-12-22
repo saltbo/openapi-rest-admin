@@ -29,7 +29,7 @@ export function ResourceTable({ service, resource, list, actionHandlers }: Resou
   };
   return (
     <>
-      <ParameterForm connection={connection} operation={resource.operations.list} onGiven={restart} />
+      <ParameterForm connection={connection} operation={resource.operations.list} preset={resource.query.list} onGiven={restart} />
       {error ? (
         <RequestError error={error} connection={connection} onRetry={refetch} />
       ) : (

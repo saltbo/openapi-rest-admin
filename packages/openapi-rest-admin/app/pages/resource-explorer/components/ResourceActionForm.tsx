@@ -10,7 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Form from '@rjsf/antd';
 import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import validator from '@rjsf/validator-ajv8';
-import { OpenAPIService, PathParamResolver, SchemaRenderer } from '~/lib/core';
+import { OpenAPIService, prepareRequest } from '~/lib/core';
 import type { Resource, ResourceDataItem } from '~/lib/core';
 import { RequestError } from '~/components/connection/RequestError';
 import { MissingParametersError } from '~/lib/core/openapi-reset-client/src';
@@ -100,14 +100,9 @@ export const ResourceActionForm: React.FC<ResourceActionFormProps> = ({
     mutationFn: async (data: any) => {
       if (!service) throw new Error('API服务未初始化');
       
-      // 获取资源的创建操作
-      const createOperation = resource.operations.create;
-      if (!createOperation) throw new Error(`Create operation not found for ${resource.name}`);
-      
-
       const client = service.getClient();
-      const pathParams = PathParamResolver.extractPathParams(resourcePath, createOperation.path);
-      return client.send(createOperation, { path: pathParams, body: data });
+      const { operation, options } = prepareRequest(resource, 'create', resourcePath);
+      return client.send(operation, { ...options, body: data });
     },
     onSuccess: () => handleMutationSuccess('添加'),
   });
@@ -117,16 +112,10 @@ export const ResourceActionForm: React.FC<ResourceActionFormProps> = ({
     mutationFn: async (data: any) => {
       if (!service) throw new Error('API服务未初始化');
       
-      // 获取资源的更新操作
-      const updateOperation = resource.operations.replace ?? resource.operations.update;
-      if (!updateOperation) throw new Error(`Update operation not found for ${resource.name}`);
-      
       const client = service.getClient();
-      const pathParams = {
-        ...PathParamResolver.extractPathParams(resourcePath, updateOperation.path),
-        ...service.getRecordParams(resource, initialData),
-      };
-      return client.send(updateOperation, { path: pathParams, body: data });
+      const role = resource.operations.replace ? 'replace' : 'update';
+      const { operation, options } = prepareRequest(resource, role, resourcePath, initialData);
+      return client.send(operation, { ...options, body: data });
     },
     onSuccess: () => handleMutationSuccess('更新'),
   });

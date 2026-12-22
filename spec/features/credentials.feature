@@ -54,3 +54,10 @@ Feature: Credentials
     Given an administrator has signed in, and the browser's storage holds none of their credentials
     When they reload the page while the identity provider still knows them
     Then they are signed in again without being asked
+
+  @credentials/kept-from-the-code-of-a-page @unit
+  Scenario: Code of the page that embeds the admin cannot send credentials elsewhere
+    Given a page that gives the admin code for its requests, and a person who entered credentials for the API
+    When that code directs a request with those credentials to another address
+    Then the request is not sent, and the person is told why
+    And a request that stays with the API still does not follow a redirect

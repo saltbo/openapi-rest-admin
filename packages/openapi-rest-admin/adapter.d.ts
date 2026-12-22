@@ -1,0 +1,84 @@
+/** The name of a field, or the names on the way to it. An empty array is the whole response. */
+export type FieldPlace = string | string[];
+
+/** Values of query parameters, sent when no other value is chosen. */
+export type QueryValues = Record<string, string | number | boolean | (string | number | boolean)[]>;
+
+/** A method and an address as the document writes them, such as "GET /pet/findByStatus", alone or with query values. */
+export type OperationRule = string | { operation?: string; query?: QueryValues };
+
+export interface ActionRule {
+  operation: string;
+  /** What the admin calls the action. */
+  title?: string;
+  query?: QueryValues;
+}
+
+export interface PaginationRule {
+  style: 'page' | 'offset' | 'cursor' | 'none';
+  /** The query parameter that takes the page, the offset, or the cursor. */
+  parameter?: string;
+  /** The query parameter that takes the number of records. */
+  sizeParameter?: string;
+  /** Where the number of all records is in the response. */
+  totalAt?: FieldPlace;
+  /** Where the next cursor is in the response. */
+  nextAt?: FieldPlace;
+}
+
+export interface SharedRules {
+  /** The field whose value stands for a record in its address. */
+  identifier?: FieldPlace;
+  /** Where the records are in the response of the list. */
+  listAt?: FieldPlace;
+  /** Where the record is in the response that reads one. */
+  recordAt?: FieldPlace;
+  pagination?: PaginationRule;
+  /** The fields that come first, and the fields that are not shown. */
+  fields?: { order?: string[]; hide?: string[] };
+}
+
+/** Rules for every resource they fit. */
+export interface DefaultRules extends SharedRules {
+  /** What POST on the address of a record does. */
+  postToRecord?: 'update' | 'replace';
+  query?: QueryValues;
+}
+
+/** Rules for one resource, which win over the default rules. */
+export interface ResourceRules extends SharedRules {
+  hidden?: boolean;
+  /** The conventions give the operations that are not named here. null says that the resource has none. */
+  operations?: {
+    list?: OperationRule;
+    create?: OperationRule | null;
+    read?: OperationRule | null;
+    replace?: OperationRule | null;
+    update?: OperationRule | null;
+    delete?: OperationRule | null;
+  };
+  actions?: Record<string, ActionRule>;
+}
+
+/** Says how an API departs from the conventions. adapter.schema.json describes the same format. */
+export interface Adapter {
+  $schema?: string;
+  version: 1;
+  defaults?: DefaultRules;
+  /** Rules by the address of the resource. */
+  resources?: Record<string, ResourceRules>;
+}
+
+/** An operation as the API document describes it. */
+export interface HookedOperation {
+  method: string;
+  path: string;
+  operationId?: string;
+}
+
+export interface RequestHooks {
+  /** Gets each request to the API, credentials included, and returns the one to send. One with credentials is not sent to another origin. */
+  beforeRequest?: (request: Request, operation: HookedOperation) => Request | Promise<Request>;
+  /** Gets each response, also a failed one, and returns the one to read. */
+  afterResponse?: (response: Response, operation: HookedOperation) => Response | Promise<Response>;
+}

@@ -30,7 +30,7 @@ import { capitalizeFirst } from "~/components";
 import ResourceActionForm from "./components/ResourceActionForm";
 import ResourceDeleteConfirm from "./components/ResourceDeleteConfirm";
 import { useResource } from "./hooks/useResource";
-import { PathParamResolver, type ResourceDataItem } from "~/lib/core";
+import { recordPage, type ResourceDataItem } from "~/lib/core";
 import { searchParameterOf, useResourceList } from "./hooks/useResourceList";
 
 const { Title, Paragraph } = Typography;
@@ -68,15 +68,7 @@ export const ResourceList: React.FC<ResourceListProps> = ({}) => {
 
   const actionHandlers = {
     onDetail: (record: ResourceDataItem) => {
-      const readOperation = resource?.operations.read;
-      if (!service || !resource || !readOperation) {
-        throw new Error(`资源没有单条记录的地址: ${resource?.id}`);
-      }
-      const detailPath = PathParamResolver.buildPath(readOperation.path, {
-        ...PathParamResolver.extractPathParams(resourcePath, readOperation.path),
-        ...service.getRecordParams(resource, record),
-      });
-      navigate(`/r${detailPath}`);
+      navigate(`/r${recordPage(resource!, resourcePath, record)}`);
     },
     onEdit: (record: ResourceDataItem) => handleEdit(record),
     onDelete: handleDelete,

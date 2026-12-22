@@ -5,14 +5,15 @@ import { type ApiConnection, requiredParametersOf } from '../../lib/core/openapi
 interface ParameterFormProps {
   connection: ApiConnection;
   operation: ApiOperation;
+  preset?: Record<string, unknown>;
   onGiven: () => void;
 }
 
-export function ParameterForm({ connection, operation, onGiven }: ParameterFormProps) {
+export function ParameterForm({ connection, operation, preset = {}, onGiven }: ParameterFormProps) {
   const parameters = requiredParametersOf(operation);
   if (parameters.length === 0) return null;
   const given = connection.parametersOf(operation);
-  const initialValues = parameters.map(({ name, schema }) => given[name] ?? schema.default);
+  const initialValues = parameters.map(({ name, schema }) => given[name] ?? preset[name] ?? schema.default);
 
   return (
     <Form

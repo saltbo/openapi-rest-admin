@@ -61,7 +61,7 @@ To work on the package itself with hot reload, copy `packages/openapi-rest-admin
 
 ### Resource Detection
 
-OpenAPI 2.0, 3.0, 3.1, and 3.2 documents, in JSON or YAML. [The conventions](spec/README.md#conventions) say what is recognized as a resource.
+OpenAPI 2.0, 3.0, 3.1, and 3.2 documents, in JSON or YAML. [The conventions](spec/README.md#conventions) say what is recognized as a resource, and an [adapter](docs/ADAPTERS.md) connects an API that departs from them.
 
 ### Schema Support
 
@@ -79,7 +79,7 @@ OpenAPI 2.0, 3.0, 3.1, and 3.2 documents, in JSON or YAML. [The conventions](spe
 
 1. **CORS Errors**: Ensure your API allows cross-origin requests
 2. **Invalid Schema**: Check that your OpenAPI spec is valid JSON/YAML
-3. **No Resources Found**: Compare your spec with [the conventions](spec/README.md#conventions)
+3. **No Resources Found**: Compare your spec with [the conventions](spec/README.md#conventions), and describe the differences in an [adapter](docs/ADAPTERS.md)
 4. **Config Loading Failed**: Check browser console for errors
 
 ## 🤝 Contributing

@@ -18,11 +18,11 @@ export function readPagination(reader: SchemaReader, operation: ApiOperation): P
   const sizeParameter = pick(SIZE);
   const totalAt = findField(reader, response, TOTAL);
   const nextAt = findField(reader, response, NEXT);
-  const moreAt = findField(reader, response, MORE);
+  const moreAt = findMore(reader, operation);
   const shared = { ...(sizeParameter && { sizeParameter }), ...(totalAt && { totalAt }), ...(nextAt && { nextAt }), ...(moreAt && { moreAt }) };
 
   const page = pick(PAGE);
-  if (page) return { style: 'page', parameter: page, ...shared, ...(countsFromZero(operation, page) && { startsAtZero: true }) };
+  if (page) return { style: 'page', parameter: page, ...shared, ...(countsFromZero(operation, page) && { startsAtZero: true as const }) };
   const offset = pick(OFFSET);
   if (offset) return { style: 'offset', parameter: offset, ...shared };
   const cursor = pick(CURSOR);
@@ -30,7 +30,11 @@ export function readPagination(reader: SchemaReader, operation: ApiOperation): P
   return { style: 'none', ...shared };
 }
 
-function countsFromZero(operation: ApiOperation, page: string): boolean {
+export function findMore(reader: SchemaReader, operation: ApiOperation): string[] | undefined {
+  return findField(reader, operation.response!.schema, MORE);
+}
+
+export function countsFromZero(operation: ApiOperation, page: string): boolean {
   const { schema } = operation.parameters.find((parameter) => parameter.in === 'query' && parameter.name === page)!;
   return (schema.default ?? schema.minimum) === 0;
 }

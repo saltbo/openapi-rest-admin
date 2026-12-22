@@ -8,6 +8,7 @@ import { MissingParametersError } from '../src';
 import { connect, describe as read, HOME, json } from './sampleConnection';
 
 const operationWith = (extra: object, path = '/people') => read({ paths: { [path]: { get: listOf(person, extra) } } }).operations[0];
+const addressOf = (target: string | URL | Request) => (target instanceof Request ? target.url : String(target));
 const kitFor = (paths: object, rest: object = {}) => connect(read({ paths, ...rest }));
 
 describe('bodies [spec: requests/body-as-declared]', () => {
@@ -28,7 +29,7 @@ describe('bodies [spec: requests/body-as-declared]', () => {
     const request = await send({ [declared]: { schema: person } }, { id: 1, name: null });
 
     expect(request).toMatchObject({ method: 'POST', body: '{"id":1,"name":null}' });
-    expect(request.headers).toMatchObject({ 'Content-Type': contentType, Accept: 'application/json' });
+    expect(request.headers).toMatchObject({ 'content-type': contentType, accept: 'application/json' });
   });
 
   it('a form declares how each field is written', async () => {
@@ -40,18 +41,18 @@ describe('bodies [spec: requests/body-as-declared]', () => {
 
     const request = await send({ 'application/x-www-form-urlencoded': { schema: person, encoding } }, body);
 
-    expect(request.headers['Content-Type']).toBe('application/x-www-form-urlencoded');
+    expect(request.headers['content-type']).toBe('application/x-www-form-urlencoded');
     expect(String(request.body).split('&').map(decodeURIComponent)).toEqual([
       'plain=a b&c', 'number=0', 'flag=false', 'empty=', 'list=x', 'list=y', 'object={"a":1}',
       'nested[a][b]=1', 'nested[items][0][id]=x', 'joined=x,y', 'open=a/b',
     ]);
   });
 
-  it('a form in parts leaves its boundary to the browser', async () => {
+  it('a form in parts has its boundary from the browser', async () => {
     const request = await send({ 'multipart/form-data': { schema: person } }, { name: 'Ada', tags: ['a', 'b'], none: null, more: { a: 1 }, file: new Blob(['x']) });
     const form = request.body as FormData;
 
-    expect(request.headers).not.toHaveProperty('Content-Type');
+    expect(request.headers['content-type']).toMatch(/^multipart\/form-data; boundary=/);
     expect([...form.keys()]).toEqual(['name', 'tags', 'tags', 'more', 'file']);
     expect(form.getAll('tags')).toEqual(['a', 'b']);
     expect((form.get('more') as Blob).type).toBe('application/json');
@@ -66,7 +67,7 @@ describe('bodies [spec: requests/body-as-declared]', () => {
     });
     await twilioKit.client.send(twilioKit.resource('/2010-04-01/Accounts.json').operations.create!, { body: { FriendlyName: 'Main line' } });
 
-    expect(stripeKit.sent[0]).toMatchObject({ url: 'https://api.stripe.com/v1/customers', method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    expect(stripeKit.sent[0]).toMatchObject({ url: 'https://api.stripe.com/v1/customers', method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' } });
     expect(decodeURIComponent(String(stripeKit.sent[0].body))).toBe('name=Ada&address[city]=London&preferred_locales[0]=en&preferred_locales[1]=fr&metadata[plan]=x');
     expect(twilioKit.sent[0]).toMatchObject({ url: 'https://api.twilio.com/2010-04-01/Accounts.json', body: 'FriendlyName=Main%20line' });
   });
@@ -143,10 +144,10 @@ describe('required values [spec: requests/required-values-are-asked-for]', () =>
     kit.connection.giveParameters(list, { status: ['new', 'sold'], 'X-Version': 2 });
     await kit.client.send(list);
     expect(kit.sent[0]).toMatchObject({ url: `${HOME}/people?status=new&status=sold`, redirect: 'manual' });
-    expect(kit.sent[0].headers).toEqual({ Accept: 'application/json', 'X-Version': '2' });
+    expect(kit.sent[0].headers).toEqual({ accept: 'application/json', 'x-version': '2' });
 
     await kit.client.list(people, { pageSize: 5, position: { url: '/people?page=2' } });
-    expect(kit.sent[1]).toMatchObject({ url: `${HOME}/people?page=2`, headers: { 'X-Version': '2' } });
+    expect(kit.sent[1]).toMatchObject({ url: `${HOME}/people?page=2`, headers: { 'x-version': '2' } });
   });
 
   it('stay with the address they were given for', async () => {
@@ -270,15 +271,15 @@ describe('answers', () => {
     const people = kit.resource('/people');
     const operation = people.operations.read!;
 
-    expect(await kit.client.read(people, operation, { id: 7 })).toEqual({ id: 7 });
+    expect(await kit.client.read(people, operation, { path: { id: 7 } })).toEqual({ id: 7 });
     expect(kit.sent[0].url).toBe(`${HOME}/people/7`);
-    expect(await kit.client.read(people, operation, { id: 7 })).toBeUndefined();
+    expect(await kit.client.read(people, operation, { path: { id: 7 } })).toBeUndefined();
     expect((await kit.client.send(operation, { path: { id: 7 } })).body).toBe('ok');
   });
 
   it('the page that embeds the admin can supply the transport [spec: requests/supplied-transport]', async () => {
     const document = { openapi: '3.1.0', info: { title: 'People', version: '1' }, servers: [{ url: '/api' }], paths: { '/people': { get: listOf(person) } } };
-    const supplied = vi.fn(async (url: string | URL | Request) => json(String(url).endsWith('/openapi.json') ? document : [{ id: 1 }]));
+    const supplied = vi.fn(async (target: string | URL | Request) => json(addressOf(target).endsWith('/openapi.json') ? document : [{ id: 1 }]));
     const service = createOpenAPIService();
 
     await service.initialize('/openapi.json', { session: { tokenFor: () => undefined }, fetch: supplied });
@@ -286,7 +287,7 @@ describe('answers', () => {
     const page = await service.getClient().list(people, { pageSize: 10 });
 
     expect(page.records).toEqual([{ id: 1 }]);
-    expect(supplied.mock.calls.map(([url]) => String(url))).toEqual([`${location.origin}/openapi.json`, `${location.origin}/api/people`]);
+    expect(supplied.mock.calls.map(([target]) => addressOf(target))).toEqual([`${location.origin}/openapi.json`, `${location.origin}/api/people`]);
   });
 });
 

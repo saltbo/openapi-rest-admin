@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, Typography, Space, Tag, Descriptions, message } from 'antd';
 import { ExclamationCircleOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { OpenAPIService, PathParamResolver, type ResourceDataItem, type Resource } from '~/lib/core';
+import { OpenAPIService, prepareRequest, type ResourceDataItem, type Resource } from '~/lib/core';
 import { useLocation } from 'react-router-dom';
 import { RequestError } from '~/components/connection/RequestError';
 import { MissingParametersError } from '~/lib/core/openapi-reset-client/src';
@@ -33,20 +33,11 @@ export const ResourceDeleteConfirm: React.FC<ResourceDeleteConfirmProps> = ({
   // 删除资源项
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      // 获取资源的删除操作
-      const deleteOperation = resource.operations.delete;
-      if (!deleteOperation) {
-        throw new Error(`资源 '${resource.name}' 不支持删除操作`);
-      }
-      
-      const pathParams = {
-        ...PathParamResolver.extractPathParams(resourcePath, deleteOperation.path),
-        ...service.getRecordParams(resource, item),
-      };
+      const { operation, options } = prepareRequest(resource, 'delete', resourcePath, item);
 
       // 使用RESTful API客户端执行删除
       const client = service.getClient();
-      return await client.send(deleteOperation, { path: pathParams });
+      return await client.send(operation, options);
     },
     onSuccess: () => {
       message.success('删除成功');

@@ -56,3 +56,16 @@ export function isSameNoun(a: string[], b: string[]): boolean {
   const [first, second] = [a.join(' '), b.join(' ')];
   return first === second || first.endsWith(` ${second}`) || second.endsWith(` ${first}`) || a.join('') === b.join('');
 }
+
+export function recordParametersOf(collection: string, path: string): string[] {
+  const own = parseAddress(collection);
+  const { parameters } = parseAddress(path);
+  const beyond = isUnder(path, collection)
+    ? parameters.slice(own.segments.length)
+    : parameters.filter((parameter) => !own.parameters.includes(parameter));
+  return beyond.filter((parameter) => parameter !== null);
+}
+
+export function isUnder(path: string, collection: string): boolean {
+  return `${parseAddress(path).key}/`.startsWith(`${parseAddress(collection).key}/`);
+}

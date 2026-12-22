@@ -7,7 +7,7 @@ import { ResourceInfoCard } from "~/pages/resource-explorer/components/ResourceI
 import { SubResourcesContainer } from "~/pages/resource-explorer/components/SubResourcesContainer";
 import { ResourceLoading } from "~/pages/resource-explorer/components/ResourceLoading";
 import { useResource } from "./hooks/useResource";
-import { PathParamResolver } from "~/lib/core";
+import { prepareRequest } from "~/lib/core";
 
 interface ResourceDetailProps {}
 
@@ -19,11 +19,10 @@ export const ResourceDetail: React.FC<ResourceDetailProps> = ({}) => {
     queryKey: ["resourceDetail", resource?.id, resourcePath, service?.getConnection().version],
     staleTime: 0,
     enabled: Boolean(service && resource && operation),
-    queryFn: () =>
-      service!
-        .getClient()
-        .read(resource!, operation!, PathParamResolver.extractPathParams(resourcePath, operation!.path))
-        .then((record) => record ?? null),
+    queryFn: async () => {
+      const { operation, options } = prepareRequest(resource!, "read", resourcePath);
+      return (await service!.getClient().read(resource!, operation, options)) ?? null;
+    },
   });
 
   if (!service || !resource) {

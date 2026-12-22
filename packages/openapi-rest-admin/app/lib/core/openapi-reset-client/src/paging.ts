@@ -49,7 +49,8 @@ export function readPage(resource: Resource, position: PagePosition, pageSize: n
 
 function findNext(resource: Resource, position: PagePosition, pageSize: number, answer: PageAnswer, total?: number): PagePosition | undefined {
   const { pagination } = resource;
-  if (answer.link) {
+  const saysWhere = pagination.isDeclared && (pagination.style === 'none' || pagination.totalAt || pagination.nextAt);
+  if (answer.link && !saysWhere) {
     const [next] = LinkHeader.parse(answer.link).rel('next');
     return next && { url: next.uri };
   }
