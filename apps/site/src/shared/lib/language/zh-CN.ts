@@ -62,7 +62,7 @@ export const zhCN: Dictionary = {
   startOver: '换一份文档',
 
   ownTitle: (name) => `连接你自己的 ${name}`,
-  ownHint: '管理后台从这个浏览器直接连接你的服务器，不经过本站。',
+  ownHint: '管理后台从这个浏览器直接连接你的服务器，不经过本站。如果服务器在你自己的网络中，浏览器可能会先请求许可。',
   ownServer: {
     kubernetes: (site) =>
       `API server 的地址，例如 https://cluster.example.com:6443。启动它时需要加上 --cors-allowed-origins=${site.replaceAll('.', '\\.')}$，并且这个浏览器要信任它的证书。`,

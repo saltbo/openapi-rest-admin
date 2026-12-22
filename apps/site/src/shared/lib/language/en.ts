@@ -67,7 +67,7 @@ Names belong to their owners. This site is not affiliated with them. [Documents 
   startOver: 'Choose another document',
 
   ownTitle: (name: string) => `Connect your own ${name}`,
-  ownHint: 'The admin works on your server, directly from this browser. Nothing goes through this site.',
+  ownHint: 'The admin works on your server, directly from this browser. Nothing goes through this site. For a server in your own network, the browser may ask for permission first.',
   ownServer: {
     kubernetes: (site: string) =>
       `The address of the API server, such as https://cluster.example.com:6443. It has to be started with --cors-allowed-origins=${site.replaceAll('.', '\\.')}$, and this browser has to trust its certificate.`,
