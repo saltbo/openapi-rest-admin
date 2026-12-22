@@ -56,6 +56,17 @@ describe('the nearest place [spec: actions/nearest-place]', () => {
     ]);
   });
 
+  it('is asked about its whole list also where nothing reads that list, but its records have addresses', () => {
+    const api = readPaths({ ...people, '/people/{id}/visits': { delete: done }, '/people/{id}/visits/{visitId}': { put: done }, '/people/{id}/photo': { delete: done }, '/tokens': { delete: done }, '/tokens/{token}': { put: done } });
+
+    expect(resourceAt(api, '/people').actions.map(({ operation: { path }, reachesAll }) => [path, Boolean(reachesAll)])).toEqual([
+      ['/people/{id}/visits', true],
+      ['/people/{id}/visits/{visitId}', false],
+      ['/people/{id}/photo', false],
+    ]);
+    expect(api.groups[0].actions.map(({ reachesAll }) => Boolean(reachesAll))).toEqual([true, false]);
+  });
+
   it('is the tag when nothing that can be read stands before the operation [spec: actions/without-a-place]', () => {
     const api = readPaths({ ...people, '/login': { post: { ...done, tags: ['Session'] } }, '/tokens/{token}': { delete: { ...done, tags: ['Session'] } }, '/ping': { post: done } });
 
@@ -79,6 +90,8 @@ it('actions of one title are told apart by a word of their address or by their p
   const api = readPaths({ ...people, '/people/{id}/first/label': { post: same }, '/people/{id}/second/label': { put: same, patch: same } });
 
   expect(resourceAt(api, '/people').actions.map(({ title }) => title)).toEqual(['Set the label (first)', 'Set the label (second)', 'Set the label (second)']);
+  const short = readPaths({ '/{code}': { post: same }, '/first/{code}': { post: same } });
+  expect(short.groups[0].actions.map(({ title }) => title)).toEqual(['Set the label (/{code})', 'Set the label (first)']);
   const alike = readPaths({ ...people, '/people/{id}/label': { put: same, patch: same } });
   expect(resourceAt(alike, '/people').actions.map(({ title }) => title)).toEqual(['Set the label (set)', 'Set the label (change)']);
 });

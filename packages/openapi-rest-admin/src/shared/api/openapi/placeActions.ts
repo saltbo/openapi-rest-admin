@@ -22,9 +22,11 @@ interface Placed extends Unclaimed, Spot {
 
 export const HIDDEN: Refusal = { reason: 'hidden', message: 'The adapter hides this resource.' };
 
-export function placeActions(unclaimed: Unclaimed[], places: Map<string, Place>, hasRecords: (key: string) => boolean, rules: AdapterRules) {
+export function placeActions(unclaimed: Unclaimed[], located: Unclaimed[], places: Map<string, Place>, hasRecords: (key: string) => boolean, rules: AdapterRules) {
   const refused = new Map<ApiOperation, Refusal>();
   const groups = new Map<string, ActionGroup>();
+  const collections = new Set(located.filter(({ address }) => address.parameters.at(-1)).map(({ address }) => collectionKeyOf(address, address.segments.length - 1)));
+  const reachesAll = ({ operation, address }: Unclaimed) => REACHING_ALL.includes(operation.method) && collections.has(address.key);
   const placed = unclaimed.flatMap((one): Placed[] => {
     const spot = findSpot(one.address, places, hasRecords, rules);
     if (spot) return [{ ...one, ...spot, name: shortNameOf(one, spot) }];
@@ -38,12 +40,12 @@ export function placeActions(unclaimed: Unclaimed[], places: Map<string, Place>,
     const taken = [...(place?.resource.actions ?? []).map(({ name }) => name), ...together.map(({ name }) => name)];
     for (const one of together) {
       const name = taken.filter((other) => other === one.name).length > 1 ? longNameOf(one) : one.name;
-      const refusal = place ? offer(name, one, place, rules) : undefined;
+      const refusal = place ? offer(name, one, place, rules, reachesAll(one)) : undefined;
       if (refusal) refused.set(one.operation, refusal);
       if (place) continue;
       const tag = ownerOf(one);
       if (!groups.has(tag)) groups.set(tag, { tag, actions: [] });
-      groups.get(tag)!.actions.push({ name, title: titleOfAction(one.operation, one.address), operation: one.operation, query: rules.queryOf(one.operation), onRecord: false, asks: asksOf(one) });
+      groups.get(tag)!.actions.push({ name, title: titleOfAction(one.operation, one.address), operation: one.operation, query: rules.queryOf(one.operation), onRecord: false, asks: asksOf(one), ...(reachesAll(one) && { reachesAll: true }) });
     }
   }
   for (const { resource } of places.values()) {
@@ -55,13 +57,13 @@ export function placeActions(unclaimed: Unclaimed[], places: Map<string, Place>,
   return { refused, groups: [...groups.values()] };
 }
 
-function offer(name: string, one: Placed, { resource }: Place, rules: AdapterRules): Refusal | undefined {
+function offer(name: string, one: Placed, { resource }: Place, rules: AdapterRules, isCollection: boolean): Refusal | undefined {
   const { operation, address, onRecord, length } = one;
   const rule = rules.settingsOf(resource.id).actions[name];
   if (rule) rules.fits(rule);
   if (rule?.value === null) return { reason: 'left-out', message: `The adapter says that ${resource.name} has no such action.` };
   const isWhole = resource.kind === 'records' && length === address.segments.length && REACHING_ALL.includes(operation.method);
-  const reachesAll = rule?.value.reachesAll ?? isWhole;
+  const reachesAll = rule?.value.reachesAll ?? (isWhole || isCollection);
   resource.actions.push({
     name,
     title: rule?.value.title ?? titleOfAction(operation, address, resource),

@@ -488,11 +488,13 @@ describe('actions [spec: simulation/actions-answered]', () => {
       '/books/{id}/print': { parameters: [at('id')], post: accepted },
       '/books/import': { post: answers(ticket) },
       '/login': { post: answers(ticket, { ticket: 'T-1' }) },
+      '/seen': { put: { responses: { 205: { description: 'Reset', content: { 'application/json': { schema: ticket } } } } } },
     });
 
     expect(await call('POST', '/books/1/print')).toMatchObject({ status: 204, body: undefined });
     expect((await call('POST', '/books/import')).body).toEqual({ ticket: expect.any(String) });
     expect((await call('POST', '/login')).body).toEqual({ ticket: 'T-1' });
+    expect((await call('PUT', '/seen')).status).toBe(205);
     expect((await call('POST', '/books/900/print')).status).toBe(404);
   });
 
@@ -515,6 +517,17 @@ describe('a whole list [spec: simulation/whole-list]', () => {
     expect((await call('GET', '/books')).body.slice(0, 1)).toMatchObject([{ id: 3 }]);
     await call('DELETE', '/books');
     expect((await call('GET', '/books')).body).toEqual([]);
+  });
+
+  it('stays when an adapter says that only what is named is touched, and nothing is', async () => {
+    const adapter = { version: 1, resources: { '/books': { actions: { delete: { reachesAll: false }, put: { reachesAll: false } } } } } as const;
+    const { call } = await open(whole, { adapter });
+
+    await call('DELETE', '/books');
+    await call('PUT', '/books', [{ id: 2, title: 'Dune' }]);
+    const { body } = await call('GET', '/books');
+    expect(body).toHaveLength(24);
+    expect(body[1]).toMatchObject({ id: 2, title: 'Dune' });
   });
 
   it('is replaced by what is sent', async () => {

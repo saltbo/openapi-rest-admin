@@ -71,6 +71,7 @@
     "/repos/{owner}/{repo}/issues": {
       "identifier": "number",
       "actions": {
+        "DELETE {index}/assignees": { "reachesAll": false },
         "lock": { "operation": "PUT /repos/{owner}/{repo}/issues/{index}/lock", "title": "Lock" },
         "unlock": { "operation": "DELETE /repos/{owner}/{repo}/issues/{index}/lock", "title": "Unlock" },
         "pin": { "operation": "POST /repos/{owner}/{repo}/issues/{index}/pin", "title": "Pin" },

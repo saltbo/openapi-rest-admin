@@ -54,6 +54,7 @@
     "/repos/{owner}/{repo}/issues": {
       "operations": { "list": { "operation": "GET /repos/{owner}/{repo}/issues", "query": { "state": "all" } } },
       "actions": {
+        "DELETE {issue_number}/assignees": { "reachesAll": false },
         "lock": { "operation": "PUT /repos/{owner}/{repo}/issues/{issue_number}/lock", "title": "Lock" },
         "unlock": { "operation": "DELETE /repos/{owner}/{repo}/issues/{issue_number}/lock", "title": "Unlock" }
       },

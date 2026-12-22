@@ -6,11 +6,11 @@ import { serve, show } from './service';
 
 const done = { responses: { 204: { description: 'Done' } } };
 
-function open(operations: object, answer: () => Response, at?: string) {
+function open(operations: object, answer: () => Response, at?: string, read: () => Response | undefined = () => undefined) {
   const hooks = {
     afterResponse: async (given: Response, { method, path }: { method: string; path: string }) => {
       if (method !== 'GET') return answer();
-      return path === '/people' ? given : Response.json({ id: 1, name: 'ada' });
+      return path === '/people' ? given : (read() ?? Response.json({ id: 1, name: 'ada' }));
     },
   };
   const { service, received } = serve('ada', 7, { hooks }, [], {}, operations);
@@ -52,11 +52,18 @@ it('what deletes everything stands apart, and only its full name lets it run [sp
   await vi.waitFor(() => expect(changes()).toEqual(['DELETE /people']));
 });
 
-it('a secret in the answer stays until the person is done with it [spec: actions/answer-with-a-secret]', async () => {
-  const { page, user } = open({ '/people/{id}/renew': { post: answers(person) } }, () => Response.json({ id: 1, token: 'only-now' }), '/r/people/1');
+it('a secret in the answer stays until the person is done with it, also when the record is gone [spec: actions/answer-with-a-secret]', async () => {
+  let isGone = false;
+  const renewed = () => {
+    isGone = true;
+    return Response.json({ id: 1, token: 'only-now' });
+  };
+  const { page, user } = open({ '/people/{id}/renew': { post: answers(person) } }, renewed, '/r/people/1', () => (isGone ? Response.json({ message: 'Gone' }, { status: 404 }) : undefined));
   await user.click(await page.findByRole('button', { name: 'Renew' }));
   await user.click(await page.findByRole('button', { name: 'Run' }));
   expect(await page.findByText('only-now')).toBeTruthy();
+  expect(await page.findByText('Gone')).toBeTruthy();
+  expect(page.getByText('only-now')).toBeTruthy();
   await user.click(page.getByLabelText('Close'));
   await user.click(await page.findByRole('button', { name: 'Cancel' }));
   expect(page.getByText('only-now')).toBeTruthy();

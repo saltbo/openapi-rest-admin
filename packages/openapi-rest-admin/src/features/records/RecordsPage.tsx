@@ -148,7 +148,7 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
       ) : (
         <ActionPanels resource={resource} actions={listActions} page={address} name="" title={title} />
       )}
-      {opensRecord && panel && <ListedRecordPanel resource={resource} page={address} panel={panel} listed={shown?.records} onClose={close} />}
+      {opensRecord && panel && <ListedRecordPanel key={panel.record} resource={resource} page={address} panel={panel} listed={shown?.records} onClose={close} />}
       {deleting && (
         <DeleteDialog
           resource={resource}

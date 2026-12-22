@@ -85,6 +85,14 @@ export class Collection {
     }
   }
 
+  changeNamed(items: unknown[], operation: Operation): void {
+    for (const item of items.filter(isObject)) {
+      const current = this.find(this.identifierIn(item, operation));
+      if (current) this.change(current, item, operation);
+      else this.create(item, operation);
+    }
+  }
+
   change(current: Fields, body: Fields, operation: Operation): Fields | undefined {
     const { given, accepted } = this.unwrap(body, operation);
     const changed = { ...current };

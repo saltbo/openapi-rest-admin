@@ -5,8 +5,7 @@ test('an action is found among dozens on a narrow screen [spec: actions/found-am
   await page.goto('/s/github/r/repos/octocat/Hello-World');
   await page.getByRole('button', { name: /^All \d+ actions$/ }).click();
   const list = page.getByRole('dialog');
-  const all = await list.getByRole('listitem').count();
-  expect(all).toBeGreaterThan(12);
+  await expect(list.getByRole('status')).toHaveText(/^\d{2} actions$/);
 
   await list.getByRole('searchbox', { name: 'Search actions' }).fill('fork');
   await expect(list.getByRole('listitem')).toHaveCount(1);

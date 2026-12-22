@@ -37,7 +37,7 @@ export function tellApart(actions: ResourceAction[]): void {
     const own = words.map((all) => all.filter((word) => !words.every((others) => others.includes(word))));
     const isSameAddress = own.every((left) => left.length === 0);
     same.forEach((action, index) => {
-      const difference = isSameAddress ? (VERBS[action.operation.method] ?? 'Send') : titleOf(own[index].join(' ') || words[index].at(-1)!);
+      const difference = isSameAddress ? (VERBS[action.operation.method] ?? 'Send') : titleOf(own[index].join(' ') || (words[index].at(-1) ?? action.operation.path));
       action.title += ` (${difference.toLowerCase()})`;
     });
   }

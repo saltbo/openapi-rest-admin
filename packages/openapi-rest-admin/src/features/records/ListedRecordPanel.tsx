@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { RequestError } from '~/features/connection';
 import { ActionPanel, DeletePanel, EditPanel, type PanelAddress } from '~/features/editing';
 import { recordPageOf, type Resource } from '~/shared/api';
@@ -22,7 +23,10 @@ export function ListedRecordPanel({ resource, page, panel, listed, onClose }: Li
   const { record: id = '' } = panel;
   const canRead = resource.recordAddress !== null && resource.recordAt !== null;
   const read = useRecord(resource, canRead ? recordPageOf(resource, page, id) : null);
-  const record = (canRead ? read.data : listed?.find((candidate) => identifierText(resource, candidate) === id)) as Raw | undefined;
+  const found = (canRead ? read.data : listed?.find((candidate) => identifierText(resource, candidate) === id)) as Raw | undefined;
+  const [lastFound, setLastFound] = useState(found);
+  if (found && found !== lastFound) setLastFound(found);
+  const record = found ?? lastFound;
   const action = panel.kind === 'action' && resource.actions.find((candidate) => candidate.name === panel.action);
 
   if (record && action) return <ActionPanel resource={resource} action={action} page={page} record={record} name={id} onClose={onClose} />;

@@ -39,7 +39,7 @@ An API follows the conventions when its document shows the following.
 
 **Every other operation that changes something is an action of the nearest place on its address.** `POST /users/{id}/send_reminder` and `DELETE /users/{id}/notes/{noteId}` are actions of a user, and `POST /users/import` is one of the list. When nothing on the address can be read, as with `POST /login`, the operation is an action of its tag. An action is named by its summary, or else by the last words of its address, and asks for the values that the place does not give. [ADR 0012](../docs/adr/0012-every-change-is-an-action-somewhere.md) says why.
 
-**`PUT` and `DELETE` on the address of a list reach the whole list.** The admin asks for the name of the list before it runs one. An adapter can say that such an operation touches only what it names, or that another one reaches everything.
+**`PUT` and `DELETE` on the address of a list reach the whole list**, also when nothing reads the list and only its records have addresses. The admin asks for the name of the list before it runs one. An adapter can say that such an operation touches only what it names, or that another one reaches everything.
 
 **A resource belongs to the nearest one on its address.** `/users/{id}/posts` is a child of `/users`, also when fixed words stand between them, and an object can have children as a record does. When no list gives the values its address goes through, as with `/repos/{owner}/{repo}/issues`, the resource says which must be entered.
 

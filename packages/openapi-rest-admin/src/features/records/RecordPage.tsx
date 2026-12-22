@@ -80,7 +80,7 @@ export function RecordPage({ resource, address }: { resource: Resource; address:
       {!read.error && <RelatedResources resource={resource} address={address} />}
 
       {record && panel?.kind === 'edit' && canEdit && <EditPanel resource={resource} page={address} record={record} name={title ?? id} onClose={close} />}
-      {read.isSuccess && <ActionPanels resource={resource} actions={actions} page={address} record={record} name={title ?? id} title={title ?? id} />}
+      {read.data !== undefined && <ActionPanels resource={resource} actions={actions} page={address} record={record} name={title ?? id} title={title ?? id} />}
       {record && panel?.kind === 'delete' && takesValues(operations.delete) && (
         <DeletePanel resource={resource} page={address} record={record} name={title ?? id} onDeleted={leave} onClose={close} />
       )}

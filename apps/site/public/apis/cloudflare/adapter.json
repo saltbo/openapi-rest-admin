@@ -17,6 +17,9 @@
         "scan": { "title": "Scan and add DNS records" }
       }
     },
+    "/accounts/{account_id}/addressing/address_maps": {
+      "actions": { "DELETE {address_map_id}/ips": { "reachesAll": false }, "DELETE {address_map_id}/zones": { "reachesAll": false } }
+    },
     "/zones/{zone_id}/pagerules": { "fields": { "order": ["id", "status", "priority", "targets", "actions"] } },
     "/zones/{zone_id}/workers/routes": { "fields": { "order": ["id", "pattern", "script"] } },
     "/zones/{zone_id}/firewall/rules": {
@@ -37,6 +40,7 @@
     },
     "/accounts": {
       "actions": {
+        "PUT {account_id}/builds/repos/connections": { "reachesAll": false },
         "client-secret": { "title": "Create a setup intent" },
         "move": { "title": "Move to an organization" }
       },

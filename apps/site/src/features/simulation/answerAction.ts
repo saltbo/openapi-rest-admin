@@ -13,16 +13,22 @@ interface StartedAction {
   url: URL;
 }
 
+const HAS_NO_BODY = [204, 205, 304];
+
 export function answerAction(started: StartedAction): Response {
-  const { action: { operation, name, onRecord }, resource, collection, record, sent, url } = started;
+  const { action: { operation, name, onRecord, reachesAll }, resource, collection, record, sent, url } = started;
   const isOnList = resource?.kind === 'records' && !onRecord && collection !== undefined;
   if (isOnList && isAtOwnAddress(resource, operation.path)) {
-    if (operation.method === 'DELETE') collection.delete(narrowed(collection, resource, sent, url));
-    if (operation.method === 'PUT') collection.replaceAll(listIn(sent), operation);
+    if (operation.method === 'DELETE') {
+      const removed = narrowed(collection, resource, sent, url);
+      if (reachesAll || removed.length < collection.records.length) collection.delete(removed);
+    }
+    if (operation.method === 'PUT' && reachesAll) collection.replaceAll(listIn(sent), operation);
+    if (operation.method === 'PUT' && !reachesAll) collection.changeNamed(listIn(sent), operation);
   }
   const { response } = operation;
-  if (!response) return new Response(null, { status: 204 });
-  const status = Number(response.status) || 200;
+  const status = Number(response?.status) || 200;
+  if (!response || HAS_NO_BODY.includes(status)) return new Response(null, { status: response ? status : 204 });
   if (resource && collection && record && answersWithRecord(resource, response.content)) {
     const changed = isObject(sent) ? collection.change(record, sent, operation) : record;
     return Response.json(place(changed ?? record, resource.recordAt ?? []), { status });

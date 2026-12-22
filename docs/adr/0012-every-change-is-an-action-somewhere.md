@@ -13,7 +13,7 @@
 
 **What the place does not know is asked for.** An address that goes on with further parameters makes a field for each in the form of the action, and is not a resource that nothing reads.
 
-**What replaces or deletes a whole list is a class of its own** (`reachesAll`). By the conventions these are `PUT` and `DELETE` at the address of the list. They stand apart from the other actions, and are confirmed by typing the name of the list after the record it belongs to, as in `default/pods`. The name is what tells two lists apart that look alike on the screen, and typing it cannot happen by habit. An adapter corrects the class in both directions, because some APIs delete only the records that a body names, and others empty a list through another address.
+**What replaces or deletes a whole list is a class of its own** (`reachesAll`). The conventions recognize them by their address. They stand apart from the other actions, and are confirmed by typing the name of the list after the record it belongs to, as in `default/pods`. The name is what tells two lists apart that look alike on the screen, and typing it cannot happen by habit. An adapter corrects the class in both directions, because some APIs delete only the records that a body names, and others empty a list through another address.
 
 **A record with dozens of actions shows a list with a search instead of a menu.** The list groups by the tags of the document, which are the only grouping it gives.
 

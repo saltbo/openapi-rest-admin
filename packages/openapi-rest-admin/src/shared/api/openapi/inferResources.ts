@@ -22,7 +22,7 @@ export function inferResources(operations: ApiOperation[], reader: SchemaReader,
   const finder = new PlaceFinder(located, reader, rules);
   finder.find();
   const assigned = new OperationAssigner(located, finder, reader, rules).assign();
-  const { groups, ...placed } = placeActions(assigned.unclaimed, finder.places, (key) => finder.hasRecords(key), rules);
+  const { groups, ...placed } = placeActions(assigned.unclaimed, located, finder.places, (key) => finder.hasRecords(key), rules);
   const refused = new Map([...assigned.refused, ...placed.refused]);
   const places = [...finder.places.values()];
   for (const { resource, address, record } of places) {
