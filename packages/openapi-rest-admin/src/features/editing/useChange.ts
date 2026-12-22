@@ -22,7 +22,7 @@ export function useChange({ resource, page, record }: Target, use: OperationRole
     },
     onSuccess: (answer) => {
       onDone(answer);
-      void queries.invalidateQueries({ queryKey: ['records'] });
+      void queries.invalidateQueries({ queryKey: ['records'], predicate: ({ queryKey }) => use !== 'delete' || !queryKey.includes('record') });
     },
   });
 }

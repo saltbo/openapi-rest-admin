@@ -29,6 +29,8 @@ test('a resource that follows the conventions can be managed [spec: editing/conv
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page).toHaveURL(/\/r\/orders$/);
+  await expect(row(page, 'ORD-001')).toBeVisible();
+  expect(received.slice(received.findIndex(({ method }) => method === 'DELETE')).map(({ url }) => url.split('?')[0])).toEqual(['/orders/24', '/orders']);
   await page.getByRole('searchbox', { name: 'Search Orders' }).fill('NEW');
   await page.keyboard.press('Enter');
   await expect(page.getByText('No record matches')).toBeVisible();
@@ -66,6 +68,7 @@ test('leaving a form with unsent changes asks first [spec: editing/unsent-change
   await page.getByLabel('reference').fill('ORD-900');
   await page.goBack();
   await page.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.getByLabel('reference')).toHaveValue('ORD-900');
 
   await page.keyboard.press('Escape');
