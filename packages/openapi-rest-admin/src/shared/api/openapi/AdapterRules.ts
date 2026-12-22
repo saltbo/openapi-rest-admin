@@ -2,7 +2,7 @@ import type { ActionRule, OperationRule, QueryValues } from '../../../../adapter
 import { type Adaptation, AdapterError, type DefaultSettings, type Placed, type ResourceSettings } from './adapter';
 import { type Address, baseKeyOf, endsInParameter, fitsPattern, parseAddress, recordParametersOf } from './addresses';
 import { titleOfAction } from './titles';
-import type { ApiOperation, DocumentProblem, OperationRole, Operations, Refusal, ResourceAction } from './types';
+import type { ApiOperation, DocumentProblem, OperationRole, Operations, Refusal, Resource, ResourceAction } from './types';
 
 export interface Declaration {
   id: string;
@@ -52,6 +52,18 @@ export class AdapterRules {
 
   settingsOf(id: string): ResourceSettings {
     return this.adaptation.resources.get(id)?.value ?? NOTHING;
+  }
+
+  bringFirst(resources: Resource[]): Resource[] {
+    const leading = this.adaptation.first.flatMap(({ id, at }) => {
+      const resource = resources.find((candidate) => candidate.id === id);
+      if (!resource) this.report(at, `The admin has no resource at "${id}".`);
+      else if (resource.parent) this.report(at, `This resource is found inside "${resource.parent.id}", so it has no place of its own.`);
+      else return [resource];
+      return [];
+    });
+    for (const resource of leading) resource.comesFirst = true;
+    return [...new Set([...leading, ...resources])];
   }
 
   isNamed(operation: ApiOperation): boolean {

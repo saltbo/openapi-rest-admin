@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "first": ["/organization/projects", "/files", "/batches", "/vector_stores", "/models", "/organization/users"],
   "defaults": {
     "postToRecord": "update",
     "identifier": "id",

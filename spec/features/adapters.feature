@@ -141,3 +141,10 @@ Feature: Adapters
     Given a record, a list, or a single object to which an adapter gives nothing but titles for it and its actions
     When the admin reads the adapter
     Then it is the same kind of resource as before, with the same operations
+
+  @adapters/what-comes-first @unit
+  Scenario: An adapter says which resources come first
+    Given an API whose document starts with what few people need
+    When an adapter names the resources that come first
+    Then the navigation and the overview start with them, in that order
+    And the others follow as the document orders them

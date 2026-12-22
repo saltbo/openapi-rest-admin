@@ -42,7 +42,11 @@ export class SchemaReader {
   private readonly records = new WeakMap<Schema, Schema>();
   private readonly reading = new Set<Raw>();
 
-  constructor(private readonly root: Raw) {}
+  readonly names: string[];
+
+  constructor(private readonly root: Raw) {
+    this.names = Object.keys(root.components?.schemas ?? {});
+  }
 
   follow(node: unknown): Raw | undefined {
     const seen = new Set<string>();

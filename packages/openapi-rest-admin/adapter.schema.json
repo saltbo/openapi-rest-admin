@@ -19,6 +19,16 @@
         "$ref": "#/definitions/securityScheme"
       }
     },
+    "first": {
+      "description": "The addresses of the resources that come before the others in the navigation and on the first page, in this order.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^/"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
     "leaveOut": {
       "description": "Addresses whose operations the admin leaves out, as the document writes them, each with the reason that the admin gives to a person. In an address, * stands for any text, so \"*/watch/*\" leaves out every address that has the word \"watch\" on its way.",
       "type": "object",

@@ -35,11 +35,12 @@ export function inferResources(operations: ApiOperation[], reader: SchemaReader,
     if (resource.operations.list) resource.recordAt = placeOfRecord(resource, record, reader, rules);
   }
   connect(places, finder.places);
-  rules.finish();
   const order = new Map(operations.map((operation, index) => [operation, index]));
   const placeOf = ({ operations: { list, read } }: Resource) => order.get((list ?? read)!)!;
+  const resources = rules.bringFirst(places.map(({ resource }) => resource).sort((a, b) => placeOf(a) - placeOf(b)));
+  rules.finish();
   return {
-    resources: places.map(({ resource }) => resource).sort((a, b) => placeOf(a) - placeOf(b)),
+    resources,
     groups,
     unassigned: operations.flatMap((operation) => {
       const refusal = leftOut.get(operation) ?? refused.get(operation);

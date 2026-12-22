@@ -105,6 +105,16 @@ With `pagination`, `nextAt` says where the next page is, and `totalAt` says whet
 
 A default holds for each resource it fits, meaning that the document has the field, the parameter, or the place it names. Elsewhere the conventions stay in force.
 
+## What comes first
+
+The admin lists resources in the order of the document. `first` names those a person comes for most, by address, and puts them before the others in the navigation and on the first page:
+
+```json cloudflare
+{ "version": 1, "first": ["/zones", "/accounts"] }
+```
+
+A resource that belongs to a record, such as the DNS records of a zone, is found there and cannot come first.
+
 ## Addresses to leave out
 
 `leaveOut` names addresses whose operations stay out of the admin, each with the reason. In an address `*` stands for any text. Kubernetes streams the changes of every list at an address of its own, which would otherwise look like one more thing to open:
@@ -139,7 +149,7 @@ Kubernetes declares its token as a header, for which a person would have to type
 4. A default, in the document.
 5. The conventions.
 
-This is decided for each setting. `title`, `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, `fields.order`, and `fields.hide` are each one setting, and so is every security scheme, every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
+This is decided for each setting. `first`, `title`, `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, `fields.order`, and `fields.hide` are each one setting, and so is every security scheme, every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
 
 ## When an adapter does not fit
 

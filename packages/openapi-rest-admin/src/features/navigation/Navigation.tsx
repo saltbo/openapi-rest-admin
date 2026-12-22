@@ -7,7 +7,7 @@ import { titleOfTag } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '~/shared/ui/input-group';
-import { findActionGroups, findResources, groupByTag, hasOnlyActions, indexActions, type IndexedActions, type IndexedResource, indexResources, isNamedByItsEntry, repeatedTitles, type ResourceGroup } from './resourceIndex';
+import { findActionGroups, findResources, groupByTag, hasOnlyActions, indexActions, type IndexedActions, type IndexedResource, indexResources, standsAlone, repeatedTitles, type ResourceGroup } from './resourceIndex';
 
 const MOST_OPEN_ENTRIES = 30;
 const MOST_RESULTS = 50;
@@ -49,12 +49,12 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
       ) : (
         <div className="flex flex-col gap-1">
           {groups.map((group) => hasOnlyActions(group) ? (
-            <ActionsEntry key={group.tag} group={group.actions!} title={titleOfTag(group.tag) || t.actions} isCurrent={group.actions === top} onNavigate={onNavigate} />
-          ) : isNamedByItsEntry(group) ? (
-            <Entries key={group.tag} entries={group.entries} current={top} onNavigate={onNavigate} />
+            <ActionsEntry key={group.key} group={group.actions!} title={titleOfTag(group.tag) || t.actions} isCurrent={group.actions === top} onNavigate={onNavigate} />
+          ) : standsAlone(group) ? (
+            <Entries key={group.key} entries={group.entries} current={top} onNavigate={onNavigate} />
           ) : (
             <Group
-              key={`${group.tag} ${holds(group, top)}`}
+              key={`${group.key} ${holds(group, top)}`}
               group={group}
               isOpen={isSmall || holds(group, top)}
               current={top}

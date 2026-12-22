@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "first": ["/zones", "/accounts", "/memberships", "/user/tokens", "/user"],
   "leaveOut": {
     "/zones/*/rate_limits*": "The API has closed it: it answers 410 Gone. Use the rulesets instead.",
     "/zones/*/firewall/rules*": "The API has closed it: it answers 410 Gone. Use the rulesets instead.",

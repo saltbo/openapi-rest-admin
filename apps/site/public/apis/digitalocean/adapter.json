@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "first": ["/v2/droplets", "/v2/kubernetes/clusters", "/v2/apps", "/v2/databases", "/v2/domains", "/v2/volumes", "/v2/load_balancers", "/v2/vpcs", "/v2/account/keys", "/v2/projects"],
   "resources": {
     "/v2/spaces/keys": {
       "identifier": "access_key",

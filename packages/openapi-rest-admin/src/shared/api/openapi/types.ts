@@ -146,6 +146,7 @@ export interface Resource {
   children: Resource[];
   missingParameters: string[];
   tags: string[];
+  comesFirst?: boolean;
   operations: Operations;
   query: Partial<Record<OperationRole, QueryValues>>;
   actions: ResourceAction[];

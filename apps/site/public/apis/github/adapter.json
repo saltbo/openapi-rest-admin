@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "first": ["/user/repos", "/issues", "/notifications", "/orgs", "/gists", "/user"],
   "securitySchemes": { "token": { "type": "http", "scheme": "bearer", "description": "A personal access token, or the token of an app." } },
   "defaults": { "fields": { "order": ["login", "name", "full_name", "title"] } },
   "leaveOut": {

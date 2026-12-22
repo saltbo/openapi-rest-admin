@@ -93,6 +93,8 @@ export interface Adapter {
   version: 1;
   /** Security schemes beside those of the document. One with the name of a scheme in the document replaces it, and null leaves that one out. */
   securitySchemes?: Record<string, SecuritySchemeRule | null>;
+  /** The addresses of the resources that come before the others, in this order. */
+  first?: string[];
   /** The addresses whose operations the admin leaves out, each with the reason that a person is shown. In an address, * stands for any text, as in "/api/watch/*". */
   leaveOut?: Record<string, string>;
   defaults?: DefaultRules;

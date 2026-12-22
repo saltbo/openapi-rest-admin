@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "first": ["/2010-04-01/Accounts.json"],
   "defaults": { "postToRecord": "update", "identifier": "sid", "fields": { "order": ["sid", "friendly_name", "status", "date_created"] } },
   "resources": {
     "/2010-04-01/Accounts.json": { "actions": { "Tokens": { "title": "Create network traversal token" } } },

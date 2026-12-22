@@ -431,3 +431,11 @@ describe('paging', () => {
     expect(resourceAt(api, '/people').pagination).toEqual(pagination);
   });
 });
+
+it('writes a title in the words of the schema that has its letters [spec: resources/words-of-its-record]', () => {
+  const lists = ['ingressclasses', 'csistoragecapacities', 'servicecidrs', 'ipaddresses', 'nodes', 'open_orders'].map((name) => [`/${name}`, { get: listOf(person) }]);
+  const names = ['io.k8s.IngressClass', 'io.k8s.CSIStorageCapacity', 'ServiceCIDR', 'IPAddress', 'Node', 'open_Order'];
+  const api = readPaths(Object.fromEntries(lists), { components: { schemas: Object.fromEntries(names.map((name) => [name, person])) } });
+
+  expect(api.resources.map(({ title }) => title)).toEqual(['Ingress classes', 'CSI storage capacities', 'Service CIDRs', 'IP addresses', 'Nodes', 'Open orders']);
+});

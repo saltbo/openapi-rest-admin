@@ -95,6 +95,8 @@ export interface Resource {
   name: string;
   /** What the admin calls the resource. */
   title: string;
+  /** Set when the adapter puts the resource before the others. */
+  comesFirst?: boolean;
   /** Without "list", a record is opened by its identifier. */
   operations: Partial<Record<Role, Operation>>;
   actions: Action[];

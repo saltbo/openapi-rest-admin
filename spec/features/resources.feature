@@ -141,3 +141,9 @@ Feature: Resources
     Given something that holds a list of plain values and takes that list when it is changed
     When the admin reads the document
     Then it is a single object with that list as a field
+
+  @resources/words-of-its-record @unit
+  Scenario: A resource is named with the words of its record
+    Given an address that writes several words as one, and a record whose name keeps them apart
+    When the admin names the resource
+    Then its title has the words apart

@@ -16,8 +16,16 @@ const MOST_LETTERS_OF_ACTION = 80;
 const MOST_WORDS = 7;
 const MOST_LETTERS = 60;
 
-export function titleOfList(name: string, address: Address, read: ApiOperation, { parameter, isWord }: { parameter?: ApiParameter; isWord: (word: string) => boolean }): string {
+interface Wording {
+  parameter?: ApiParameter;
+  isWord: (word: string) => boolean;
+  spelled: Map<string, string>;
+}
+
+export function titleOfList(name: string, address: Address, read: ApiOperation, { parameter, isWord, spelled }: Wording): string {
   if (saysNothing(name)) return titleOfObject(address, read);
+  const spelling = spelled.get(name);
+  if (spelling) return spelling;
   const noun = nounOf(name).join(' ');
   const isNamedAsOne = parameter !== undefined && noun === wordsIn(name).join(' ') && joined(parameter.name) !== joined(name) && joined(parameter.name).startsWith(joined(name));
   return titleOf(isNamedAsOne && isWord(pluralize(noun.split(' ').at(-1)!)) ? pluralize(name) : name);
@@ -55,6 +63,20 @@ export function tellApart(actions: ResourceAction[]): void {
     });
   }
 }
+
+export function spellingsOf(schemaNames: string[]): Map<string, string> {
+  return new Map(
+    schemaNames.flatMap((schemaName) => {
+      const words = schemaName.split('.').at(-1)!.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z])([A-Z][a-z]{2,})/g, '$1 $2').split(' ');
+      if (words.length < 2 || words.some((word) => !/^[A-Z][A-Za-z0-9]*$/.test(word))) return [];
+      const last = words.at(-1)!;
+      const spoken = [...words.slice(0, -1), isAcronym(last) ? `${last}s` : pluralize(last)].map((word) => (isAcronym(word.replace(/s$/, '')) ? word : word.toLowerCase()));
+      return [[spoken.join('').toLowerCase(), capitalized(spoken.join(' '))] as const];
+    }),
+  );
+}
+
+const isAcronym = (word: string) => /^[A-Z]{2,}$/.test(word);
 
 const plainText = (text: string) => text.replace(/<[^>]*>/g, '').replace(/[.\s]+$/, '').trim();
 

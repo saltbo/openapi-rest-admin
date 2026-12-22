@@ -298,6 +298,17 @@ describe('a rule for one resource', () => {
     expect(resourceAt(adapted({ resources: { '/people': { title: 'Staff' } } }), '/people').title).toBe('Staff');
   });
 
+  it('puts the resources it names before the others [spec: adapters/what-comes-first]', () => {
+    const nested = { ...paths, '/groups/{id}/notes': { get: listOf(person) } };
+    const api = adapted({ first: ['/groups'] }, nested);
+
+    expect(api.resources.map(({ id, comesFirst }) => [id, comesFirst])).toEqual([['/groups', true], ['/people', undefined], ['/groups/{id}/notes', undefined]]);
+    expect(mistakes(() => adapted({ first: ['/groups/{id}/notes', '/nowhere'] }, nested))).toEqual({
+      'adapter#/first/0': 'This resource is found inside "/groups", so it has no place of its own.',
+      'adapter#/first/1': 'The admin has no resource at "/nowhere".',
+    });
+  });
+
   it('leaves out addresses by their form [spec: adapters/addresses-left-out]', () => {
     const watched = { ...paths, '/watch/people': { get: listOf(person) }, '/watch/groups/{id}': { get: answers(person) } };
     const api = adapted({ leaveOut: { '/watch/*': 'It never ends.' } }, watched);

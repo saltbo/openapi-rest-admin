@@ -7,7 +7,7 @@ import { contentFormOf } from './contentForm';
 import { findList, findObject, isListOf, isObject, isPlainValue } from './listShape';
 import { readPagination } from './pagination';
 import type { SchemaReader } from './SchemaReader';
-import { nameOfPlace, saysNothing, titleOfContent, titleOfList, titleOfObject } from './titles';
+import { nameOfPlace, saysNothing, spellingsOf, titleOfContent, titleOfList, titleOfObject } from './titles';
 import { titleOf } from '~/shared/lib/names';
 import type { ApiOperation, ApiParameter, Refusal, SchemaSource, UnassignedReason } from './types';
 
@@ -42,6 +42,7 @@ export class PlaceFinder {
   private readonly parameters: Map<string, ApiParameter>;
   private readonly words: Set<string>;
   private readonly isWord = (word: string) => this.words.has(word);
+  private readonly spelled: Map<string, string>;
 
   constructor(
     private readonly located: Located[],
@@ -50,6 +51,7 @@ export class PlaceFinder {
   ) {
     this.parameters = findRecordParameters(located);
     this.words = new Set(located.flatMap(({ operation: { summary = '', tags } }) => [summary, ...tags].flatMap(wordsOf)));
+    this.spelled = spellingsOf(reader.names);
     for (const { operation, address } of located) {
       if (endsInParameter(address)) this.addressed.add(baseKeyOf(address));
       if (operation.method === 'GET' && !this.reads.has(address.key)) this.reads.set(address.key, operation);
@@ -179,7 +181,7 @@ export class PlaceFinder {
     return this.describe({
       ...{ id, name, address, declaration, recordsAreListed },
       kind: 'records',
-      title: titleOfList(name, address, list, { parameter, isWord: this.isWord }),
+      title: titleOfList(name, address, list, { parameter, isWord: this.isWord, spelled: this.spelled }),
       source,
       valueField,
       operations: { list },
@@ -198,7 +200,7 @@ export class PlaceFinder {
     const root = identifyRecords(this.reader, this.reader.readRecord(read.response!.schema), name, parameter);
     const recordAt = this.placeOfObject(id, read, name, root.recognized ? root.at[0] : undefined);
     const source = sourceAt(this.reader, read.response!.schema, recordAt)!;
-    return this.describe({ id, name, address, declaration, source, recordAt, parameter, kind: 'records', title: titleOfList(name, address, read, { parameter, isWord: this.isWord }), operations: { read } });
+    return this.describe({ id, name, address, declaration, source, recordAt, parameter, kind: 'records', title: titleOfList(name, address, read, { parameter, isWord: this.isWord, spelled: this.spelled }), operations: { read } });
   }
 
   private describeObject({ id, read, address, declaration }: Opened): Place {

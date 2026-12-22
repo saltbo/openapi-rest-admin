@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "first": ["/api/v1/namespaces", "/api/v1/nodes", "/api/v1/pods", "/apis/apps/v1/deployments", "/api/v1/services", "/api/v1/persistentvolumes"],
   "securitySchemes": { "BearerToken": { "type": "http", "scheme": "bearer", "description": "The token of a service account or a user." } },
   "leaveOut": {
     "*/watch/*": "It keeps the connection open and reports changes until it is closed. Kubernetes has deprecated these addresses, and the lists have the same records.",

@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "first": ["/v1/customers", "/v1/payment_intents", "/v1/charges", "/v1/refunds", "/v1/products", "/v1/prices", "/v1/subscriptions", "/v1/invoices", "/v1/payouts", "/v1/balance"],
   "securitySchemes": { "basicAuth": null, "bearerAuth": { "type": "http", "scheme": "bearer", "description": "A secret or restricted key. One for a sandbox starts with sk_test_ or rk_test_." } },
   "defaults": {
     "postToRecord": "update",

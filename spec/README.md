@@ -35,7 +35,7 @@ An API follows the conventions when its document shows the following.
 
 **Everything else that `GET` answers is content.** The document says whether that is a text, a plain value, a file, or a yes or no, which is an answer without content. A redirect leads to a file. When the document describes no answer, the admin shows what arrives. Only a stream of events stays out.
 
-**The address is what makes a resource unique**, not its name. A format at the end, such as `.json`, and a closing slash make no difference to which operations belong together.
+**The address is what makes a resource unique**, not its name. A list is named by the last word of its address. When the document names a schema with the same letters, as with `/ingressclasses` and `IngressClass`, the title keeps the words of the schema apart. A format at the end, such as `.json`, and a closing slash make no difference to which operations belong together.
 
 **Operations have one purpose each.** On the list, `GET` lists and `POST` creates. On the address of a record, which is the address of the list and one parameter, `GET` reads, `PUT` replaces, `PATCH` updates, and `DELETE` deletes. On a single object the same methods act on the object. `POST` on a record is an action with the title of the document, because some APIs change the record with it and others start something. An adapter can say that it updates or replaces. `POST` on a single object creates it when `PUT` or `PATCH` stands beside it. Without them it changes the object when at least half of the values it takes are fields of the object, and creates it when `DELETE` stands beside it. In every other case it is an action too.
 

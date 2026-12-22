@@ -7,7 +7,7 @@ import { titleOfTag } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
-import { groupByTag, type IndexedResource, indexResources, isNamedByItsEntry, type ResourceGroup } from './resourceIndex';
+import { groupByTag, type IndexedResource, indexResources, standsAlone, type ResourceGroup } from './resourceIndex';
 
 const MOST_LISTED = 50;
 const MOST_OPEN_ENTRIES = 200;
@@ -16,7 +16,7 @@ export function ResourceOverview() {
   const t = useText();
   const { parser } = useApi();
   const groups = useMemo(() => groupByTag(indexResources(parser.getResources()), parser.getActionGroups()), [parser]);
-  const alone = groups.filter(isNamedByItsEntry);
+  const alone = groups.filter(standsAlone);
   const others = groups.filter((group) => !alone.includes(group));
   const isLarge = groups.reduce((count, { entries }) => count + entries.length, 0) > MOST_OPEN_ENTRIES;
   const unassigned = parser.getUnassignedOperations();
@@ -35,14 +35,14 @@ export function ResourceOverview() {
           {isLarge ? (
             <div className="flex flex-col gap-1">
               {others.map((group) => (
-                <Closed key={group.tag} label={`${titleOfTag(group.tag) || t.other} (${group.entries.length + group.details.length + Number(group.actions !== undefined)})`}>
+                <Closed key={group.key} label={`${titleOfTag(group.tag) || t.other} (${group.entries.length + group.details.length + Number(group.actions !== undefined)})`}>
                   <GroupContent group={group} />
                 </Closed>
               ))}
             </div>
           ) : (
             others.map((group) => (
-              <section key={group.tag} aria-label={titleOfTag(group.tag) || t.other} className="flex flex-col gap-2">
+              <section key={group.key} aria-label={titleOfTag(group.tag) || t.other} className="flex flex-col gap-2">
                 {(group.tag || groups.length > 1) && <h2 className="font-medium text-muted-foreground">{titleOfTag(group.tag) || t.other}</h2>}
                 <GroupContent group={group} />
               </section>

@@ -8,4 +8,4 @@ export function titleOf(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export const titleOfTag = (tag: string): string => (tag === tag.toLowerCase() ? titleOf(tag) : tag);
+export const titleOfTag = (tag: string): string => (/^[a-z]\S*$|^[^A-Z]*$/.test(tag) ? titleOf(tag) : tag);

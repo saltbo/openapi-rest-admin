@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "first": ["/alerts/active", "/stations", "/points/{latitude},{longitude}", "/offices"],
   "securitySchemes": { "userAgent": null },
   "defaults": { "listAt": "@graph", "identifier": "id", "fields": { "hide": ["@context", "@id", "@type", "geometry"] } },
   "resources": {

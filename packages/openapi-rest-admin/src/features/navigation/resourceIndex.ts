@@ -14,6 +14,7 @@ export interface IndexedActions {
 }
 
 export interface ResourceGroup {
+  key: string;
   tag: string;
   entries: IndexedResource[];
   details: IndexedResource[];
@@ -35,13 +36,13 @@ export function indexActions(groups: ActionGroup[]): IndexedActions[] {
 }
 
 export function groupByTag(entries: IndexedResource[], actions: ActionGroup[]): ResourceGroup[] {
-  const groups = Map.groupBy(
-    entries.filter(({ resource }) => !resource.parent),
-    ({ tag }) => tag,
-  );
+  const own = entries.filter(({ resource }) => !resource.parent);
+  const leading = own.filter(({ resource }) => resource.comesFirst);
+  const groups = Map.groupBy(own.filter((entry) => !leading.includes(entry)), ({ tag }) => tag);
   const tags = new Set([...groups.keys(), ...actions.map(({ tag }) => tag)]);
-  const placeOf = (group: ResourceGroup) => (group.tag === '' ? 2 : Number(!isNamedByItsEntry(group)));
-  return [...tags].map((tag) => ({ tag, ...arrange(groups.get(tag) ?? []), actions: actions.find((group) => group.tag === tag) })).sort((a, b) => placeOf(a) - placeOf(b));
+  const placeOf = (group: ResourceGroup) => (group.tag === '' ? 2 : Number(!standsAlone(group)));
+  const tagged = [...tags].map((tag) => ({ key: `tag ${tag}`, tag, ...arrange(groups.get(tag) ?? []), actions: actions.find((group) => group.tag === tag) }));
+  return [...leading.map((entry) => ({ key: entry.resource.id, tag: entry.tag, entries: [entry], details: [] })), ...tagged.sort((a, b) => placeOf(a) - placeOf(b))];
 }
 
 function arrange(entries: IndexedResource[]): Pick<ResourceGroup, 'entries' | 'details'> {
@@ -54,7 +55,8 @@ function arrange(entries: IndexedResource[]): Pick<ResourceGroup, 'entries' | 'd
 
 export const hasOnlyActions = ({ entries, details, actions }: ResourceGroup) => actions !== undefined && entries.length + details.length === 0;
 
-export const isNamedByItsEntry = ({ tag, entries, details, actions }: ResourceGroup) => !actions && entries.length === 1 && details.length === 0 && titleOf(entries[0].title).toLowerCase() === titleOf(tag).toLowerCase();
+export const standsAlone = ({ tag, entries, details, actions }: ResourceGroup) =>
+  !actions && entries.length === 1 && details.length === 0 && (entries[0].resource.comesFirst || titleOf(entries[0].title).toLowerCase() === titleOf(tag).toLowerCase());
 
 export function findResources(entries: IndexedResource[], query: string): IndexedResource[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
