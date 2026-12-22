@@ -4,7 +4,9 @@ const unit = process.env.MUTATE_UNIT;
 const project = projectOf(unit);
 const SOURCE = '*.{ts,tsx}';
 const within = {
-  features: [`src/features/**/${SOURCE}`],
+  'features-editing': [`src/features/editing/**/${SOURCE}`],
+  'features-records': [`src/features/records/**/${SOURCE}`],
+  'features-rest': [`src/features/**/${SOURCE}`, `!src/features/editing/**/${SOURCE}`, `!src/features/records/**/${SOURCE}`],
   interface: [`src/**/${SOURCE}`, `!src/features/**/${SOURCE}`, `!src/shared/api/**/${SOURCE}`],
 };
 const parts = apiParts(unit) ?? within[unit] ?? [`{src,scripts}/**/${SOURCE}`];

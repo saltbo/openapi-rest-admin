@@ -10,7 +10,9 @@ const API_UNITS = {
 };
 const PROJECTS = {
   ...Object.fromEntries(['api-rest', ...Object.keys(API_UNITS)].map((unit) => [unit, PRODUCT])),
-  features: PRODUCT,
+  'features-editing': PRODUCT,
+  'features-records': PRODUCT,
+  'features-rest': PRODUCT,
   interface: PRODUCT,
   site: 'apps/site',
   console: 'apps/console',
