@@ -82,6 +82,7 @@ export const zhCN: Dictionary = {
   record: '记录',
   rowActions: (id) => `${id} 的操作`,
   actions: '操作',
+  moreActions: '更多操作',
 
   search: '搜索',
   searchIn: (name) => `搜索 ${name}`,
@@ -227,7 +228,7 @@ export const zhCN: Dictionary = {
     'file-refused': (about) => `返回的是 ${about}`,
     'list-missing': (about) => `文档说明响应中${about && `的“${about}”`}有一个列表，但实际没有。`,
     'next-page-elsewhere': (about) => `下一页位于 ${about}，不是这个 API 自己的地址，所以没有打开。`,
-    redirected: () => 'API 重定向了请求。为避免带走你的凭据，没有跟随。',
+    redirected: () => 'API 重定向了请求，可能是这里已经迁移或改名。为避免带走你的凭据，没有跟随。',
     unreachable: (about) => `无法连接 ${about}。可能是网络中断，也可能是 API 不允许来自本页面的请求。`,
     unreadable: () => '响应不是可读取的 JSON。',
     unsendable: () => '无法构造请求。某个请求头或凭据中含有不能发送的字符。',

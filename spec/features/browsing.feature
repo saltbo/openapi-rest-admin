@@ -39,3 +39,16 @@ Feature: Browsing
     When the admin offers search, sorting, and filters
     Then each of them is one of these parameters
     And parameters for paging and for credentials are not among them
+
+  @browsing/many-actions @unit
+  Scenario: A record with many actions shows the first ones
+    Given a record on which more can be done than fits beside its name
+    When a person opens it
+    Then the first actions are shown, and the others are in a menu
+    And an action from the menu starts like the others
+
+  @browsing/identifier-inside-an-object @unit
+  Scenario: A record whose identifier is inside an object is named in the list
+    Given records that hold their identifier inside an object
+    When a person opens the list
+    Then the first column shows the identifier and leads to the record

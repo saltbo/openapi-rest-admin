@@ -45,6 +45,6 @@ function showTrial(selector: string, { title, document, adapter, server = SIMULA
   return createConsoleInterface(
     selector,
     { services: [{ id: ID, name: title || ID, openapiDocUrl, server, ...(adapter && { adapter }) }] },
-    { basename: '/own', codeOf: () => ({ fetch: isSimulated ? simulatedFetch(openapiDocUrl, adapter, server, load) : load }) },
+    { basename: '/own', codeOf: () => ({ fetch: isSimulated ? simulatedFetch(openapiDocUrl, adapter, server, load) : load, asksForCredentials: !isSimulated }) },
   );
 }

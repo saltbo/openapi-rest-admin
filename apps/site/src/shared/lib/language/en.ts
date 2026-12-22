@@ -1,3 +1,5 @@
+import type { RealState } from '~/shared/config/presets';
+
 export const en = {
   dataSource: 'Data source',
   simulated: 'Simulated data',
@@ -8,19 +10,29 @@ export const en = {
   useSimulated: 'Switch to simulated',
   useInProject: 'Use in your project',
   share: 'Share',
+  notVerified: 'not verified',
+  notVerifiedHint: 'It takes your own key. This site has not checked it with an account.',
+  accountHint: 'It takes your own key, which stays in this page and goes only to the API.',
+  connectOwn: 'Connect your own server',
   tryYourOwn: 'Try your own API',
   allApis: 'All APIs',
   close: 'Close',
 
-  dataSimulated: 'simulated data',
-  dataBoth: 'simulated or real data',
-  dataReal: 'real data',
+  states: {
+    changed: 'real API checked without an account: read, added, changed, and deleted',
+    read: 'real API checked without an account: read only',
+    account: 'real API takes your own key, not verified with an account',
+    'account-verified': 'real API takes your own key, verified with an account',
+    own: 'real API is your own server, verified on a local one',
+    blocked: 'real API not verified: it allows no requests from other sites',
+    down: 'real API not verified: its public test server does not answer',
+  } satisfies Record<RealState, string>,
   introduction: `Generates an admin for an API from its OpenAPI document: lists, forms, and actions for its records, with no code per resource. It is not a documentation reader.
 
 Embed it in one service as the admin of that service, or run it as a console for several, like this one. Open an API below and change its records, or [try your own](/try).
 
 Names belong to their owners. This site is not affiliated with them. [Documents and licences](/sources)`,
-  introductionLive: `These admins work on real, public APIs. What you change there is changed for everyone.`,
+  introductionLive: `These admins work on real, public APIs. What you change there is changed for everyone who uses them. An API that takes a key gets yours from this page, which forgets it when it reloads.`,
   service: (resources: number, share: number, version: string, isAdapted: boolean, data: string) =>
     [
       `${resources.toLocaleString('en')} ${resources === 1 ? 'resource' : 'resources'}`,
@@ -53,6 +65,15 @@ Names belong to their owners. This site is not affiliated with them. [Documents 
   serverHint: 'Requests, and the credentials you enter, go to this address and nowhere else.',
   openAdmin: 'Open the admin',
   startOver: 'Choose another document',
+
+  ownTitle: (name: string) => `Connect your own ${name}`,
+  ownHint: 'The admin works on your server, directly from this browser. Nothing goes through this site. For a server in your own network, the browser may ask for permission first.',
+  ownServer: {
+    kubernetes: (site: string) =>
+      `The address of the API server, such as https://cluster.example.com:6443. It has to be started with --cors-allowed-origins=${site.replaceAll('.', '\\.')}$, and this browser has to trust its certificate.`,
+    gitea: (site: string) =>
+      `The address of your Gitea with /api/v1 at its end. Its configuration needs ENABLED = true, ALLOW_DOMAIN = ${site}, METHODS = GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS, and HEADERS = Content-Type,Authorization under [cors].`,
+  } as Record<string, (site: string) => string>,
 
   sharedTitle: 'Someone shared an admin with you',
   sharedHint: 'It was put together by whoever made the link, not by this site.',

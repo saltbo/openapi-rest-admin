@@ -22,6 +22,7 @@ export class ApiConnection {
     private readonly api: ConnectedApi,
     private readonly session: SessionSource,
     private readonly configuredServer?: string,
+    readonly asksForCredentials = true,
   ) {
     if (this.servers.length === 0) throw new Error('No servers defined in OpenAPI document');
     this.selection = { url: this.servers[0].url, variables: {} };

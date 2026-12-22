@@ -1,7 +1,8 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
-  "defaults": { "identifier": ["metadata", "name"], "fields": { "order": ["metadata", "spec", "status"] } },
+  "securitySchemes": { "BearerToken": { "type": "http", "scheme": "bearer", "description": "The token of a service account or a user." } },
+  "defaults": { "identifier": ["metadata", "name"], "fields": { "order": ["metadata", "spec", "status"], "hide": ["apiVersion", "kind"] } },
   "resources": {
     "/api/v1/namespaces": {
       "actions": { "bindings": null },

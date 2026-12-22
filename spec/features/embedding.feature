@@ -21,3 +21,9 @@ Feature: Embedding
     When the admin calls the API
     Then every request goes to an address under it
     And a request that the document would send to another server is refused
+
+  @embedding/credentials-of-the-page @unit
+  Scenario: A page that takes care of credentials keeps the admin from asking for them
+    Given a page that says its requests need no credentials from the person
+    When a person opens the settings of the connection
+    Then they see the server and no credentials to enter

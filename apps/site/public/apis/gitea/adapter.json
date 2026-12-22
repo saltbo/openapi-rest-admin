@@ -1,6 +1,14 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "securitySchemes": {
+    "AuthorizationHeaderToken": { "type": "http", "scheme": "bearer", "description": "An access token of your account." },
+    "AccessToken": null,
+    "Token": null,
+    "SudoHeader": null,
+    "SudoParam": null,
+    "TOTPHeader": null
+  },
   "resources": {
     "/repos/{username}": {
       "operations": {

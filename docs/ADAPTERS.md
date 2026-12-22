@@ -61,7 +61,7 @@ x-admin-resources:
 | Member | Says |
 | --- | --- |
 | `operations` | Which operation does `list`, `create`, `read`, `replace`, `update`, and `delete`. A value is `"GET /pet/findByStatus"`, or an object with `operation`, `query`, or both. `null` says that the resource has no such operation. Only `list` cannot be `null`, because a resource without a list is none: `hidden` leaves it out. |
-| `actions` | What else can be done, by name: an `operation`, and optionally a `title` and `query`. Each is a button in the admin. It acts on one record when its address asks for one more value than the resource gives. The conventions already give an action for `POST` on a word under a record, named by that word. Without an `operation`, a rule changes its `title` or `query`, and `null` removes it. |
+| `actions` | What else can be done, by name: an `operation`, and optionally a `title` and `query`. Each is a button in the admin, and with more than three on a record all but the first two are in a menu. Those with an `operation` come first, in the order written here. An action acts on one record when its address asks for one more value than the resource gives. The conventions already give an action for `POST` on a word under a record, named by that word. Without an `operation`, a rule changes its `title` or `query`, and `null` removes it. |
 | `identifier` | The field whose value stands for the record in its address. |
 | `listAt`, `recordAt` | Where the records are in the response of the list, and where the record is in the response that reads one. |
 | `pagination` | A `style` of `page`, `offset`, `cursor`, or `none`, the query `parameter` that turns the page, the `sizeParameter`, and where the total (`totalAt`) and the next cursor (`nextAt`) are. |
@@ -87,6 +87,22 @@ With `pagination`, `nextAt` says where the next page is, and `totalAt` says whet
 
 A default holds for each resource it fits, meaning that the document has the field, the parameter, or the place it names. Elsewhere the conventions stay in force.
 
+## Credentials
+
+`securitySchemes` corrects the ways to authenticate that a document declares. A scheme is written as OpenAPI writes it, of the type `http` with `basic` or `bearer`, or `apiKey`. Under a name the document uses it replaces that one, under another it is added, and `null` leaves one out:
+
+```json
+{
+  "version": 1,
+  "securitySchemes": {
+    "BearerToken": { "type": "http", "scheme": "bearer", "description": "The token of a service account." },
+    "token": null
+  }
+}
+```
+
+Kubernetes declares its token as a header, for which a person would have to type `Bearer` before it. The adapter holds no credential. Each person enters their own.
+
 ## Which rule wins
 
 1. A rule for the resource, in the separate adapter.
@@ -95,7 +111,7 @@ A default holds for each resource it fits, meaning that the document has the fie
 4. A default, in the document.
 5. The conventions.
 
-This is decided for each setting. `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, `fields.order`, and `fields.hide` are each one setting, and so is every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
+This is decided for each setting. `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, `fields.order`, and `fields.hide` are each one setting, and so is every security scheme, every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
 
 ## When an adapter does not fit
 
@@ -134,7 +150,7 @@ Both receive standard [`Request`](https://developer.mozilla.org/docs/Web/API/Req
 
 The [`fetch` option](STANDALONE_USAGE.md#configuration-options) replaces what carries the requests, and works together with the hooks: it gets the request that `beforeRequest` returned, and `afterResponse` gets the response it gave.
 
-### Credentials
+### Credentials in hooks
 
 `beforeRequest` sees the final request, with the credentials the admin attached. The admin checks what it returns, so that [credentials stay with the address they were entered for](adr/0004-credentials-stay-in-memory-and-with-one-origin.md):
 

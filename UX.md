@@ -5,7 +5,7 @@ The interaction rules of the admin. They hold for every API it opens, so none of
 ## What is offered
 
 - **Only what the document declares.** Search, sorting, filters, page sizes, forms, and buttons appear when an operation or a parameter stands behind them. What the API cannot do has no disabled control, and nothing is searched or sorted in the browser over one page as if it were the whole list.
-- **An operation outside create, read, update, and delete is a button with its own title**, on the record or on the list that it acts on. It comes before Edit and Delete, and on a row it is in the row's menu.
+- **An operation outside create, read, update, and delete is a button with its own title**, on the record or on the list that it acts on. It comes before Edit and Delete, and on a row it is in the row's menu. Up to three stand side by side. With more, the first two do and the others are in a menu, so that the heading stays one line on a wide screen.
 - **Descriptions from the document are shown formatted**, as Markdown and the formatting of web pages. Nothing in one runs or loads, and only web and mail addresses are links.
 - **What the admin leaves out is listed** at the end of the first page, with the reason, so that nobody takes a missing resource for an empty one.
 
@@ -13,7 +13,7 @@ The interaction rules of the admin. They hold for every API it opens, so none of
 
 - **Resources that stand on their own are in the navigation, grouped by tag.** A resource under a record is reached from that record or by search. A tag with a single resource of the same name is shown as that resource. In a large document the groups start closed.
 - **Search in the navigation finds every resource**, by name, address, and tag, including those under a record.
-- **The header holds what applies to the whole admin**: server and credentials, language and theme, and the session. Signing in appears only when an identity provider is configured.
+- **The header holds what applies to the whole admin**: server and credentials, or the server alone where the page takes care of credentials, language and theme, and the session. Signing in appears only when an identity provider is configured.
 - **A record has a page of its own** when an operation reads it, with its fields in full and its related resources below. When none does, a panel shows what the list gave.
 - **Editing, creating, and running an action happen in a panel** over the page they start from, on the right and as wide as the screen on a phone. Only a question is a dialog in the middle.
 
@@ -31,14 +31,14 @@ In a console the service comes first in the address. The resource, the record, s
 
 ## Lists
 
-- A list shows 10 records until a person chooses another size.
-- The first column identifies the record and opens it. Then come the fields that name it and those that tell its state, and an adapter's order wins over this one. On a narrow screen the later columns go, and the record shows them.
+- A list shows 10 records until a person chooses another size. One that the API gives all at once is shown in pages too, and is asked for once.
+- The first column identifies the record and opens it, also when the identifier is inside an object of the record. Then come the fields that name it and those that tell its state, and an adapter's order wins over this one. On a narrow screen the later columns go, and the record shows them.
 - An empty list says which case it is: there are no records, none match, or the page after the last was opened. The last two offer the way out.
 
 ## Forms
 
 - A form asks for what the request takes, not for what the response shows. Identifiers are asked for when the request takes them.
-- An edit sends only what changed when the API has an operation for it. Where it can only replace the record, fields that the form does not show are sent back as they were read.
+- An edit sends only what changed when the API has an operation for it whose fields the document names. Where the admin replaces the record instead, fields that the form does not show are sent back as they were read.
 - A value that is refused is marked at its field, by the admin before sending or by the API after it, and everything entered stays.
 - Leaving a form with changes asks first.
 

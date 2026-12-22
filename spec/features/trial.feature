@@ -33,3 +33,9 @@ Feature: Trying one's own API
     Given links that were cut off, changed, or made to point elsewhere
     When someone opens them
     Then none leads to another site, and none sends requests to anything but a web address that is shown
+
+  @trial/own-server-of-a-preset @e2e
+  Scenario: A visitor connects a preset API to a server of their own
+    Given an API that people run on servers of their own
+    When a visitor gives the address of theirs and enters their token
+    Then the admin shows the records of that server

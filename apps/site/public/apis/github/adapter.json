@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "securitySchemes": { "token": { "type": "http", "scheme": "bearer", "description": "A personal access token, or the token of an app." } },
   "resources": {
     "/repos/{username}": {
       "operations": {
@@ -28,7 +29,12 @@
       "identifier": "login",
       "fields": { "order": ["login", "id", "description"] }
     },
-    "/users": { "identifier": "login", "fields": { "order": ["login", "id", "type", "site_admin"] } },
+    "/users": {
+      "identifier": "login",
+      "pagination": { "style": "cursor", "parameter": "since", "sizeParameter": "per_page" },
+      "fields": { "order": ["login", "id", "type", "site_admin"] }
+    },
+    "/organizations": { "pagination": { "style": "cursor", "parameter": "since", "sizeParameter": "per_page" } },
     "/orgs/{org}/members": { "identifier": "login", "fields": { "order": ["login", "id", "type", "site_admin"] } },
     "/notifications": {
       "operations": {

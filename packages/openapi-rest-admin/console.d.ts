@@ -48,6 +48,8 @@ export interface ServiceCode {
   /** Carries the requests for the document, the adapter, and the API, in place of the browser's own fetch and of forwarding. */
   fetch?: typeof fetch;
   hooks?: RequestHooks;
+  /** false when the requests need no credentials from the person, because the page adds them or answers the requests itself. The admin then asks for none. */
+  asksForCredentials?: boolean;
 }
 
 export interface ConsoleOptions {

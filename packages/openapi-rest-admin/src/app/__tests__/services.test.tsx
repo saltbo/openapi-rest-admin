@@ -11,13 +11,13 @@ const paging = [
   { name: 'limit', in: 'query', schema: { type: 'integer' } },
 ];
 
-function serve(name: string, count = 1, extra: Partial<Parameters<typeof createAdmin>[0]> = {}, parameters = paging, operation: object = {}) {
+function serve(name: string, count = 1, extra: Partial<Parameters<typeof createAdmin>[0]> = {}, parameters: object[] = paging, operation: object = {}, more: object = {}) {
   const origin = `https://${name}.example.com`;
   const document = {
     openapi: '3.0.3',
     info: { title: name, version: '1' },
     servers: [{ url: origin }],
-    paths: { '/people': { get: listOf(person, { parameters, ...operation }) }, '/people/{id}': { get: answers(person) } },
+    paths: { '/people': { get: listOf(person, { parameters, ...operation }) }, '/people/{id}': { get: answers(person) }, ...more },
     components: { securitySchemes: { key: { type: 'apiKey', in: 'header', name: 'X-Key' } } },
   };
   const received: Request[] = [];
@@ -75,6 +75,79 @@ it('a list that cannot be continued says why [spec: paging/no-way-to-the-next-pa
   const page = show(serve('ada', 10, {}, cursor).service);
   expect(await page.findByText(/^There may be more records/)).toBeTruthy();
   expect(page.queryByRole('button', { name: 'Next' })).toBeNull();
+});
+
+it('a long list that comes whole is asked for once and shown in pages [spec: paging/whole-list-in-pages]', async () => {
+  const user = userEvent.setup();
+  const all = Array.from({ length: 23 }, (_, index) => ({ id: index + 1, name: `ada ${index + 1}` }));
+  const ada = serve('ada', 0, { hooks: { afterResponse: () => Response.json(all) } }, []);
+  const page = show(ada.service);
+  expect(await page.findByText('1–10 of 23')).toBeTruthy();
+  await user.click(page.getByRole('button', { name: 'Next' }));
+  expect(await page.findByText('ada 11')).toBeTruthy();
+  await user.selectOptions(page.getByLabelText('Records per page'), '100');
+  expect(await page.findByText('ada 23')).toBeTruthy();
+  await user.selectOptions(page.getByLabelText('Records per page'), '10');
+  expect(await page.findByText('1–10 of 23')).toBeTruthy();
+  expect(ada.received).toHaveLength(1);
+});
+
+it('a page that takes care of credentials keeps the admin from asking for them [spec: embedding/credentials-of-the-page]', async () => {
+  const user = userEvent.setup();
+  const page = show(serve('ada', 1, { asksForCredentials: false }).service);
+  await page.findByText('ada 1');
+  expect(page.queryByRole('button', { name: 'Server and credentials' })).toBeNull();
+  await user.click(page.getByRole('button', { name: 'Server' }));
+  expect(await page.findByText('https://ada.example.com')).toBeTruthy();
+  expect(page.queryByLabelText('X-Key')).toBeNull();
+});
+
+it('a record with many actions shows the first ones, and the others in a menu [spec: browsing/many-actions]', async () => {
+  const user = userEvent.setup();
+  const named = (names: string[]) => Object.fromEntries(names.map((name) => [`/people/{id}/${name.toLowerCase()}`, { post: { responses: { 204: { description: 'Done' } } } }]));
+  const names = async (actions: string[]) => {
+    cleanup();
+    const page = show(serve('ada', 1, { hooks: { afterResponse: () => Response.json({ id: 1, name: 'ada' }) } }, paging, {}, named(actions)).service, '/r/people/1');
+    await page.findByRole('heading', { level: 1 });
+    await vi.waitFor(() => expect(page.getByRole('button', { name: actions[0] })).toBeTruthy());
+    return { page, shown: actions.filter((name) => page.queryByRole('button', { name })) };
+  };
+  expect((await names(['Send', 'Pay', 'Void'])).shown).toEqual(['Send', 'Pay', 'Void']);
+
+  const { page, shown } = await names(['Send', 'Pay', 'Void', 'Copy']);
+  expect(shown).toEqual(['Send', 'Pay']);
+  await user.click(page.getByRole('button', { name: 'More actions' }));
+  expect((await page.findAllByRole('menuitem')).map(({ textContent }) => textContent)).toEqual(['Void', 'Copy']);
+  await user.click(page.getByRole('menuitem', { name: 'Copy' }));
+  expect(await page.findByText('Copy: ada')).toBeTruthy();
+});
+
+it('a record is named by an identifier inside one of its objects [spec: browsing/identifier-inside-an-object]', async () => {
+  const pod = { type: 'object', properties: { kind: { type: 'string' }, metadata: { type: 'object', properties: { name: { type: 'string' } } } } };
+  const pods = { '/pods': { get: listOf(pod) }, '/pods/{name}': { get: answers(pod) } };
+  const hooks = { afterResponse: () => Response.json([{ metadata: { name: 'web-1' } }]) };
+  const page = show(serve('ada', 1, { hooks, adapter: { version: 1, defaults: { identifier: ['metadata', 'name'] } } }, [], {}, pods).service, '/r/pods');
+  expect((await page.findByRole('link', { name: 'web-1' })).getAttribute('href')).toBe('/r/pods/web-1');
+  expect(page.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual(['metadata.name', 'kind']);
+});
+
+it('a record is edited by the fields that the document names for replacing it [spec: editing/change-without-named-fields]', async () => {
+  const user = userEvent.setup();
+  const takes = (type: string, schema: object) => ({ ...answers(person), requestBody: { content: { [type]: { schema } } } });
+  const record = { get: answers(person), patch: takes('application/merge-patch+json', { type: 'object' }), put: takes('application/json', person) };
+  const bodies: string[] = [];
+  const hooks = {
+    beforeRequest: async (request: Request) => {
+      if (request.method !== 'GET') bodies.push(`${request.method} ${await request.clone().text()}`);
+      return request;
+    },
+    afterResponse: () => Response.json({ id: 1, name: 'ada', size: 3 }),
+  };
+  const page = show(serve('ada', 1, { hooks }, paging, {}, { '/people/{id}': record }).service, '/r/people/1');
+  await user.click(await page.findByRole('button', { name: 'Edit' }));
+  await user.type(await page.findByLabelText('name'), ' b');
+  await user.click(page.getByRole('button', { name: 'Save changes' }));
+  await vi.waitFor(() => expect(bodies).toEqual(['PUT {"id":1,"name":"ada b"}']));
 });
 
 it('requests go to the server that the page names, whatever the document says [spec: embedding/server-of-the-page]', async () => {

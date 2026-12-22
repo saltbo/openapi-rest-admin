@@ -1,7 +1,7 @@
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { recordPageOf, type Resource, type SortChoice, useApi } from '~/shared/api';
+import { recordPageOf, type Resource, type SortChoice, useApi, valueAt } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
@@ -53,7 +53,7 @@ export function RecordTable({ resource, page, records, label, sorts = [], sort =
             return (
               <TableRow key={id ?? index}>
                 {columns.map((column, place) => {
-                  const value = <ValueInCell value={record[column.name]} schema={column.schema} />;
+                  const value = <ValueInCell value={valueAt(record, column.at)} schema={column.schema} />;
                   return (
                     <TableCell key={column.name} className={`max-w-32 truncate @sm/list:max-w-72 **:whitespace-nowrap ${widthOf(place)}`}>
                       {place > 0 ? value : to ? (

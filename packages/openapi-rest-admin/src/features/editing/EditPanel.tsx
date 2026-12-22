@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { recordParametersOf, type Resource } from '~/shared/api';
+import { type ApiOperation, recordParametersOf, type Resource } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Panel } from '~/shared/ui/panel';
 import { useToastManager } from '~/shared/ui/toast';
@@ -20,7 +20,12 @@ interface EditPanelProps {
   onClose: () => void;
 }
 
-export const editRoleOf = ({ operations }: Resource) => (operations.update ? 'update' : 'replace');
+const namesFields = (operation: ApiOperation) => Object.keys(operation.requestBody?.form.properties ?? {}).length > 0;
+
+export function editRoleOf({ operations: { update, replace } }: Resource): 'update' | 'replace' {
+  if (!update) return 'replace';
+  return !namesFields(update) && replace && namesFields(replace) ? 'replace' : 'update';
+}
 
 export function EditPanel({ resource, page, record, name, onClose }: EditPanelProps) {
   const t = useText();

@@ -8,13 +8,16 @@ type Raw = Record<string, any>;
 export interface SentRequest extends Pick<Request, 'url' | 'method' | 'redirect' | 'credentials'> {
   headers: Record<string, string>;
   body?: string | FormData;
+  parts?: string;
 }
 
 async function record(request: Request): Promise<SentRequest> {
   const { url, method, redirect, credentials } = request;
   const headers = Object.fromEntries(request.headers);
   const isForm = headers['content-type']?.startsWith('multipart/form-data');
-  return { url, method, redirect, credentials, headers, ...(request.body && { body: isForm ? await request.formData() : await request.text() }) };
+  if (!request.body) return { url, method, redirect, credentials, headers };
+  const text = await request.clone().text();
+  return { url, method, redirect, credentials, headers, ...(isForm ? { body: await request.formData(), parts: text } : { body: text }) };
 }
 
 export const HOME = 'https://api.example.com';

@@ -6,7 +6,9 @@ const MOST_COLUMNS = 8;
 
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-export function columnsOf(resource: Resource): RecordField[] {
+export type Column = Pick<RecordField, 'schema'> & { name: string; at: string[] };
+
+export function columnsOf(resource: Resource): Column[] {
   const { fields, identifier } = resource;
   const isIdentifier = ({ name }: RecordField) => identifier.recognized && identifier.at.length === 1 && identifier.at[0] === name;
   const isOrdered = '0' in fields && 'x-order' in (resource.schema.properties?.[fields[0].name] ?? {});
@@ -18,7 +20,16 @@ export function columnsOf(resource: Resource): RecordField[] {
   };
   const shown = fields.filter((field) => isIdentifier(field) || isSimple(field.schema));
   const ranked = isOrdered ? shown : shown.map((field) => [rankOf(field), field] as const).sort(([a], [b]) => a - b).map(([, field]) => field);
-  return (ranked.length > 0 ? ranked : fields).slice(0, MOST_COLUMNS);
+  const inside = identifierInside(resource);
+  const own = ranked.length > 0 || inside ? ranked : fields;
+  return [...(inside ? [inside] : []), ...own.map(({ name, schema }) => ({ name, schema, at: [name] }))].slice(0, MOST_COLUMNS);
+}
+
+function identifierInside({ identifier, schema }: Resource): Column | undefined {
+  if (!identifier.recognized || identifier.at.length < 2) return undefined;
+  const { at } = identifier;
+  const described = at.reduce<Schema | undefined>((node, field) => node?.properties?.[field] as Schema | undefined, schema);
+  return { name: at.join('.'), schema: described ?? { type: 'string' }, at };
 }
 
 export function nameOf(resource: Resource, record: Record<string, unknown>): string | undefined {

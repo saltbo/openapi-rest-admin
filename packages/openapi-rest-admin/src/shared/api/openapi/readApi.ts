@@ -13,7 +13,7 @@ const JSON_MEDIA_TYPE = /^(application\/json|[^/]+\/([^;]+\+)?json|\*\/\*|applic
 const FORM_LEVELS = 3;
 const FORM_MEDIA_TYPE = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i;
 
-export function readApi(document: SourceDocument, reader: SchemaReader, documentUrl: string | null): ApiModel {
+export function readApi(document: SourceDocument, reader: SchemaReader, documentUrl: string | null, adapted: Raw = {}): ApiModel {
   const { root, specVersion } = document;
   const declared = readServers(root.servers, documentUrl);
   const serverChoices = declared.length > 0 || !documentUrl ? declared : readServers([{ url: '/' }], documentUrl);
@@ -24,7 +24,7 @@ export function readApi(document: SourceDocument, reader: SchemaReader, document
     specVersion,
     servers: serverChoices.map((server) => fillServer(server)),
     serverChoices,
-    securitySchemes: readSecuritySchemes(root.components?.securitySchemes, reader),
+    securitySchemes: readSecuritySchemes({ ...root.components?.securitySchemes, ...adapted }, reader),
     pathCount: Object.keys(root.paths).length,
     operations: Object.entries(root.paths)
       .filter(([path]) => path.startsWith('/'))
@@ -32,7 +32,7 @@ export function readApi(document: SourceDocument, reader: SchemaReader, document
   };
 }
 
-function readSecuritySchemes(declared: Raw = {}, reader: SchemaReader): Record<string, SecurityScheme> {
+function readSecuritySchemes(declared: Raw, reader: SchemaReader): Record<string, SecurityScheme> {
   return Object.fromEntries(
     Object.entries(declared).flatMap(([name, source]) => {
       const scheme = reader.follow(source);

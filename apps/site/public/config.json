@@ -8,7 +8,7 @@
       "server": "/api",
       "source": "https://github.com/saltbo/openapi-rest-admin/blob/master/apps/site/public/apis/bookstore/openapi.json",
       "license": "MIT",
-      "live": true
+      "real": "read"
     },
     {
       "id": "petstore3",
@@ -18,7 +18,7 @@
       "source": "https://petstore3.swagger.io/api/v3/openapi.json",
       "license": "Apache-2.0",
       "licenseText": "https://raw.githubusercontent.com/swagger-api/swagger-petstore/5cb909fc7780bc708151bce0014939acba8b212a/LICENSE",
-      "live": true
+      "real": "changed"
     },
     {
       "id": "petstore2",
@@ -28,7 +28,7 @@
       "source": "https://petstore.swagger.io/v2/swagger.json",
       "license": "Apache-2.0",
       "licenseText": "https://raw.githubusercontent.com/swagger-api/swagger-petstore/5cb909fc7780bc708151bce0014939acba8b212a/LICENSE",
-      "live": true
+      "real": "changed"
     },
     {
       "id": "galaxy",
@@ -38,7 +38,7 @@
       "source": "https://galaxy.scalar.com/openapi.json",
       "license": "MIT",
       "licenseText": "https://raw.githubusercontent.com/scalar/scalar/63c27efece3ddccbd467c90f7f662644d36d02f7/LICENSE",
-      "live": true
+      "real": "read"
     },
     {
       "id": "train-travel",
@@ -47,7 +47,8 @@
       "server": "https://try.microcks.io/rest/Train+Travel+API/1.0.0",
       "source": "https://raw.githubusercontent.com/bump-sh-examples/train-travel-api/d0996aff3c4951a3c3618e2744e011ae6115f2f5/openapi.yaml",
       "license": "CC-BY-NC-SA-4.0",
-      "licenseText": "https://raw.githubusercontent.com/bump-sh-examples/train-travel-api/d0996aff3c4951a3c3618e2744e011ae6115f2f5/LICENSE_CC-BY-NC-SA-4.0"
+      "licenseText": "https://raw.githubusercontent.com/bump-sh-examples/train-travel-api/d0996aff3c4951a3c3618e2744e011ae6115f2f5/LICENSE_CC-BY-NC-SA-4.0",
+      "real": "down"
     },
     {
       "id": "github",
@@ -57,7 +58,7 @@
       "source": "https://raw.githubusercontent.com/github/rest-api-description/71ca417c7b4469e6f3a3ab376751ba48e3dd1985/descriptions/api.github.com/api.github.com.json",
       "license": "MIT",
       "licenseText": "https://raw.githubusercontent.com/github/rest-api-description/71ca417c7b4469e6f3a3ab376751ba48e3dd1985/LICENSE.md",
-      "live": true
+      "real": "read"
     },
     {
       "id": "gitea",
@@ -67,7 +68,8 @@
       "source": "https://gitea.com/swagger.v1.json",
       "license": "MIT",
       "licenseText": "https://raw.githubusercontent.com/go-gitea/gitea/a93ab78452932f0f1ab48a3ed84b0754b86898f1/LICENSE",
-      "live": true
+      "real": "read",
+      "own": true
     },
     {
       "id": "stripe",
@@ -76,7 +78,8 @@
       "server": "https://api.stripe.com",
       "source": "https://raw.githubusercontent.com/stripe/openapi/b6295d7ece092b1007bd2ab9f833ddd32373172c/openapi/spec3.json",
       "license": "MIT",
-      "licenseText": "https://raw.githubusercontent.com/stripe/openapi/b6295d7ece092b1007bd2ab9f833ddd32373172c/LICENSE"
+      "licenseText": "https://raw.githubusercontent.com/stripe/openapi/b6295d7ece092b1007bd2ab9f833ddd32373172c/LICENSE",
+      "real": "account"
     },
     {
       "id": "twilio",
@@ -85,7 +88,8 @@
       "server": "https://api.twilio.com",
       "source": "https://raw.githubusercontent.com/twilio/twilio-oai/a3e114330c3a24cf88118553ce9d4c69b7c0b67c/spec/json/twilio_api_v2010.json",
       "license": "MIT",
-      "licenseText": "https://raw.githubusercontent.com/twilio/twilio-oai/a3e114330c3a24cf88118553ce9d4c69b7c0b67c/LICENSE"
+      "licenseText": "https://raw.githubusercontent.com/twilio/twilio-oai/a3e114330c3a24cf88118553ce9d4c69b7c0b67c/LICENSE",
+      "real": "account"
     },
     {
       "id": "openai",
@@ -94,7 +98,8 @@
       "server": "https://api.openai.com/v1",
       "source": "https://raw.githubusercontent.com/openai/openai-openapi/bcebb19ea6f419e0aa129b54b0ee1079017536e7/openapi.yaml",
       "license": "MIT",
-      "licenseText": "https://raw.githubusercontent.com/openai/openai-openapi/bcebb19ea6f419e0aa129b54b0ee1079017536e7/LICENSE"
+      "licenseText": "https://raw.githubusercontent.com/openai/openai-openapi/bcebb19ea6f419e0aa129b54b0ee1079017536e7/LICENSE",
+      "real": "account"
     },
     {
       "id": "cloudflare",
@@ -103,7 +108,8 @@
       "server": "https://api.cloudflare.com/client/v4",
       "source": "https://raw.githubusercontent.com/cloudflare/api-schemas/9ae39072b25456c9daa9def2396a57d3cfab8b20/openapi.json",
       "license": "BSD-3-Clause",
-      "licenseText": "https://raw.githubusercontent.com/cloudflare/api-schemas/9ae39072b25456c9daa9def2396a57d3cfab8b20/LICENSE"
+      "licenseText": "https://raw.githubusercontent.com/cloudflare/api-schemas/9ae39072b25456c9daa9def2396a57d3cfab8b20/LICENSE",
+      "real": "blocked"
     },
     {
       "id": "digitalocean",
@@ -112,7 +118,8 @@
       "server": "https://api.digitalocean.com",
       "source": "https://api-engineering.nyc3.cdn.digitaloceanspaces.com/spec-ci/DigitalOcean-public.v2.yaml",
       "license": "Apache-2.0",
-      "licenseText": "https://raw.githubusercontent.com/digitalocean/openapi/7ced03f28e4b50a9787109754926f8d62f6ae9d7/LICENSE"
+      "licenseText": "https://raw.githubusercontent.com/digitalocean/openapi/7ced03f28e4b50a9787109754926f8d62f6ae9d7/LICENSE",
+      "real": "account"
     },
     {
       "id": "kubernetes",
@@ -122,7 +129,9 @@
       "source": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.38.0/api/openapi-spec/swagger.json",
       "license": "Apache-2.0",
       "licenseText": "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.38.0/LICENSE",
-      "version": "1.38.0"
+      "version": "1.38.0",
+      "real": "own",
+      "own": true
     },
     {
       "id": "weather",
@@ -131,8 +140,8 @@
       "server": "https://api.weather.gov",
       "source": "https://api.weather.gov/openapi.json",
       "license": "Public domain (U.S. government)",
-      "live": true,
-      "licenseText": ""
+      "licenseText": "",
+      "real": "read"
     }
   ]
 }

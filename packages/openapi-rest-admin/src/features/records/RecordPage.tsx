@@ -8,6 +8,7 @@ import { titleOf } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
 import { Skeleton } from '~/shared/ui/skeleton';
 import { can, canEdit, recordActionsOf } from './abilities';
+import { ActionButtons } from './ActionButtons';
 import { nameOf } from './fields';
 import { FullValue, RecordFields } from './FieldValue';
 import { Heading } from './Heading';
@@ -37,11 +38,7 @@ export function RecordPage({ resource, address }: { resource: Resource; address:
       <Heading resource={resource} address={address} showsRecord title={title ?? id} detail={title && title !== id ? id : undefined}>
         {record && (
           <>
-            {recordActionsOf(resource).map((candidate) => (
-              <Button key={candidate.name} variant="outline" onClick={() => open({ kind: 'action', action: candidate.name })}>
-                {candidate.title}
-              </Button>
-            ))}
+            <ActionButtons actions={recordActionsOf(resource)} />
             {canEdit(resource) && <Button onClick={() => open({ kind: 'edit' })}>{t.editRecord}</Button>}
             {can(resource, 'delete') && (
               <Button variant="destructive" onClick={() => setIsDeleting(true)}>

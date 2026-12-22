@@ -15,7 +15,16 @@ What the admin finds in each copy is recorded in `apps/site/matrix/<id>.json`, t
 
 Every week the latest documents of the vendors are compared with the matrix, and a loss is reported in one issue. The copies and the matrix are never changed by that run, because a change upstream may need a change to the adapter or the product. What a vendor removed is not a loss.
 
-A preset is offered with real data only after its anonymous requests were tried in a browser. `live` in `public/config.json` says so.
+`real` in `public/config.json` says how far the real API of a preset was verified, and the site shows it at every preset:
+
+| Value | Verified |
+| --- | --- |
+| `changed`, `read` | In a browser without an account: records were added, changed, and deleted, or only read. |
+| `account`, `account-verified` | A person may enter a key, because the API lets the site send requests. Not tried with an account, or tried. |
+| `own` | On a server that was started for it. The API has no public one. |
+| `blocked`, `down` | Not at all, because the API lets no other site send requests, or because its public test server does not answer. |
+
+An API is offered with real data unless it is `own`, `blocked`, or `down`. `own: true` lets a visitor connect a server of theirs.
 
 ## Consequences
 

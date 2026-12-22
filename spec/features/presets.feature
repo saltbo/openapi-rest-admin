@@ -21,3 +21,17 @@ Feature: Preset APIs
     When someone asks for it
     Then the answer says that it is missing, and does not pass for another page of the site
     And a visitor who opens such an address reads that there is no such page
+
+  @presets/state-of-the-real-api @e2e
+  Scenario: Every preset API says how far its real API was verified
+    Given APIs that answer anyone, that need an account, and that a page cannot reach
+    When a visitor looks at them on the first page
+    Then each says whether its real API was verified, and what for
+    And real data is offered only for those that a page can reach
+
+  @presets/key-of-the-visitor @e2e
+  Scenario: A real API that needs an account takes the visitor's own key
+    Given a visitor with a key for an API that this site has not verified with an account
+    When they open the API with real data and enter the key
+    Then the site says that this is not verified
+    And they can add, change, and delete records of their account, and the key goes to that API alone

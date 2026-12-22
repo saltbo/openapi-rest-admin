@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "securitySchemes": { "basicAuth": null, "bearerAuth": { "type": "http", "scheme": "bearer", "description": "A secret or restricted key. One for a sandbox starts with sk_test_ or rk_test_." } },
   "defaults": {
     "postToRecord": "update",
     "identifier": "id",
@@ -8,6 +9,21 @@
     "fields": { "order": ["id", "name", "email", "description", "status", "amount", "currency", "created"] }
   },
   "resources": {
+    "/v1/invoices": {
+      "actions": {
+        "finalize": { "operation": "POST /v1/invoices/{invoice}/finalize", "title": "Finalize" },
+        "pay": { "operation": "POST /v1/invoices/{invoice}/pay", "title": "Pay" },
+        "send": { "operation": "POST /v1/invoices/{invoice}/send", "title": "Send" },
+        "void": { "operation": "POST /v1/invoices/{invoice}/void", "title": "Void" }
+      }
+    },
+    "/v1/payment_intents": {
+      "actions": {
+        "confirm": { "operation": "POST /v1/payment_intents/{intent}/confirm", "title": "Confirm" },
+        "capture": { "operation": "POST /v1/payment_intents/{intent}/capture", "title": "Capture" },
+        "cancel": { "operation": "POST /v1/payment_intents/{intent}/cancel", "title": "Cancel" }
+      }
+    },
     "/v1/customers": { "actions": { "funding_instructions": { "title": "Create funding instructions" } } },
     "/v1/accounts": { "actions": { "login_links": { "title": "Create login link" } } }
   }

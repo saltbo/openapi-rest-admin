@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { answers, listOf, person, readText } from '../../openapi/__tests__/sampleApi';
 import stripe from '../../openapi/__tests__/fixtures/stripe.json?raw';
 import twilio from '../../openapi/__tests__/fixtures/twilio.json?raw';
-import type { PagePosition } from '..';
+import { type PagePosition, pageOfWhole } from '..';
 import { connect, describe as read, HOME, json } from './sampleConnection';
 
 const people = (count: number, from = 1) => Array.from({ length: count }, (_, index) => ({ id: from + index }));
@@ -65,6 +65,22 @@ describe('numbers and offsets', () => {
 
     expect(url).toBe('');
     expect(page).toEqual({ records: people(5), pageSize: 2, isNumbered: false });
+  });
+});
+
+describe('a list that comes whole [spec: paging/whole-list-in-pages]', () => {
+  const whole = { records: people(23), pageSize: 10, isNumbered: false };
+
+  it('is shown in pages', () => {
+    expect(pageOfWhole(whole, { page: 1 }, 10)).toEqual({ records: people(10), total: 23, pageSize: 10, isNumbered: true, next: { page: 2 } });
+    expect(pageOfWhole(whole, { page: 3 }, 10)).toEqual({ records: people(3, 21), total: 23, pageSize: 10, isNumbered: true });
+    expect(pageOfWhole(whole, { page: 1 }, 25)).toBe(whole);
+  });
+
+  it('is not one that goes on elsewhere', () => {
+    expect(pageOfWhole({ ...whole, next: { url: '/people?after=23' } }, { page: 1 }, 10)).toBeUndefined();
+    expect(pageOfWhole({ ...whole, deadEnd: 'next-not-given' }, { page: 1 }, 10)).toBeUndefined();
+    expect(pageOfWhole({ ...whole, total: 100 }, { page: 1 }, 10)).toBeUndefined();
   });
 });
 

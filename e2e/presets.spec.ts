@@ -9,7 +9,7 @@ const resources = (page: Page) => page.getByRole('navigation', { name: 'Resource
 test('the first page says what is covered, and from which documents [spec: presets/facts-of-each]', async ({ page }) => {
   await page.goto('/');
   const petstore = page.getByRole('listitem').filter({ hasText: 'Petstore 3' });
-  await expect(petstore).toContainText(/1 resource · \d+% of operations covered · version 1\.0\.27 · with an adapter · simulated or real data/);
+  await expect(petstore).toContainText(/1 resource · \d+% of operations covered · version 1\.0\.27 · with an adapter · real API checked without an account: read, added, changed, and deleted/);
 
   for (const file of readdirSync(matrix)) {
     const { version, identifiers, covered, leftOut } = JSON.parse(readFileSync(new URL(file, matrix), 'utf8'));
@@ -23,6 +23,68 @@ test('the first page says what is covered, and from which documents [spec: prese
   const source = page.getByRole('listitem').filter({ hasText: 'Petstore 3' });
   await expect(source).toContainText('Apache-2.0');
   await expect(source.getByRole('link', { name: 'https://petstore3.swagger.io/api/v3/openapi.json' })).toBeVisible();
+});
+
+test('every API says how far its real API was verified [spec: presets/state-of-the-real-api]', async ({ page }) => {
+  const entry = (name: string) => page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('link', { name }) });
+  await page.goto('/');
+  const states = { GitHub: 'read only', Stripe: 'not verified with an account', Cloudflare: 'allows no requests from other sites', Kubernetes: 'your own server' };
+  for (const [name, state] of Object.entries(states)) await expect(entry(name)).toContainText(state);
+
+  await page.goto('/live');
+  await expect(entry('Stripe')).toContainText('not verified with an account');
+  await expect(entry('GitHub')).toBeVisible();
+  await expect(entry('Cloudflare')).toHaveCount(0);
+  await expect(entry('Kubernetes')).toHaveCount(0);
+});
+
+test('a real API takes the key of the visitor [spec: presets/key-of-the-visitor]', async ({ page, baseURL }) => {
+  const key = 'sk_test_of_the_visitor';
+  const customers = [{ id: 'cus_1', object: 'customer', name: 'Ada', created: 1700000000 }];
+  const carrying: string[] = [];
+  page.on('request', (request) => JSON.stringify([request.url(), request.headers(), request.postData()]).includes(key) && carrying.push(new URL(request.url()).origin));
+  await page.route('https://api.stripe.com/**', async (route) => {
+    const request = route.request();
+    const headers = { 'access-control-allow-origin': new URL(baseURL!).origin, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': '*' };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (request.headers().authorization !== `Bearer ${key}`) return route.fulfill({ status: 401, headers, json: { error: { message: 'You did not provide an API key.' } } });
+    const id = new URL(request.url()).pathname.split('/')[3];
+    const given = Object.fromEntries(new URLSearchParams(request.postData() ?? ''));
+    const index = customers.findIndex((customer) => customer.id === id);
+    if (request.method() === 'DELETE') return route.fulfill({ headers, json: { ...customers.splice(index, 1)[0], deleted: true } });
+    if (request.method() === 'POST' && id) return route.fulfill({ headers, json: Object.assign(customers[index], given) });
+    if (request.method() === 'POST') {
+      const added = { id: `cus_${customers.length + 1}`, object: 'customer', name: '', created: 1700000001, ...given };
+      customers.unshift(added);
+      return route.fulfill({ headers, json: added });
+    }
+    return route.fulfill({ headers, json: id ? customers[index] : { object: 'list', data: customers, has_more: false } });
+  });
+  const row = (text: string) => page.getByRole('row').filter({ hasText: text });
+  const form = page.getByRole('dialog');
+  const choose = async (text: string, item: string) => {
+    await row(text).getByRole('button', { name: 'Actions for' }).click();
+    await page.getByRole('menuitem', { name: item }).click();
+  };
+
+  await page.goto('/live/s/stripe/r/v1/customers');
+  await expect(page.getByRole('complementary', { name: 'Data source' })).toContainText('Real API · not verified');
+  await page.getByRole('alert').getByRole('button', { name: 'Server and credentials' }).click();
+  await page.getByLabel('Access token').fill(key);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(row('Ada')).toBeVisible();
+
+  await page.getByRole('button', { name: 'New' }).click();
+  await form.getByRole('textbox', { name: 'name', exact: true }).fill('Grace');
+  await form.getByRole('button', { name: 'Create' }).click();
+  await choose('Grace', 'Edit');
+  await form.getByRole('textbox', { name: 'name', exact: true }).fill('Hopper');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+  await choose('Hopper', 'Delete');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(row('Hopper')).toHaveCount(0);
+  await expect(row('Ada')).toBeVisible();
+  expect(new Set(carrying)).toEqual(new Set(['https://api.stripe.com']));
 });
 
 test('the code and the configuration of an admin open the same admin elsewhere [spec: handover/runs-elsewhere]', async ({ page, kit }) => {

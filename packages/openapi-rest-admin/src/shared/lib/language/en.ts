@@ -84,6 +84,7 @@ export const en = {
   record: 'Record',
   rowActions: (id: string) => `Actions for ${id}`,
   actions: 'Actions',
+  moreActions: 'More actions',
 
   search: 'Search',
   searchIn: (name: string) => `Search ${name}`,
@@ -232,7 +233,7 @@ export const en = {
     'list-missing': (about: string) =>
       `The document says that the response has a list${about && ` at "${about}"`}, and it has none.`,
     'next-page-elsewhere': (about: string) => `The next page is at ${about}, which is not the API's own address, so it was not opened.`,
-    redirected: () => 'The API redirected the request. It was not followed, because it would carry your credentials along.',
+    redirected: () => 'The API redirected the request, which may mean that this has moved or has another name now. It was not followed, because it would carry your credentials along.',
     unreachable: (about: string) => `${about} could not be reached. The network may be down, or the API may not allow requests from this page.`,
     unreadable: () => 'The response could not be read as JSON.',
     unsendable: () => 'The request could not be built. A header value or a credential has characters that a request cannot carry.',

@@ -1,16 +1,17 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "securitySchemes": { "userAgent": null },
   "defaults": { "listAt": "@graph", "identifier": "id", "fields": { "hide": ["@context", "@id", "@type", "geometry"] } },
   "resources": {
-    "/alerts": { "fields": { "order": ["event", "severity", "areaDesc", "headline", "effective", "expires"] } },
+    "/alerts": { "operations": { "read": "GET /alerts/{id}" }, "recordAt": [], "fields": { "order": ["event", "severity", "areaDesc", "headline", "effective", "expires"] } },
     "/alerts/active": { "fields": { "order": ["event", "severity", "areaDesc", "headline", "effective", "expires"] } },
     "/stations": { "identifier": "stationIdentifier", "fields": { "order": ["name", "stationIdentifier", "timeZone", "elevation"] } },
     "/stations/{stationId}/observations": { "identifier": "timestamp", "fields": { "order": ["timestamp", "textDescription", "temperature", "windSpeed"] } },
     "/zones": { "hidden": true },
     "/zones/{type}": { "operations": { "list": "GET /zones/{type}" }, "fields": { "order": ["name", "id", "type", "state"] } },
     "/products": { "fields": { "order": ["productName", "issuingOffice", "issuanceTime", "productCode"] } },
-    "/products/types": { "identifier": "productCode" },
+    "/products/types": { "operations": { "read": null }, "identifier": "productCode" },
     "/offices/{officeId}/headlines": { "fields": { "order": ["title", "issuanceTime", "name", "summary"] } }
   }
 }

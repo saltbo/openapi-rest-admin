@@ -1,6 +1,6 @@
 import Ajv, { type ErrorObject } from 'ajv';
 import adapterSchema from '../../../../adapter.schema.json';
-import type { ActionRule, Adapter, DefaultRules, QueryValues, ResourceRules } from '../../../../adapter.d.ts';
+import type { ActionRule, Adapter, DefaultRules, QueryValues, ResourceRules, SecuritySchemeRule } from '../../../../adapter.d.ts';
 import { describeErrors } from './describeErrors';
 import { escapePointer } from './pointer';
 import type { DocumentProblem } from './types';
@@ -24,6 +24,7 @@ export type ResourceSettings = Members<Omit<ResourceRules, 'fields' | 'operation
 };
 
 export interface Adaptation {
+  securitySchemes: Record<string, SecuritySchemeRule | null>;
   defaults: DefaultSettings;
   resources: Map<string, Placed<ResourceSettings>>;
 }
@@ -53,14 +54,15 @@ export function readAdaptation(root: Record<string, unknown>, configured: unknow
 
   return sources
     .map(({ adapter, prefix }) => placeRules(adapter as Adapter, prefix))
-    .reduce(combine, { defaults: placeMembers({}, '', DEFAULT_GROUPS), resources: new Map() });
+    .reduce(combine, { securitySchemes: {}, defaults: placeMembers({}, '', DEFAULT_GROUPS), resources: new Map() });
 }
 
 const explainPattern = ({ propertyName }: ErrorObject) =>
   propertyName === undefined ? 'This must be a method and an address, such as "GET /pets".' : `The address "${propertyName}" must start with "/".`;
 
-function placeRules({ defaults = {}, resources = {} }: Adapter, prefix: string): Adaptation {
+function placeRules({ securitySchemes = {}, defaults = {}, resources = {} }: Adapter, prefix: string): Adaptation {
   return {
+    securitySchemes,
     defaults: placeMembers(defaults, `${prefix}defaults`, DEFAULT_GROUPS),
     resources: new Map(
       Object.entries(resources).map(([address, rules]) => {
@@ -85,7 +87,7 @@ function combine(lower: Adaptation, upper: Adaptation): Adaptation {
     const known = resources.get(address);
     resources.set(address, { at, value: known ? overlay(known.value, value, RESOURCE_GROUPS) : value });
   }
-  return { defaults: overlay(lower.defaults, upper.defaults, DEFAULT_GROUPS), resources };
+  return { securitySchemes: { ...lower.securitySchemes, ...upper.securitySchemes }, defaults: overlay(lower.defaults, upper.defaults, DEFAULT_GROUPS), resources };
 }
 
 function overlay<T extends object>(lower: T, upper: T, groups: string[]): T {

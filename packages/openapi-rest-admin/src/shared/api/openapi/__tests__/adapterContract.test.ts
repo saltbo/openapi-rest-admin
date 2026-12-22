@@ -12,6 +12,7 @@ it('the types and the schema of an adapter accept the same rules', () => {
     { version: 1, resources: { '/a': { operations: { list: { query: { x: 1 } }, create: null } } } },
     { version: 1, resources: { '/a': { hidden: true } } },
     { version: 1, resources: { '/a': { actions: { merge: null, close: { title: 'Close' } } } } },
+    { version: 1, securitySchemes: { token: { type: 'http', scheme: 'bearer' }, key: { type: 'apiKey', in: 'header', name: 'X-Key' }, old: null } },
   ];
   const mistaken: Adapter[] = [
     // @ts-expect-error a style with pages needs its parameter
@@ -22,7 +23,11 @@ it('the types and the schema of an adapter accept the same rules', () => {
     { version: 1, resources: { '/a': { actions: { archive: {} } } } },
     // @ts-expect-error every resource has a list
     { version: 1, resources: { '/a': { operations: { list: null } } } },
+    // @ts-expect-error a key has a place
+    { version: 1, securitySchemes: { key: { type: 'apiKey', name: 'X-Key' } } },
+    // @ts-expect-error a way of HTTP is named
+    { version: 1, securitySchemes: { token: { type: 'http' } } },
   ];
-  expect(valid.map((adapter) => accepts(adapter))).toEqual([true, true, true, true, true]);
-  expect(mistaken.map((adapter) => accepts(adapter))).toEqual([false, false, false, false]);
+  expect(valid.map((adapter) => accepts(adapter))).toEqual(valid.map(() => true));
+  expect(mistaken.map((adapter) => accepts(adapter))).toEqual(mistaken.map(() => false));
 });

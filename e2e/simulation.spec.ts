@@ -55,7 +55,7 @@ test('the site says whether its data is simulated or real [spec: simulation/says
   await page.goto('/s/stripe/r/v1/customers/customer-3');
   await expect(page.getByText('customer-3').first()).toBeVisible();
   await expect(source).toContainText('模拟数据');
-  await expect(source).not.toContainText('真实 API');
+  await expect(source.locator('strong')).toHaveText('模拟数据');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/s/stripe/r/v1/customers');
@@ -63,4 +63,12 @@ test('the site says whether its data is simulated or real [spec: simulation/says
   await expect(page.getByRole('dialog')).toBeVisible();
   const mark = page.getByRole('note').filter({ hasText: '模拟数据' });
   await expect(mark).toBeInViewport({ ratio: 1 });
+});
+
+test('simulated data asks for no credentials [spec: simulation/asks-for-no-credentials]', async ({ page }) => {
+  await page.goto('/s/stripe/r/v1/customers');
+  await page.getByRole('banner').getByRole('button', { name: '服务器', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('https://api.stripe.com');
+  await expect(page.getByRole('dialog').getByRole('textbox')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).not.toContainText('凭据');
 });

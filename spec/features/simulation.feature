@@ -77,3 +77,9 @@ Feature: Simulated data
     Given an operation that does more than manage records
     When a visitor starts it on simulated data
     Then it is refused, and the reason says that it is not simulated
+
+  @simulation/asks-for-no-credentials @e2e
+  Scenario: Simulated data asks for no credentials
+    Given an API that needs a key
+    When a visitor opens its simulated data and the settings of the connection
+    Then no credentials are asked for

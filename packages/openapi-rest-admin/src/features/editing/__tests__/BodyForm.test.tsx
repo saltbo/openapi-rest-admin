@@ -43,6 +43,20 @@ it('does not send JSON that cannot be read', async () => {
   expect(screen.queryByText('This is not valid JSON.')).toBeNull();
 });
 
+it('takes a number that is too long for a script [spec: requests/long-numbers-kept]', async () => {
+  const id = '9223372000001089349';
+  const number = { type: 'integer' };
+  const schema = { properties: { id: number, name: { type: 'string' }, owner: { type: 'object', properties: { id: number } }, count: number } };
+  const { onSubmit, submit } = show(schema, { id, name: 'Ada', owner: { id } });
+  await submit();
+  expect(onSubmit).toHaveBeenLastCalledWith({ id, name: 'Ada', owner: { id } });
+  cleanup();
+
+  const mistaken = show(schema, { id, count: 'many' });
+  await mistaken.submit();
+  expect(mistaken.onSubmit).not.toHaveBeenCalled();
+});
+
 it('sends null for an emptied field that may be null', async () => {
   const { user, onSubmit, submit } = show({ properties: { name: { type: ['string', 'null'] } }, required: ['name'] });
   await user.type(screen.getByLabelText('name'), 'Ada');

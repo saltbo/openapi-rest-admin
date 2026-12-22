@@ -76,7 +76,8 @@ The `createAdminInterface` function accepts the following configuration options:
 | `oidcAudience` | `string` | OIDC audience | - |
 | `fetch` | `typeof fetch` | Carries the requests for the document, the adapter, and the API, in place of the browser's own `fetch`. It gets an address for the first two and a `Request` for the API, and has to respect the request's `redirect` | `window.fetch` |
 | `adapter` | `object` or `string` | How the API departs from the conventions, or the address of a file that says so. See [adapters](ADAPTERS.md) | - |
-| `hooks` | `object` | [Functions](ADAPTERS.md#changing-requests-and-responses-with-code) that change requests and responses. They cannot take [credentials](ADAPTERS.md#credentials) to another address | - |
+| `hooks` | `object` | [Functions](ADAPTERS.md#changing-requests-and-responses-with-code) that change requests and responses. They cannot take [credentials](ADAPTERS.md#credentials-in-hooks) to another address | - |
+| `asksForCredentials` | `boolean` | `false` when the requests need no credentials from the person, because the page adds them or answers the requests itself. The admin then asks for none | `true` |
 
 ## Examples
 
