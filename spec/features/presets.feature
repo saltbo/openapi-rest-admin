@@ -14,3 +14,10 @@ Feature: Preset APIs
     When they look at an API
     Then they see the version of its document, its number of resources, the share of its operations that is covered, whether it needs an adapter, and which data it can show
     And they find where the document comes from and under which licence
+
+  @presets/missing-is-said @e2e
+  Scenario: What the site does not have is answered as missing
+    Given a script, a document, or a page that the site does not have
+    When someone asks for it
+    Then the answer says that it is missing, and does not pass for another page of the site
+    And a visitor who opens such an address reads that there is no such page

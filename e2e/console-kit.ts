@@ -220,6 +220,7 @@ interface Kit {
 }
 
 export const test = base.extend<{ kit: Kit }>({
+  permissions: ['local-network-access'],
   kit: async ({ page }, use) => {
     const violations = await recordViolations(page);
     const running: { stop: () => Promise<void> }[] = [];

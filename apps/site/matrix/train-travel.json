@@ -1,0 +1,27 @@
+{
+ "version": "1.3.0",
+ "isAdapted": true,
+ "identifiers": {
+  "/stations": "id",
+  "/trips": "id",
+  "/bookings": "id"
+ },
+ "fields": {
+  "/stations": 5,
+  "/trips": 10,
+  "/bookings": 5
+ },
+ "covered": {
+  "GET /stations": "list of /stations",
+  "GET /trips": "list of /trips",
+  "GET /bookings": "list of /bookings",
+  "POST /bookings": "create of /bookings",
+  "GET /bookings/{bookingId}": "read of /bookings",
+  "DELETE /bookings/{bookingId}": "delete of /bookings",
+  "POST /bookings/{bookingId}/payment": "payment of /bookings"
+ },
+ "leftOut": {
+  "QUERY /stations": "method-outside-conventions",
+  "SUBSCRIBE /trips/{id}": "method-outside-conventions"
+ }
+}

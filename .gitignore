@@ -66,3 +66,6 @@ playwright-report/
 
 # Wrangler
 .wrangler/
+
+# Mutation testing
+.stryker-tmp*/

@@ -1,0 +1,67 @@
+name: Mutation
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation
+  cancel-in-progress: true
+
+jobs:
+  stryker:
+    name: Stryker (${{ matrix.unit }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: [api, features, interface, site, console]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm build
+
+      - name: Stryker
+        run: pnpm exec stryker run
+        env:
+          MUTATE_UNIT: ${{ matrix.unit }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mutation-${{ matrix.unit }}
+          path: reports/mutation/*.json
+          if-no-files-found: error
+
+  report:
+    needs: stryker
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: mutation-*
+          path: reports/mutation
+          merge-multiple: true
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Mutants that survive, and tests that check nothing or add nothing
+        run: uvx --from "git+https://github.com/saltbo/bstack@${BSTACK_COMMIT}#subdirectory=lint" bstack-lint --all --rule testing/mutant-survives --rule testing/test-checks-nothing --rule testing/test-adds-nothing
+        env:
+          BSTACK_COMMIT: 3807951c593d217ac38321855ab8d7d1bee9c6d9

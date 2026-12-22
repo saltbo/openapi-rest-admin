@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build && node scripts/coverage.ts && node scripts/copy-admin.ts",
+    "build": "vite build && node scripts/coverage.ts && node scripts/finish.ts",
     "test": "vitest run",
     "typecheck": "tsc",
     "presets": "node --network-family-autoselection-attempt-timeout=5000 scripts/prepare.ts",
-    "coverage": "node scripts/coverage.ts"
+    "upstream": "node --network-family-autoselection-attempt-timeout=5000 scripts/upstream.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

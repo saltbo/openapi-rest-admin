@@ -1,1 +1,2 @@
 apps/site/public/apis/*/openapi.json linguist-generated -diff
+apps/site/matrix/*.json linguist-generated

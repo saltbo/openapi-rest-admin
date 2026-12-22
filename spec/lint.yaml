@@ -11,6 +11,7 @@ pyramid:
   seconds: {e2e: 15, default: 1}
 public: ["packages/openapi-rest-admin/index.d.ts", "packages/openapi-rest-admin/adapter.d.ts", "packages/openapi-rest-admin/api.d.ts", "packages/openapi-rest-admin/console.d.ts"]
 wrangler: apps/site/wrangler.jsonc
+mutation: {reports: ["reports/mutation/*.json"]}
 waivers:
   - rule: project/no-other-documents
     paths: ["docs/ADAPTERS.md"]

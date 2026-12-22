@@ -1,0 +1,19 @@
+{
+ "version": "1.0.0",
+ "isAdapted": false,
+ "identifiers": {
+  "/authors": "id",
+  "/books": "id"
+ },
+ "fields": {
+  "/authors": 4,
+  "/books": 4
+ },
+ "covered": {
+  "GET /authors": "list of /authors",
+  "GET /authors/{id}": "read of /authors",
+  "GET /books": "list of /books",
+  "GET /books/{id}": "read of /books"
+ },
+ "leftOut": {}
+}
