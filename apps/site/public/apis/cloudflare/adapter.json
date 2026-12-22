@@ -40,9 +40,9 @@
     },
     "/accounts": {
       "actions": {
-        "PUT {account_id}/builds/repos/connections": { "reachesAll": false },
         "client-secret": { "title": "Create a setup intent" },
-        "move": { "title": "Move to an organization" }
+        "move": { "title": "Move to an organization" },
+        "PUT {account_id}/builds/repos/connections": { "reachesAll": false }
       },
       "fields": { "order": ["id", "name", "type", "created_on"] }
     },

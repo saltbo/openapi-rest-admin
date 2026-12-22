@@ -71,14 +71,14 @@
     "/repos/{owner}/{repo}/issues": {
       "identifier": "number",
       "actions": {
-        "DELETE {index}/assignees": { "reachesAll": false },
         "lock": { "operation": "PUT /repos/{owner}/{repo}/issues/{index}/lock", "title": "Lock" },
         "unlock": { "operation": "DELETE /repos/{owner}/{repo}/issues/{index}/lock", "title": "Unlock" },
         "pin": { "operation": "POST /repos/{owner}/{repo}/issues/{index}/pin", "title": "Pin" },
         "unpin": { "operation": "DELETE /repos/{owner}/{repo}/issues/{index}/pin", "title": "Unpin" },
         "PATCH {index}/pin/{position}": { "title": "Move pin" },
         "delete": { "title": "Delete stopwatch" },
-        "stop": { "title": "Stop stopwatch" }
+        "stop": { "title": "Stop stopwatch" },
+        "DELETE {index}/assignees": { "reachesAll": false }
       },
       "fields": { "order": ["number", "title", "state", "user", "labels", "assignees", "comments", "created_at", "updated_at"] }
     },
