@@ -1,9 +1,9 @@
-- id: openapi-rest-admin/site-uses-the-public-entry
+- id: openapi-rest-admin/apps-use-the-public-entry
   level: error
   source: adr:0001
   always: true
-  message: The site imports the product only through the package's public entry.
-  fix: Export what the site needs from packages/openapi-rest-admin/index.js, or keep it in the site.
+  message: An app imports the product only through the package's public entry.
+  fix: Export what the app needs from packages/openapi-rest-admin/index.js, or keep it in the app.
   check: {engine: command, run: "pnpm exec depcruise apps --config .dependency-cruiser.cjs"}
 
 - id: openapi-rest-admin/no-console-tracing

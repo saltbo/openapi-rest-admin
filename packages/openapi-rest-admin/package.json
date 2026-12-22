@@ -9,6 +9,8 @@
     "adapter.schema.json",
     "adapter.d.ts",
     "api.d.ts",
+    "console.schema.json",
+    "console.d.ts",
     "index.js",
     "index.d.ts",
     "README.md"
@@ -88,6 +90,7 @@
     },
     "./index.js": "./index.js",
     "./adapter.schema.json": "./adapter.schema.json",
+    "./console.schema.json": "./console.schema.json",
     "./dist/assets/*": "./dist/assets/*",
     "./package.json": "./package.json"
   }

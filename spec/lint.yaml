@@ -7,11 +7,14 @@ layers:
 pyramid:
   order: [[unit, e2e]]
   anchored: [e2e]
-  reports: ["reports/*.xml", "packages/openapi-rest-admin/reports/*.xml", "apps/site/reports/*.xml"]
+  reports: ["reports/*.xml", "packages/openapi-rest-admin/reports/*.xml", "apps/*/reports/*.xml"]
   seconds: {e2e: 15, default: 1}
-public: ["packages/openapi-rest-admin/index.d.ts", "packages/openapi-rest-admin/adapter.d.ts", "packages/openapi-rest-admin/api.d.ts"]
+public: ["packages/openapi-rest-admin/index.d.ts", "packages/openapi-rest-admin/adapter.d.ts", "packages/openapi-rest-admin/api.d.ts", "packages/openapi-rest-admin/console.d.ts"]
 wrangler: apps/site/wrangler.jsonc
 waivers:
   - rule: project/no-other-documents
     paths: ["docs/ADAPTERS.md"]
     reason: documentation the product publishes; it is the contract of the adapters that users write and keep
+  - rule: project/no-other-documents
+    paths: ["docs/CONSOLE.md"]
+    reason: documentation the product publishes; people who deploy the console configure it from this page

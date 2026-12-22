@@ -16,9 +16,17 @@ The interaction rules of the admin. They hold for every API it opens, so none of
 - **A record has a page of its own** when an operation reads it, with its fields in full and its related resources below. When none does, a panel shows what the list gave.
 - **Editing, creating, and running an action happen in a panel** over the page they start from, on the right and as wide as the screen on a phone. Only a question is a dialog in the middle.
 
+## Several services
+
+- **The first page of a console lists the services** by the groups of the configuration, with a search over name, group, and address. It says nothing about whether a service works, because finding out would mean calling all of them.
+- **Inside a service, the header leads to the others**: back to the list, and a switch with the same search. Everything else is the admin of that service, as it is when embedded.
+- **A service that cannot be opened keeps the header**, shows the reason and a way to try again, and leaves the others alone.
+- **A person who comes back to a service finds it as it was left**, credentials included, until the page is reloaded.
+- **A console with one service is that service's admin.** Nothing mentions others.
+
 ## The address
 
-The resource, the record, search, filters, sorting, page, page size, and an open form, action, or record panel are in the address, so a reload, the back button, and a shared link lead to the same place. Changing how a list is narrowed or sorted starts at its first page. Text typed into a form, and credentials, never enter the address.
+In a console the service comes first in the address. The resource, the record, search, filters, sorting, page, page size, and an open form, action, or record panel are in the address, so a reload, the back button, and a shared link lead to the same place. Changing how a list is narrowed or sorted starts at its first page. Text typed into a form, and credentials, never enter the address.
 
 ## Lists
 

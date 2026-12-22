@@ -126,3 +126,73 @@ describe('a session', () => {
     await expect(missing.signIn(target)).rejects.toThrow('Sign-in is not configured');
   });
 });
+
+describe('a sign-in that was not finished [spec: credentials/abandoned-sign-in-leaves-nothing]', () => {
+  const HINT = `openapi-rest-admin:session:${issuer}:site`;
+  const leave = (id: string, extra: object = {}) =>
+    sessionStorage.setItem(`oidc.${id}`, JSON.stringify({ id, created: 1, request_type: 'si:r', code_verifier: 'v', authority: issuer, client_id: 'site', redirect_uri: location.origin, scope: 'openid', ...extra }));
+  const kept = () => Object.keys(sessionStorage).sort();
+
+  it('is forgotten when the admin opens again, and those of others are left alone', async () => {
+    leave('mine');
+    leave('other-client', { client_id: 'another' });
+    leave('other-provider', { authority: 'https://other.example.com' });
+    sessionStorage.setItem('oidc.unreadable', '{');
+    sessionStorage.setItem('page', 'x');
+
+    await new AuthService(config).start();
+
+    expect(kept()).toEqual(['oidc.other-client', 'oidc.other-provider', 'oidc.unreadable', 'page']);
+  });
+
+  it('is forgotten when another one finishes', async () => {
+    answerWith(() => tokens());
+    returnFromProvider();
+    leave('older');
+
+    await new AuthService(config).start();
+
+    await vi.waitFor(() => expect(kept()).toEqual([HINT]));
+  });
+
+  it('is forgotten when the provider does not resume a session', async () => {
+    answerWith(() => tokens());
+    sessionStorage.setItem(HINT, 'https://api.example.com');
+    const auth = new AuthService(config);
+    const { manager } = auth as unknown as { manager: { signinSilent: () => Promise<never> } };
+    vi.spyOn(manager, 'signinSilent').mockImplementation(async () => {
+      leave('silent');
+      throw new Error('IFrame timed out without a response');
+    });
+
+    await auth.start();
+
+    expect(kept()).toEqual([]);
+    expect(auth.state).toEqual({ status: 'signed-out' });
+  });
+
+  it('is forgotten when the person goes back to the page they left', async () => {
+    const auth = new AuthService(config);
+    await auth.start();
+    leave('left');
+
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+
+    await vi.waitFor(() => expect(kept()).toEqual([]));
+    await auth.dispose();
+  });
+});
+
+describe('a browser that blocks storage [spec: interface/without-browser-storage]', () => {
+  it('leaves everyone signed out, and signing in says why', async () => {
+    vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    const auth = new AuthService(config);
+
+    await auth.start();
+
+    expect(auth.state).toEqual({ status: 'signed-out' });
+    await expect(auth.signIn(target)).rejects.toThrow('blocks the storage');
+  });
+});

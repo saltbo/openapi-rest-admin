@@ -1,17 +1,17 @@
 import { cleanup, render, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { answers, listOf, person } from '~/shared/api/openapi/__tests__/sampleApi';
-import { Admin, routesOf } from '../Admin';
-import { createService, type ServiceConfig } from '../service';
+import { type Application, createAdmin, Running } from '../Admin';
+import { useBrowser } from './browser';
 
 const paging = [
   { name: 'page', in: 'query', schema: { type: 'integer' } },
   { name: 'limit', in: 'query', schema: { type: 'integer' } },
 ];
 
-function serve(name: string, count = 1, extra: Partial<ServiceConfig> = {}, parameters = paging) {
+function serve(name: string, count = 1, extra: Partial<Parameters<typeof createAdmin>[0]> = {}, parameters = paging) {
   const origin = `https://${name}.example.com`;
   const document = {
     openapi: '3.0.3',
@@ -21,7 +21,7 @@ function serve(name: string, count = 1, extra: Partial<ServiceConfig> = {}, para
     components: { securitySchemes: { key: { type: 'apiKey', in: 'header', name: 'X-Key' } } },
   };
   const received: Request[] = [];
-  const service = createService({
+  const service = createAdmin({
     openapiDocUrl: '/openapi.json',
     siteTitle: name,
     ...extra,
@@ -35,29 +35,12 @@ function serve(name: string, count = 1, extra: Partial<ServiceConfig> = {}, para
   return { service, received };
 }
 
-const show = (service: ReturnType<typeof createService>, at = '/r/people') => {
-  const { container } = render(<Admin router={createMemoryRouter(routesOf(service), { initialEntries: [at] })} />);
+const show = ({ auth, routes }: Application, at = '/r/people') => {
+  const { container } = render(<Running auth={auth} router={createMemoryRouter(routes, { initialEntries: [at] })} />);
   return within(container);
 };
 
-const { jsdom } = globalThis as unknown as { jsdom: { window: { FormData: typeof FormData } } };
-const NodeRequest = globalThis.Request;
-
-class RequestWithoutJsdomSignal extends NodeRequest {
-  constructor(input: RequestInfo | URL, init?: RequestInit) {
-    super(input, { ...init, signal: undefined });
-  }
-}
-
-beforeEach(() => {
-  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
-  vi.stubGlobal('FormData', jsdom.window.FormData);
-  vi.stubGlobal('Request', RequestWithoutJsdomSignal);
-});
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+useBrowser();
 
 it('services in one page share neither records nor credentials [spec: embedding/services-side-by-side]', async () => {
   const user = userEvent.setup();
@@ -112,4 +95,17 @@ it('a link to a form that the resource does not have shows the list', async () =
   const page = show(serve('ada').service, '/r/people?panel=edit&record=1');
   expect(await page.findByText('ada 1')).toBeTruthy();
   expect(page.queryByRole('dialog')).toBeNull();
+});
+
+it('the admin shows the API in a browser that blocks storage [spec: interface/without-browser-storage]', async () => {
+  const user = userEvent.setup();
+  for (const kind of ['localStorage', 'sessionStorage'] as const) {
+    vi.spyOn(window, kind, 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+  }
+  const page = show(serve('ada', 1, { oidcIssuer: 'https://id.example.com', oidcClientId: 'site' }).service);
+  expect(await page.findByText('ada 1')).toBeTruthy();
+  await user.click(page.getByRole('button', { name: 'Sign in' }));
+  expect(await page.findByText(/^This browser keeps no data/)).toBeTruthy();
 });

@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OpenAPI REST Admin console",
+  "description": "Lists the services of a console. Everyone who opens the console can read this configuration, so it holds no secrets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["services"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "title": {
+      "description": "The name of the console.",
+      "type": "string",
+      "minLength": 1
+    },
+    "oidc": {
+      "description": "The identity provider of the sign-in that services with \"auth\": \"oidc\" share.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issuer", "clientId"],
+      "properties": {
+        "issuer": { "$ref": "#/definitions/webAddress" },
+        "clientId": {
+          "description": "The public client of the console at the provider. A client secret has no place here.",
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "description": "The scopes to ask for, separated by spaces. \"openid profile email offline_access\" when left out.",
+          "type": "string",
+          "minLength": 1
+        },
+        "audience": {
+          "description": "The API the access token is for, at a provider that asks for it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "origins": {
+          "description": "Further addresses that the provider answers at, when its endpoints are not all at the address of the issuer.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/webAddress" }
+        }
+      }
+    },
+    "services": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/service" }
+    }
+  },
+  "definitions": {
+    "webAddress": {
+      "type": "string",
+      "pattern": "^https?://[^/?#]"
+    },
+    "address": {
+      "description": "A complete address, or a path at the address of the console.",
+      "type": "string",
+      "pattern": "^(https?://[^/?#]|/(?![/\\\\]))"
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "openapiDocUrl", "server"],
+      "properties": {
+        "id": {
+          "description": "Names the service in the address of its admin. Changing it breaks links to the admin.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "group": {
+          "description": "The heading the service stands under.",
+          "type": "string",
+          "minLength": 1
+        },
+        "openapiDocUrl": {
+          "description": "Where the OpenAPI document is, in JSON or YAML.",
+          "$ref": "#/definitions/address"
+        },
+        "server": {
+          "description": "The address of the API. The admin of the service sends requests to addresses under it and to no other, whatever the document says.",
+          "$ref": "#/definitions/address"
+        },
+        "adapter": {
+          "description": "How the API departs from the conventions: an adapter, or the address of a file that holds one.",
+          "type": ["object", "string"],
+          "pattern": "^(https?://[^/?#]|/(?![/\\\\]))"
+        },
+        "auth": {
+          "description": "\"oidc\" sends the token of the shared sign-in to the server. \"entered\", the default, leaves it to each person to enter credentials for this service.",
+          "enum": ["entered", "oidc"]
+        },
+        "forwarded": {
+          "description": "Sends the requests through the server of the console, for an API that does not allow them from another site. Needs a console that is served by its image.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

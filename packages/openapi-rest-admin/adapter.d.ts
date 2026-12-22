@@ -5,7 +5,7 @@ export type FieldPlace = string | string[];
 export type QueryValues = Record<string, string | number | boolean | (string | number | boolean)[]>;
 
 /** A method and an address as the document writes them, such as "GET /pet/findByStatus", alone or with query values. */
-export type OperationRule = string | { operation?: string; query?: QueryValues };
+export type OperationRule = string | { operation: string; query?: QueryValues } | { operation?: string; query: QueryValues };
 
 export interface ActionRule {
   operation: string;
@@ -14,10 +14,20 @@ export interface ActionRule {
   query?: QueryValues;
 }
 
-export interface PaginationRule {
-  style: 'page' | 'offset' | 'cursor' | 'none';
+export type PaginationRule = PagedRule | UnpagedRule;
+
+interface PagedRule extends PagingPlaces {
+  style: 'page' | 'offset' | 'cursor';
   /** The query parameter that takes the page, the offset, or the cursor. */
+  parameter: string;
+}
+
+interface UnpagedRule extends PagingPlaces {
+  style: 'none';
   parameter?: string;
+}
+
+interface PagingPlaces {
   /** The query parameter that takes the number of records. */
   sizeParameter?: string;
   /** Where the number of all records is in the response. */
@@ -48,7 +58,7 @@ export interface DefaultRules extends SharedRules {
 /** Rules for one resource, which win over the default rules. */
 export interface ResourceRules extends SharedRules {
   hidden?: boolean;
-  /** The conventions give the operations that are not named here. null says that the resource has none. */
+  /** The conventions give the operations that are not named here. null says that the resource has none. Every resource has a list, so hidden leaves out a whole resource. */
   operations?: {
     list?: OperationRule;
     create?: OperationRule | null;

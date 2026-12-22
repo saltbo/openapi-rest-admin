@@ -146,7 +146,7 @@ The system's own typeface, with Chinese faces in the stack, because loading a fo
 
 ## Layout
 
-The navigation stands on the left of a wide admin and opens as a panel in a narrow one. What counts is the width of the admin itself, not of the window, since a host may give it only a part of the page. Text runs no wider than about 65 characters, tables take the whole width.
+The navigation stands on the left of a wide admin and opens as a panel in a narrow one. What counts is the width of the admin itself, not of the window, since a host may give it only a part of the page. Text runs no wider than about 65 characters, tables take the whole width. Pages of a console that belong to no service have no navigation, and stand in a centered column of at most 64rem.
 
 ## Elevation & Depth
 
@@ -159,6 +159,8 @@ Controls and frames have an 8px radius, menu items and navigation entries 6px, a
 ## Components
 
 Components are those of shadcn/ui, as installed. A difference is made where a component is used, or through a token. Buttons, fields, and menu entries are 32px high.
+
+The services of a console are a list with hairlines, name over address, and not a grid of cards. Their names carry no logo and no status.
 
 One button on a page is filled: the one that creates or edits. Actions of the API are outlined. Deleting is red text on a red tint, and filled red appears nowhere.
 

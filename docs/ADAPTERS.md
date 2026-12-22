@@ -54,7 +54,7 @@ x-admin-resources:
 
 | Member | Says |
 | --- | --- |
-| `operations` | Which operation does `list`, `create`, `read`, `replace`, `update`, and `delete`. A value is `"GET /pet/findByStatus"`, or an object with `operation`, `query`, or both. `null` says that the resource has no such operation. |
+| `operations` | Which operation does `list`, `create`, `read`, `replace`, `update`, and `delete`. A value is `"GET /pet/findByStatus"`, or an object with `operation`, `query`, or both. `null` says that the resource has no such operation. Only `list` cannot be `null`, because a resource without a list is none: `hidden` leaves it out. |
 | `actions` | What else can be done, by name: an `operation`, and optionally a `title` and `query`. Each is a button in the admin. It acts on one record when its address asks for one more value than the resource gives. |
 | `identifier` | The field whose value stands for the record in its address. |
 | `listAt`, `recordAt` | Where the records are in the response of the list, and where the record is in the response that reads one. |

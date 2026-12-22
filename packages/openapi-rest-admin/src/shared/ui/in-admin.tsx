@@ -1,4 +1,5 @@
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog';
+import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import { Toast as BaseToast } from '@base-ui/react/toast';
@@ -23,6 +24,7 @@ function inAdmin<Props extends object>(Portal: ComponentType<Props>) {
 }
 
 export const AlertDialog = { ...BaseAlertDialog, Portal: inAdmin(BaseAlertDialog.Portal) };
+export const Combobox = { ...BaseCombobox, Portal: inAdmin(BaseCombobox.Portal) };
 export const Dialog = { ...BaseDialog, Portal: inAdmin(BaseDialog.Portal) };
 export const Menu = { ...BaseMenu, Portal: inAdmin(BaseMenu.Portal) };
 export const Toast = { ...BaseToast, Portal: inAdmin(BaseToast.Portal) };

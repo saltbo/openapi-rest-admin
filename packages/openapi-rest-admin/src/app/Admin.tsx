@@ -1,30 +1,36 @@
-import type { ReactNode } from 'react';
-import { createBrowserRouter, type RouteObject, RouterProvider } from 'react-router';
-import { PreferencesProvider, useShownTheme } from '~/features/preferences';
+import { type createBrowserRouter, type RouteObject, RouterProvider } from 'react-router';
+import { AuthProvider, AuthService, CALLBACK_PATH, type SignInConfig } from '~/features/session';
 import { pages } from '~/routes';
-import { useLanguage } from '~/shared/lib/language';
-import { PortalSurface } from '~/shared/ui/in-admin';
-import type { Service } from './service';
+import { SignInReturnPage } from '~/routes/SignInReturnPage';
+import { createService, type Service, type ServiceConfig } from './service';
 import { ServiceAdmin } from './ServiceAdmin';
+import { Surface } from './Surface';
 
-export const routesOf = (service: Service): RouteObject[] => [{ path: '/', element: <ServiceAdmin service={service} />, children: pages('/') }];
-
-export const createAdminRouter = (service: Service, basename?: string) => createBrowserRouter(routesOf(service), { basename });
-
-export function Admin({ router }: { router: ReturnType<typeof createBrowserRouter> }) {
-  return (
-    <PreferencesProvider>
-      <Surface>
-        <RouterProvider router={router} />
-      </Surface>
-    </PreferencesProvider>
-  );
+export interface Application {
+  auth: AuthService;
+  routes: RouteObject[];
+  dispose: () => void;
 }
 
-function Surface({ children }: { children: ReactNode }) {
+export function createAdmin(config: ServiceConfig & SignInConfig): Application {
+  const auth = new AuthService(config);
+  const service: Service = createService(config, auth, true);
+  return {
+    auth,
+    routes: [{ path: '/', element: <ServiceAdmin service={service} />, children: [{ path: CALLBACK_PATH, element: <SignInReturnPage /> }, ...pages] }],
+    dispose: () => {
+      void auth.dispose();
+      service.queries.clear();
+    },
+  };
+}
+
+export function Running({ auth, router }: { auth: AuthService; router: ReturnType<typeof createBrowserRouter> }) {
   return (
-    <div data-theme={useShownTheme()} lang={useLanguage()}>
-      <PortalSurface>{children}</PortalSurface>
-    </div>
+    <Surface>
+      <AuthProvider service={auth}>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </Surface>
   );
 }

@@ -174,7 +174,7 @@ The admin is in English or Simplified Chinese, whichever the browser prefers, an
 
 ### CORS Issues
 
-If you encounter CORS issues when loading your OpenAPI document, make sure your API server includes the appropriate CORS headers, or consider using a proxy. The API also has to allow the headers its credentials use, and to expose the `Link` header if it pages by it.
+If you encounter CORS issues when loading your OpenAPI document, make sure your API server includes the appropriate CORS headers, or let the server of a [console](CONSOLE.md#forwarding) carry the requests. The API also has to allow the headers its credentials use, and to expose the `Link` header if it pages by it.
 
 ### Container Not Found
 

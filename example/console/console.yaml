@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../packages/openapi-rest-admin/console.schema.json
+title: Example console
+
+services:
+  - id: petstore
+    name: Petstore
+    group: Samples
+    openapiDocUrl: https://petstore3.swagger.io/api/v3/openapi.json
+    server: https://petstore3.swagger.io/api/v3
+    adapter:
+      version: 1
+      resources:
+        /pet:
+          operations:
+            list: { operation: GET /pet/findByStatus, query: { status: available } }
+            replace: PUT /pet
+
+  - id: bookstore
+    name: Bookstore
+    group: Samples
+    openapiDocUrl: https://openapi-rest-admin.saltbo.workers.dev/openapi.json
+    server: https://openapi-rest-admin.saltbo.workers.dev/api
+    forwarded: true

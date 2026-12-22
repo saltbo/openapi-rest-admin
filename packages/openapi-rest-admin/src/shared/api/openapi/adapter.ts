@@ -1,6 +1,8 @@
 import Ajv, { type ErrorObject } from 'ajv';
 import adapterSchema from '../../../../adapter.schema.json';
 import type { ActionRule, Adapter, DefaultRules, QueryValues, ResourceRules } from '../../../../adapter.d.ts';
+import { describeErrors } from './describeErrors';
+import { escapePointer } from './pointer';
 import type { DocumentProblem } from './types';
 
 export interface Placed<T> {
@@ -39,8 +41,6 @@ const RESOURCE_GROUPS = ['fields', 'operations', 'actions'];
 
 const validate = new Ajv({ allErrors: true, allowUnionTypes: true, strictRequired: false }).compile<Adapter>(adapterSchema);
 
-const escaped = (name: string) => name.replace(/~/g, '~0').replace(/\//g, '~1');
-
 export function readAdaptation(root: Record<string, unknown>, configured: unknown): Adaptation {
   const extensions = Object.entries(root).filter(([name]) => name.startsWith(EXTENSION));
   const inDocument = Object.fromEntries(extensions.map(([name, value]) => [name.slice(EXTENSION.length), value]));
@@ -48,7 +48,7 @@ export function readAdaptation(root: Record<string, unknown>, configured: unknow
     ...(extensions.length > 0 ? [{ adapter: inDocument, prefix: `document#/${EXTENSION}` }] : []),
     ...(configured === undefined ? [] : [{ adapter: configured, prefix: 'adapter#/' }]),
   ];
-  const problems = sources.flatMap(({ adapter, prefix }) => (validate(adapter) ? [] : describeErrors(validate.errors!, prefix)));
+  const problems = sources.flatMap(({ adapter, prefix }) => (validate(adapter) ? [] : describeErrors(validate.errors!, prefix, explainPattern)));
   if (problems.length > 0) throw new AdapterError(problems);
 
   return sources
@@ -56,12 +56,15 @@ export function readAdaptation(root: Record<string, unknown>, configured: unknow
     .reduce(combine, { defaults: placeMembers({}, '', DEFAULT_GROUPS), resources: new Map() });
 }
 
+const explainPattern = ({ propertyName }: ErrorObject) =>
+  propertyName === undefined ? 'This must be a method and an address, such as "GET /pets".' : `The address "${propertyName}" must start with "/".`;
+
 function placeRules({ defaults = {}, resources = {} }: Adapter, prefix: string): Adaptation {
   return {
     defaults: placeMembers(defaults, `${prefix}defaults`, DEFAULT_GROUPS),
     resources: new Map(
       Object.entries(resources).map(([address, rules]) => {
-        const at = `${prefix}resources/${escaped(address)}`;
+        const at = `${prefix}resources/${escapePointer(address)}`;
         return [address, { value: placeMembers(rules, at, RESOURCE_GROUPS), at }];
       }),
     ),
@@ -71,7 +74,7 @@ function placeRules({ defaults = {}, resources = {} }: Adapter, prefix: string):
 function placeMembers<T>(rules: object, at: string, groups: string[]): T {
   const placed = Object.entries(rules).map(([name, value]) => [
     name,
-    groups.includes(name) ? placeMembers(value, `${at}/${name}`, []) : { value, at: `${at}/${escaped(name)}` },
+    groups.includes(name) ? placeMembers(value, `${at}/${name}`, []) : { value, at: `${at}/${escapePointer(name)}` },
   ]);
   return { ...Object.fromEntries(groups.map((group) => [group, {}])), ...Object.fromEntries(placed) } as T;
 }
@@ -88,28 +91,4 @@ function combine(lower: Adaptation, upper: Adaptation): Adaptation {
 function overlay<T extends object>(lower: T, upper: T, groups: string[]): T {
   const merged = groups.map((group) => [group, { ...lower[group as keyof T], ...upper[group as keyof T] }]);
   return { ...lower, ...upper, ...Object.fromEntries(merged) };
-}
-
-function describeErrors(errors: ErrorObject[], prefix: string): DocumentProblem[] {
-  return errors
-    .filter(({ keyword }) => keyword !== 'if' && keyword !== 'propertyNames')
-    .map((error) => {
-      const place = error.instancePath.slice(1);
-      switch (error.keyword) {
-        case 'additionalProperties':
-          return { at: `${prefix}${place && `${place}/`}${escaped(error.params.additionalProperty)}`, message: 'This name is not known here.' };
-        case 'required':
-          return { at: `${prefix}${place && `${place}/`}${error.params.missingProperty}`, message: 'This is missing.' };
-        case 'type':
-          return { at: `${prefix}${place}`, message: `This must be ${[error.params.type].flat().join(' or ')}.` };
-        case 'const':
-          return { at: `${prefix}${place}`, message: `This must be ${error.params.allowedValue}.` };
-        case 'enum':
-          return { at: `${prefix}${place}`, message: `This must be one of ${error.params.allowedValues.join(', ')}.` };
-        case 'pattern':
-          return { at: `${prefix}${place}`, message: error.propertyName === undefined ? 'This must be a method and an address, such as "GET /pets".' : `The address "${error.propertyName}" must start with "/".` };
-        default:
-          return { at: `${prefix}${place}`, message: `This ${error.message}.` };
-      }
-    });
 }

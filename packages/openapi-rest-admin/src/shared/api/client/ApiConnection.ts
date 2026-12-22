@@ -1,6 +1,7 @@
 import { type ApiModel, type ApiOperation, type ApiServer, fillServer, type SecurityScheme } from '../openapi';
 import { ApiError } from './ApiError';
 import { type Attachment, attachCredentials, type Credential, CredentialStore, type SessionSource } from './credentials';
+import { isWithin } from './isWithin';
 import type { Values } from './serialize';
 
 export interface ServerSelection {
@@ -20,13 +21,15 @@ export class ApiConnection {
   constructor(
     private readonly api: ConnectedApi,
     private readonly session: SessionSource,
+    private readonly configuredServer?: string,
   ) {
-    if (api.serverChoices.length === 0) throw new Error('No servers defined in OpenAPI document');
-    this.selection = { url: api.serverChoices[0].url, variables: {} };
+    if (this.servers.length === 0) throw new Error('No servers defined in OpenAPI document');
+    this.selection = { url: this.servers[0].url, variables: {} };
+    session.onSignedOut?.(() => this.changed());
   }
 
   get servers(): ApiServer[] {
-    return this.api.serverChoices;
+    return this.configuredServer ? [{ url: this.configuredServer, variables: {} }] : this.api.serverChoices;
   }
 
   get securitySchemes(): Record<string, SecurityScheme> {
@@ -43,6 +46,7 @@ export class ApiConnection {
   }
 
   get origins(): string[] {
+    if (this.configuredServer) return [originOf(this.configuredServer)];
     const servers = [this.selectedServer, ...this.api.operations.flatMap((operation) => (operation.servers ? [this.serverOf(operation)] : []))];
     return [...new Set(servers.map((server) => this.fill(server)).filter(isComplete).map(originOf))];
   }
@@ -58,7 +62,17 @@ export class ApiConnection {
   baseUrlOf(operation: ApiOperation): string {
     const url = this.fill(this.serverOf(operation));
     originOf(url);
+    this.requireOwnAddress(url);
     return url;
+  }
+
+  requireOwnAddress(url: string): void {
+    if (!this.configuredServer || isWithin(url, this.configuredServer)) return;
+    const about = addressWithoutQuery(url);
+    throw new ApiError(`${about} is not at ${this.configuredServer}, the address configured for this service, so nothing was sent.`, {
+      kind: 'address-elsewhere',
+      about,
+    });
   }
 
   enterCredential(origin: string, scheme: string, credential: Credential): void {
@@ -111,13 +125,22 @@ export class ApiConnection {
   }
 
   private serverOf(operation: ApiOperation): ApiServer {
-    if (!operation.servers) return this.selectedServer;
+    if (!operation.servers || this.isReplaced(operation.servers)) return this.selectedServer;
     return operation.servers.find((server) => server.url === this.selection.url) ?? operation.servers[0];
+  }
+
+  private isReplaced(servers: ApiServer[]): boolean {
+    return this.configuredServer !== undefined && servers.some(({ url }) => this.api.serverChoices.some((choice) => choice.url === url));
   }
 
   private fill(server: ApiServer): string {
     return fillServer(server, this.selection.variables);
   }
+}
+
+export function addressWithoutQuery(url: string): string {
+  const { origin, pathname } = new URL(url);
+  return origin + pathname;
 }
 
 function isComplete(url: string): boolean {
