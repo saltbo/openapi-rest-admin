@@ -92,6 +92,17 @@ describe('a session', () => {
     expect({ ...sessionStorage }).toEqual({});
   });
 
+  it('of an embedded admin is not taken over by a console of the same client', async () => {
+    answerWith(() => tokens());
+    sessionStorage.setItem(`openapi-rest-admin:session:${issuer}:site`, 'https://api.example.com');
+    const auth = new AuthService(config, 'console');
+
+    await auth.start();
+
+    expect(auth.state).toEqual({ status: 'signed-out' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('is not looked for in the address of another page', async () => {
     history.replaceState(null, '', '/r/books?state=sold');
     const auth = new AuthService(config);

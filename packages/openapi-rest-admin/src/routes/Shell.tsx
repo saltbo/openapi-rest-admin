@@ -16,9 +16,10 @@ interface ShellProps {
   consoleTitle?: string;
   lead?: ReactNode;
   sharesSignIn: boolean;
+  offersSignIn?: boolean;
 }
 
-export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn }: ShellProps) {
+export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignIn }: ShellProps) {
   const t = useText();
   const { parser, connection, base, addressOf } = useApi();
   const { pathname } = useLocation();
@@ -42,6 +43,7 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn }: ShellProp
           </>
         }
         tools={<ConnectionButton isCompact />}
+        offersSignIn={offersSignIn}
         signInFor={sharesSignIn ? undefined : connection}
       />
       <div className="flex flex-1">

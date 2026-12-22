@@ -11,11 +11,11 @@ A browser calls an API of another site only when that API allows it, and many in
 
 **A service is forwarded only when its configuration says so**, with `forwarded: true`. There is no switch for all services, and no address outside the configuration.
 
-**The request names its full address in a header, and the server checks it against the service.** The browser calls `/forward/<id>` with `To-Service-Address`. The address has to have the origin of the service's `server` and a path under it. A path that would leave it once decoded, also when encoded several times, is refused. The document and the adapter may be read at exactly their configured addresses. The address that was checked is the parsed one that is called.
+**The request names its full address in a header, and the server checks it against the service.** The browser calls `/forward/<id>` with `Forward-To`. The address has to have the origin of the service's `server` and a path under it. A path that would leave it once decoded, also when encoded several times, is refused. The document and the adapter may be read at exactly their configured addresses. The address that was checked is the parsed one that is called.
 
 Putting the address into the path of the forwarder was more usual. It lost because every proxy on the way may rewrite a path, and because access logs keep paths, along with keys in their query.
 
-**Only headers that the admin marked are passed on.** Headers for the service carry the prefix `To-Service-`. Whatever the browser adds for the console, such as cookies, a password, or the token of an access proxy, has no prefix and stays behind. The prefixed form of a header that would change the connection or claim another origin of the request is refused. Because a page of another site cannot send such a header without permission, which the server never gives, it cannot use the forwarder either.
+**Only headers that the admin marked are passed on.** Headers for the service carry the prefix `To-Service-`. Whatever the browser adds for the console, such as cookies, a password, or the token of an access proxy, has no prefix and stays behind. The prefixed form of a header that would change the connection or claim another origin of the request is refused. Because a page of another site cannot send `Forward-To` without permission, which the server never gives, it cannot use the forwarder either.
 
 **A redirect is not followed.** It is answered as an error, without repeating where it led.
 

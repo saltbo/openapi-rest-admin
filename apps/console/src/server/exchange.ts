@@ -25,6 +25,10 @@ export const exchange: Exchange = async (target, { method, headers, body, signal
   const incoming = await new Promise<IncomingMessage>((resolve, reject) => {
     const request = send(target, { method, headers: Object.fromEntries(headers), signal }, resolve);
     request.on('error', reject);
+    request.on('upgrade', (_, socket) => {
+      socket.destroy();
+      reject(new Error('The service changed the protocol.'));
+    });
     if (!body) return request.end();
     const content = Readable.fromWeb(body as ReadableStream);
     content.on('error', (error) => request.destroy(error));

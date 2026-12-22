@@ -10,15 +10,18 @@ export class ConsoleConfigError extends Error {
   }
 }
 
+type Raw = Record<string, unknown>;
+
 const ANYWHERE = 'https://console.invalid';
 
 const validate = new Ajv({ allErrors: true, allowUnionTypes: true }).compile<ConsoleConfig>(consoleSchema);
 
 export function readConsoleConfig(source: unknown): ConsoleConfig {
   const config = typeof source === 'string' ? parse(source) : source;
-  if (!validate(config)) throw new ConsoleConfigError(describeErrors(validate.errors!, 'config#/', explainPattern));
-  const mistakes = [...mistakesOfSignIn(config), ...config.services.flatMap((service, index) => mistakesOf(service, index, config))];
-  if (mistakes.length > 0) throw new ConsoleConfigError(mistakes);
+  const isValid = validate(config);
+  const unfit = isValid ? [] : describeErrors(validate.errors!, 'config#/', explainPattern);
+  const mistakes = [...unfit, ...mistakesOfMeaning(config).filter(({ at }) => !unfit.some((other) => other.at === at))];
+  if (!isValid || mistakes.length > 0) throw new ConsoleConfigError(mistakes);
   return config;
 }
 
@@ -39,31 +42,37 @@ function parse(text: string): unknown {
   }
 }
 
-function mistakesOfSignIn({ oidc }: ConsoleConfig): Mistake[] {
-  if (!oidc) return [];
+function mistakesOfMeaning(config: unknown): Mistake[] {
+  const { oidc, services } = recordOf(config);
+  const { issuer, origins } = recordOf(oidc);
+  const entries = listOf(services).map(recordOf);
   return [
-    ...mistakesOfAddress(oidc.issuer, 'config#/oidc/issuer'),
-    ...(oidc.origins ?? []).flatMap((origin, index) => mistakesOfAddress(origin, `config#/oidc/origins/${index}`)),
+    ...mistakesOfAddress(issuer, 'config#/oidc/issuer'),
+    ...listOf(origins).flatMap((origin, index) => mistakesOfAddress(origin, `config#/oidc/origins/${index}`)),
+    ...entries.flatMap((service, index) => mistakesOf(service, index, entries, oidc !== undefined)),
   ];
 }
 
-function mistakesOf(service: ConsoleService, index: number, { oidc, services }: ConsoleConfig): Mistake[] {
-  const { id, openapiDocUrl, server, adapter, auth, forwarded } = service;
+function mistakesOf({ id, openapiDocUrl, server, adapter, auth, forwarded }: Raw, index: number, services: Raw[], hasSignIn: boolean): Mistake[] {
   const at = `config#/services/${index}`;
   const mistakes = [
     ...mistakesOfAddress(openapiDocUrl, `${at}/openapiDocUrl`, true),
     ...mistakesOfAddress(server, `${at}/server`),
-    ...(typeof adapter === 'string' ? mistakesOfAddress(adapter, `${at}/adapter`, true) : []),
+    ...mistakesOfAddress(adapter, `${at}/adapter`, true),
   ];
-  if (services.findIndex((other) => other.id === id) < index) mistakes.push({ at: `${at}/id`, message: `Another service is already called "${id}".` });
-  if (auth === 'oidc' && !oidc) mistakes.push({ at: `${at}/auth`, message: 'This uses the shared sign-in, and "oidc" is missing at the top.' });
-  if (forwarded && server.startsWith('/')) {
+  if (id !== undefined && services.findIndex((other) => other.id === id) < index) mistakes.push({ at: `${at}/id`, message: `Another service is already called "${id}".` });
+  if (auth === 'oidc' && !hasSignIn) mistakes.push({ at: `${at}/auth`, message: 'This uses the shared sign-in, and "oidc" is missing at the top.' });
+  if (forwarded === true && typeof server === 'string' && server.startsWith('/')) {
     mistakes.push({ at: `${at}/server`, message: 'A forwarded service needs a complete address, such as "https://api.example.com".' });
   }
   return mistakes;
 }
 
-function mistakesOfAddress(address: string, at: string, mayHaveQuery = false): Mistake[] {
+const recordOf = (value: unknown): Raw => (typeof value === 'object' && value !== null ? (value as Raw) : {});
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+function mistakesOfAddress(address: unknown, at: string, mayHaveQuery = false): Mistake[] {
+  if (typeof address !== 'string') return [];
   if (!URL.canParse(address, ANYWHERE)) return [{ at, message: 'This is not a valid address.' }];
   const { username, password, search, hash } = new URL(address, ANYWHERE);
   if (username || password) return [{ at, message: 'This address holds a name or a password, which every visitor could read.' }];

@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import {
@@ -18,6 +19,14 @@ import { groupServices, hostOf, matchesService, pageOfService, type ServiceEntry
 export function ServiceSwitcher({ services, current }: { services: ServiceEntry[]; current: ServiceEntry }) {
   const t = useText();
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const { activeElement } = trigger.current!.getRootNode() as Document | ShadowRoot;
+    if (state?.isSwitched && (!activeElement || activeElement === document.body)) trigger.current!.focus();
+  }, []);
+
   const groups = groupServices(services).map(({ name, entries }) => ({ value: name, items: entries }));
   return (
     <Combobox
@@ -27,10 +36,11 @@ export function ServiceSwitcher({ services, current }: { services: ServiceEntry[
       itemToStringLabel={({ name }: ServiceEntry) => name}
       filter={(entry: ServiceEntry, query) => matchesService(entry, query.trim())}
       onValueChange={(chosen: ServiceEntry | null) => {
-        if (chosen && chosen.id !== current.id) void navigate(pageOfService(chosen.id));
+        if (chosen && chosen.id !== current.id) void navigate(pageOfService(chosen.id), { state: { isSwitched: true } });
       }}
     >
       <ComboboxTrigger
+        ref={trigger}
         render={<Button variant="ghost" className="min-w-0 shrink px-2 font-semibold" />}
         aria-label={t.switchService(current.name)}
       >
@@ -38,7 +48,9 @@ export function ServiceSwitcher({ services, current }: { services: ServiceEntry[
       </ComboboxTrigger>
       <ComboboxContent className="w-80 *:data-[slot=input-group]:border-input *:data-[slot=input-group]:bg-transparent">
         <ComboboxInput showTrigger={false} placeholder={t.searchServices} aria-label={t.searchServices} />
-        <ComboboxEmpty>{t.noServiceFoundHint}</ComboboxEmpty>
+        <ComboboxEmpty>
+          {t.noServiceMatches} {t.noServiceFoundHint}
+        </ComboboxEmpty>
         <ComboboxList>
           {(group: (typeof groups)[number]) => (
             <ComboboxGroup key={group.value} items={group.items}>

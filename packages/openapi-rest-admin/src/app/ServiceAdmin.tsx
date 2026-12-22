@@ -14,7 +14,7 @@ import type { Service } from './service';
 
 interface ServiceAdminProps {
   service: Service;
-  inConsole?: { base: string; title?: string; lead?: ReactNode };
+  inConsole?: { base: string; usesSignIn: boolean; title?: string; lead?: ReactNode };
 }
 
 export function ServiceAdmin({ service, inConsole }: ServiceAdminProps) {
@@ -47,7 +47,7 @@ function OpenedService({ service: { config, session, waitsForSession }, inConsol
   if (opened.data) {
     return (
       <ApiProvider api={opened.data} base={inConsole?.base}>
-        <Shell siteTitle={config.siteTitle} consoleTitle={inConsole?.title} lead={inConsole?.lead} sharesSignIn={Boolean(inConsole)} />
+        <Shell siteTitle={config.siteTitle} consoleTitle={inConsole?.title} lead={inConsole?.lead} sharesSignIn={Boolean(inConsole)} offersSignIn={inConsole?.usesSignIn} />
       </ApiProvider>
     );
   }
@@ -60,7 +60,7 @@ function OpenedService({ service: { config, session, waitsForSession }, inConsol
   ) : (
     <Opening text={t.openingApi} />
   );
-  if (inConsole) return <ConsoleFrame lead={inConsole.lead ?? <span className="truncate px-1 font-semibold">{config.siteTitle}</span>}>{instead}</ConsoleFrame>;
+  if (inConsole) return <ConsoleFrame offersSignIn={inConsole.usesSignIn} lead={inConsole.lead ?? <span className="truncate px-1 font-semibold">{config.siteTitle}</span>}>{instead}</ConsoleFrame>;
   return <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center p-4">{instead}</main>;
 }
 

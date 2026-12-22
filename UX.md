@@ -19,7 +19,7 @@ The interaction rules of the admin. They hold for every API it opens, so none of
 ## Several services
 
 - **The first page of a console lists the services** by the groups of the configuration, with a search over name, group, and address. It says nothing about whether a service works, because finding out would mean calling all of them.
-- **Inside a service, the header leads to the others**: back to the list, and a switch with the same search. Everything else is the admin of that service, as it is when embedded.
+- **Inside a service, the header leads to the others**: back to the list, and a switch with the same search. Everything else is the admin of that service, as it is when embedded. Signing in is offered in the services that use it.
 - **A service that cannot be opened keeps the header**, shows the reason and a way to try again, and leaves the others alone.
 - **A person who comes back to a service finds it as it was left**, credentials included, until the page is reloaded.
 - **A console with one service is that service's admin.** Nothing mentions others.

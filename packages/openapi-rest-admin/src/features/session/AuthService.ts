@@ -4,7 +4,6 @@ import { browserStorage } from '~/shared/persistence/browserStorage';
 
 export const CALLBACK_PATH = '/auth/callback';
 export const SESSION_EXPIRED = 'Session expired';
-const SHARED = 'shared';
 
 export interface SignInConfig {
   oidcIssuer?: string;
@@ -45,10 +44,10 @@ export class AuthService implements SessionSource {
   private target: SignInTarget | null = null;
   private started = false;
 
-  constructor(config: SignInConfig) {
+  constructor(config: SignInConfig, belongsTo: 'api' | 'console' = 'api') {
     const { oidcIssuer, oidcClientId, oidcRedirectUri, oidcResponseType, oidcScope, oidcAudience } = config;
     const redirectUri = new URL(oidcRedirectUri || CALLBACK_PATH, window.location.origin);
-    this.sessionHint = `openapi-rest-admin:session:${oidcIssuer}:${oidcClientId}`;
+    this.sessionHint = `openapi-rest-admin:${belongsTo === 'console' ? 'console-session' : 'session'}:${oidcIssuer}:${oidcClientId}`;
     this.answeredAt = oidcIssuer && oidcClientId ? takeAnswerFromAddress(redirectUri) : null;
     this.manager =
       oidcIssuer && oidcClientId
@@ -114,7 +113,7 @@ export class AuthService implements SessionSource {
     if (this.answeredAt) return this.finishSignIn(this.answeredAt);
     await this.forgetAbandonedSignIns();
     const rememberedOrigin = this.storage?.getItem(this.sessionHint);
-    if (this.manager && rememberedOrigin) return this.resume(rememberedOrigin);
+    if (this.manager && rememberedOrigin != null) return this.resume(rememberedOrigin);
     this.change({ status: 'signed-out' });
   }
 
@@ -149,7 +148,7 @@ export class AuthService implements SessionSource {
       if (!user) return;
       this.target = user.state as SignInTarget;
       this.apiOrigin = this.target.apiOrigin ?? null;
-      this.storage?.setItem(this.sessionHint, this.apiOrigin ?? SHARED);
+      this.storage?.setItem(this.sessionHint, this.apiOrigin ?? '');
       this.change({ status: 'signed-in', user });
     } catch (error) {
       console.error('Sign-in failed:', errorMessage(error));
@@ -158,7 +157,7 @@ export class AuthService implements SessionSource {
   }
 
   private async resume(rememberedOrigin: string): Promise<void> {
-    this.apiOrigin = rememberedOrigin;
+    this.apiOrigin = rememberedOrigin || null;
     try {
       await this.manager!.signinSilent();
     } catch {

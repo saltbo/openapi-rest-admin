@@ -29,7 +29,7 @@ export function createConsole({ title, oidc, services }: ConsoleConfig, { basena
     oidcRedirectUri: `${home}${CALLBACK_PATH.slice(1)}`,
     oidcScope: oidc?.scope,
     oidcAudience: oidc?.audience,
-  });
+  }, 'console');
   const open = (service: ConsoleService): Service => {
     const { id, name, openapiDocUrl, adapter, auth: way, forwarded } = service;
     const server = new URL(service.server, home).href.replace(/\/$/, '');
@@ -91,6 +91,7 @@ function OneService({ title, services, entries }: OpenConsole) {
       service={service}
       inConsole={{
         base: pageOfService(id),
+        usesSignIn: current.usesSignIn,
         ...(!isAlone && { title: name, lead: <ConsoleLead title={name} services={entries} current={current} /> }),
       }}
     />
@@ -101,7 +102,7 @@ function SignedIn({ title, entries }: OpenConsole) {
   const t = useText();
   return (
     <ConsoleFrame lead={<ConsoleLead title={title ?? t.services} services={entries} />}>
-      <SignInReturnPage isConsole />
+      <SignInReturnPage hasServices={entries.length > 1} />
     </ConsoleFrame>
   );
 }
@@ -115,7 +116,7 @@ function Missing({ title, entries, what, hint }: Pick<OpenConsole, 'title' | 'en
   const t = useText();
   return (
     <ConsoleFrame lead={<ConsoleLead title={title ?? t.services} services={entries} />}>
-      <NothingHere title={what} hint={hint} way={{ to: '/', text: t.allServices }} />
+      <NothingHere title={what} hint={hint} way={{ to: '/', text: entries.length > 1 ? t.allServices : t.allResources }} />
     </ConsoleFrame>
   );
 }

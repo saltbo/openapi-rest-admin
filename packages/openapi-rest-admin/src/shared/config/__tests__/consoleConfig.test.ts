@@ -54,6 +54,8 @@ services:
     ['the shared sign-in without a provider', withService({ auth: 'oidc' }), ['config#/services/0/auth']],
     ['forwarding to the console itself', withService({ server: '/api', forwarded: true }), ['config#/services/0/server']],
     ['mistakes in several places', { services: [{ ...service, server: 'x' }, { ...service, id: 'A' }] }, ['config#/services/0/server', 'config#/services/1/id']],
+    ['mistakes of both kinds', { title: '', services: [{ ...service, id: 'A', server: 'https://ada:pw@x.example.com' }, service, service] }, ['config#/title', 'config#/services/0/id', 'config#/services/0/server', 'config#/services/2/id']],
+    ['nothing in it', null, ['config#/']],
   ])('with %s is refused with its place [spec: services/mistaken-configuration-refused]', (_, config, places) => {
     expect(Object.keys(mistakes(config))).toEqual(places);
   });

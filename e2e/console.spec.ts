@@ -39,6 +39,7 @@ test('a person moves between the admins of three services [spec: services/switch
   await expect(cell(page, 'First order')).toBeVisible();
 
   await switchTo(page, 'Stock');
+  await expect(page.getByRole('combobox', { name: 'Stock. Switch to another service' })).toBeFocused();
   await openResource(page, 'Parts');
   await add(page, 'Nut');
   await expect(page.getByText('Nut').first()).toBeVisible();

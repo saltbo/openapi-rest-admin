@@ -7,7 +7,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-const to = (address: string, headers: Record<string, string> = {}) => ({ 'to-service-address': address, ...headers });
+const to = (address: string, headers: Record<string, string> = {}) => ({ 'forward-to': address, ...headers });
 
 async function forwardedApi(answer?: Parameters<typeof startService>[0], path = '/api/v1') {
   const service = await startService(answer);
@@ -74,6 +74,20 @@ describe('a forwarded request', () => {
 
     expect(await pending).toBe('gone');
     await isClosed;
+  });
+
+  it.each([
+    ['another protocol', 'HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n'],
+    ['a status above all meanings', 'HTTP/1.1 600 X\r\nContent-Length: 0\r\n\r\n'],
+    ['a status below all meanings', 'HTTP/1.1 099 X\r\nContent-Length: 0\r\n\r\n'],
+    ['no HTTP', 'hello\r\n\r\n'],
+    ['an end', ''],
+  ])('fails with a reason when the service answers with %s', async (_, text) => {
+    const { api, forward } = await forwardedApi((__, response) => response.socket!.end(text));
+
+    const { status, headers } = await send(forward, { headers: to(`${api}/parts`) });
+
+    expect([status, headers['content-type'], headers['x-content-type-options']]).toEqual([502, 'application/problem+json', 'nosniff']);
   });
 
   it('may read the document and the adapter wherever the configuration puts them, and may only read them', async () => {
@@ -160,8 +174,8 @@ describe('an address that is not configured is refused [spec: forwarding/only-co
     const { api, forward, received } = await forwardedApi();
     const elsewhere = await startService();
 
-    await fetch(forward, { headers: [['to-service-address', `${api}/parts`], ['to-service-address', elsewhere.address]] });
-    const { status } = await fetch(forward, { headers: [['to-service-address', elsewhere.address], ['to-service-address', `${api}/parts`]] });
+    await fetch(forward, { headers: [['forward-to', `${api}/parts`], ['forward-to', elsewhere.address]] });
+    const { status } = await fetch(forward, { headers: [['forward-to', elsewhere.address], ['forward-to', `${api}/parts`]] });
 
     expect(status).toBe(403);
     expect(received.filter(({ url }) => !url.startsWith('/api/v1/'))).toEqual([]);
@@ -171,7 +185,7 @@ describe('an address that is not configured is refused [spec: forwarding/only-co
   it('and the host cannot be changed on the way', async () => {
     const { api, forward, received } = await forwardedApi();
 
-    for (const name of ['host', 'connection', 'transfer-encoding', 'upgrade', 'forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'via', 'proxy-authorization', 'content-length', 'te', 'expect']) {
+    for (const name of ['', 'host', 'connection', 'transfer-encoding', 'upgrade', 'forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'via', 'proxy-authorization', 'content-length', 'te', 'expect']) {
       expect((await send(forward, { headers: to(`${api}/parts`, { [`to-service-${name}`]: '1' }) })).status, name).toBe(400);
     }
     expect(received).toEqual([]);
@@ -238,7 +252,7 @@ describe('a page of another site is refused [spec: forwarding/pages-of-other-sit
 
     const { status, headers } = await send(forward, {
       method: 'OPTIONS',
-      headers: { origin: 'https://evil.example.com', 'access-control-request-method': 'GET', 'access-control-request-headers': 'to-service-address' },
+      headers: { origin: 'https://evil.example.com', 'access-control-request-method': 'GET', 'access-control-request-headers': 'forward-to' },
     });
 
     expect(status).toBe(403);

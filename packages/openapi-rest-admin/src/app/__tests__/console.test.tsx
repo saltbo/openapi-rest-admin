@@ -65,6 +65,19 @@ it('one service is opened without a console around it [spec: services/single-ser
   expect(page.queryByText('Acme')).toBeNull();
 });
 
+it.each(['/nowhere', '/s/gone', '/auth/callback'])('one service offers no list at %s either [spec: services/single-service-without-a-console]', (at) => {
+  const { page } = open({ title: 'Acme', services: [entry('orders')] }, at);
+  expect(page.getByRole('banner').textContent).toContain('The orders');
+  expect(page.queryByText('Acme')).toBeNull();
+  expect(page.queryByText('All services')).toBeNull();
+});
+
+it('signing in is offered where it is of use', async () => {
+  const { page } = open({ oidc: { issuer: 'https://id.example.com', clientId: 'console' }, services: [entry('orders', { auth: 'oidc' }), entry('stock')] }, '/s/stock');
+  await page.findByRole('link', { name: 'People' });
+  expect(page.queryByRole('button', { name: 'Sign in' })).toBeNull();
+});
+
 it('an address of no service says so and leads back', () => {
   const { page } = open(several, '/s/gone/r/people');
   expect(page.getByText('There is no service "gone"')).toBeTruthy();

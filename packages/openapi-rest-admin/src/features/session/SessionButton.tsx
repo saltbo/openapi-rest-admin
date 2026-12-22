@@ -10,10 +10,11 @@ import { SESSION_EXPIRED, StorageBlockedError } from './AuthService';
 
 interface SessionButtonProps {
   returnTo: string;
+  isOffered?: boolean;
   chosenFor?: ApiConnection;
 }
 
-export function SessionButton({ returnTo, chosenFor }: SessionButtonProps) {
+export function SessionButton({ returnTo, isOffered = true, chosenFor }: SessionButtonProps) {
   const t = useText();
   const { auth, state } = useAuth();
   const toasts = useToastManager();
@@ -44,6 +45,8 @@ export function SessionButton({ returnTo, chosenFor }: SessionButtonProps) {
       </DropdownMenu>
     );
   }
+
+  if (!isOffered) return null;
 
   const signIn = () => {
     if (chosenFor && !chosenFor.origin) return void toasts.add({ type: 'warning', title: t.chooseServerToSignIn });

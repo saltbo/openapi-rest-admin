@@ -15,7 +15,7 @@ export function ConsoleLead({ title, services, current }: ConsoleLeadProps) {
   if (!current) {
     return (
       <Link to="/" className="min-w-0 truncate rounded-md px-1 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring">
-        {title}
+        {services.length > 1 ? title : services[0].name}
       </Link>
     );
   }

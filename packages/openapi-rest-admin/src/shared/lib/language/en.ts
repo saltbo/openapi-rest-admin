@@ -212,6 +212,7 @@ export const en = {
   searchServices: 'Search services',
   serviceCount: (count: number) => plural(count, 'service', 'services'),
   noServiceFound: (query: string) => `No service matches "${query}"`,
+  noServiceMatches: 'No service matches.',
   noServiceFoundHint: 'Search covers names, groups, and addresses.',
   switchService: (name: string) => `${name}. Switch to another service`,
   usesSignIn: 'Uses your sign-in',

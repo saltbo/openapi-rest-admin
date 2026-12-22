@@ -208,6 +208,7 @@ export const zhCN: Dictionary = {
   searchServices: '搜索服务',
   serviceCount: (count) => `${count.toLocaleString('zh-CN')} 个服务`,
   noServiceFound: (query) => `没有与“${query}”匹配的服务`,
+  noServiceMatches: '没有匹配的服务。',
   noServiceFoundHint: '可以搜索名称、分组和地址。',
   switchService: (name) => `${name}，切换到其他服务`,
   usesSignIn: '使用你的登录',

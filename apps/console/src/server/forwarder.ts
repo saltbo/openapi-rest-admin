@@ -2,6 +2,7 @@ import { type ConsoleService, isServiceAddress } from 'openapi-rest-admin';
 import type { Exchange } from './exchange';
 import { problem } from './problem';
 
+const TARGET = 'forward-to';
 const TO_SERVICE = 'to-service-';
 const FROM_SERVICE = 'from-service-';
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'QUERY'];
@@ -37,14 +38,15 @@ export function createForwarder(services: ConsoleService[], exchange: Exchange):
     const service = forwarded.get(id);
     if (!service) return problem(404, 'Nothing is forwarded here. A service is forwarded when its configuration says so.');
     if (!METHODS.includes(request.method)) return problem(405, `Requests with the method ${request.method} are not forwarded.`);
-    const address = request.headers.get(`${TO_SERVICE}address`);
+    const address = request.headers.get(TARGET);
     if (!address) return problem(403, 'Only the pages of this console can have requests forwarded.');
     if (!isConfigured(service, request.method, address)) {
       return problem(403, `The address is not one that the configuration gives for ${service.name}, so the request was not forwarded.`);
     }
-    const headers = headersFor(request.headers);
-    const refused = [...headers.keys()].find((name) => CONNECTION_HEADERS.includes(name) || PROXY_HEADERS.test(name));
-    if (refused) return problem(400, `The header ${refused} is not forwarded.`);
+    const names = [...request.headers.keys()].filter((name) => name.startsWith(TO_SERVICE)).map((name) => name.slice(TO_SERVICE.length));
+    const refused = names.find((name) => name === '' || CONNECTION_HEADERS.includes(name) || PROXY_HEADERS.test(name));
+    if (refused !== undefined) return problem(400, `The header ${TO_SERVICE}${refused} is not forwarded.`);
+    const headers = new Headers(names.map((name) => [name, request.headers.get(TO_SERVICE + name)!]));
     for (const name of ['accept-encoding', 'content-length']) {
       const value = request.headers.get(name);
       if (value) headers.set(name, value);
@@ -54,6 +56,10 @@ export function createForwarder(services: ConsoleService[], exchange: Exchange):
     try {
       const answer = await exchange(target, { method: request.method, headers, body: request.body, signal: request.signal });
       const { status } = answer;
+      if (status < 200 || status > 599) {
+        answer.discard();
+        return problem(502, `${service.name} answered with the status ${status}, which has no meaning.`);
+      }
       if (status >= 300 && status < 400 && status !== 304) {
         answer.discard();
         return problem(502, `${service.name} redirected the request. Redirects are not followed: the configuration has to give the final address.`);
@@ -72,14 +78,6 @@ function isConfigured(service: ConsoleService, method: string, address: string):
 
 function isSame(file: unknown, address: string): boolean {
   return typeof file === 'string' && URL.canParse(file) && URL.canParse(address) && new URL(file).href === new URL(address).href;
-}
-
-function headersFor(given: Headers): Headers {
-  const headers = new Headers();
-  given.forEach((value, name) => {
-    if (name.startsWith(TO_SERVICE) && name !== `${TO_SERVICE}address`) headers.set(name.slice(TO_SERVICE.length), value);
-  });
-  return headers;
 }
 
 function headersFrom(given: Headers, status: number): Headers {

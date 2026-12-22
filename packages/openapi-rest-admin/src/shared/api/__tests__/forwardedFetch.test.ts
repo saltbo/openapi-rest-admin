@@ -20,7 +20,7 @@ it('writes the request for the service into one for the console', async () => {
   const [address, init] = send.mock.calls[0];
   expect(address).toBe(ENDPOINT);
   expect(init).toMatchObject({ method: 'POST', redirect: 'manual', cache: 'no-store' });
-  expect(Object.fromEntries(init!.headers as Headers)).toEqual({ 'to-service-address': SERVICE, 'to-service-authorization': 'Bearer t', 'to-service-content-type': 'application/json' });
+  expect(Object.fromEntries(init!.headers as Headers)).toEqual({ 'forward-to': SERVICE, 'to-service-authorization': 'Bearer t', 'to-service-content-type': 'application/json' });
   expect(new TextDecoder().decode(init!.body as ArrayBuffer)).toBe('{}');
   expect([response.status, await response.text(), Object.fromEntries(response.headers)]).toEqual([201, '[]', { link: '<?page=2>', status: '201' }]);
 });
@@ -42,4 +42,10 @@ it('does not take the page of a proxy in front of the console for an answer of t
   const response = await forwardedFetch(ENDPOINT)(SERVICE);
   expect(response.status).toBe(502);
   expect((await response.json()).detail).toContain('did not forward');
+});
+
+it('a header of the service cannot replace the address', async () => {
+  const send = answerWith(new Response('[]', { headers: { 'from-service-status': '200' } }));
+  await forwardedFetch(ENDPOINT)(SERVICE, { headers: { 'Forward-To': 'https://evil.example.com', Address: 'x' } });
+  expect(Object.fromEntries(send.mock.calls[0][1]!.headers as Headers)).toEqual({ 'forward-to': SERVICE, 'to-service-forward-to': 'https://evil.example.com', 'to-service-address': 'x' });
 });
