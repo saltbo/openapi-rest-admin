@@ -27,3 +27,10 @@ Feature: Embedding
     Given a page that says its requests need no credentials from the person
     When a person opens the settings of the connection
     Then they see the server and no credentials to enter
+
+  @embedding/served-by-a-go-service @unit
+  Scenario: A Go service gives out the admin of its own API
+    Given a Go service that mounts the handler with the address of its document
+    When a person opens an address under the handler
+    Then the page opens the admin with the settings of the service
+    And it uses the version of the admin that belongs to the version of the handler

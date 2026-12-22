@@ -1,7 +1,7 @@
 {
   "name": "openapi-rest-admin",
   "version": "0.6.0",
-  "description": "A REST API admin interface built with React and OpenAPI",
+  "description": "Generates an admin for a REST API from its OpenAPI document",
   "main": "index.js",
   "types": "index.d.ts",
   "files": [
@@ -19,7 +19,7 @@
     "openapi",
     "rest",
     "admin",
-    "react",
+    "crud",
     "api"
   ],
   "author": "saltbo",
@@ -33,13 +33,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "publish:npm": "node scripts/publish.js",
-    "publish:patch": "node scripts/publish.js patch",
-    "publish:minor": "node scripts/publish.js minor",
-    "publish:major": "node scripts/publish.js major",
-    "publish:dry-run": "node scripts/publish.js --dry-run",
+    "prepack": "cp ../../LICENSE LICENSE",
     "test": "vitest run",
     "typecheck": "tsc"
+  },
+  "dependencies": {
+    "openapi-types": "^12"
   },
   "devDependencies": {
     "@base-ui/react": "^1.10.0",
@@ -71,7 +70,6 @@
     "marked": "18.4.2",
     "oidc-client-ts": "^3.2.1",
     "openapi-fetch": "^0.17.0",
-    "openapi-types": "^12",
     "pluralize": "^8",
     "qs": "^6.17.2",
     "react": "^19",

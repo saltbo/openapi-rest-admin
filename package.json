@@ -1,22 +1,18 @@
 {
   "name": "openapi-rest-admin-workspace",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.30.2",
   "scripts": {
     "dev": "pnpm build && pnpm --dir apps/site exec wrangler dev",
     "build": "pnpm --filter openapi-rest-admin build && pnpm --filter \"./apps/*\" build",
     "typecheck": "pnpm -r typecheck && tsc -p e2e",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test && go -C integrations/go test ./...",
     "test:e2e": "playwright test",
     "matrix": "pnpm --filter openapi-rest-admin build && node apps/site/scripts/matrix.ts",
     "verify": "pnpm typecheck && pnpm build && pnpm test && pnpm test:e2e",
-    "prepare": "husky",
-    "publish:npm": "pnpm --filter openapi-rest-admin publish:npm",
-    "publish:patch": "pnpm --filter openapi-rest-admin publish:patch",
-    "publish:minor": "pnpm --filter openapi-rest-admin publish:minor",
-    "publish:major": "pnpm --filter openapi-rest-admin publish:major",
-    "publish:dry-run": "pnpm --filter openapi-rest-admin publish:dry-run"
+    "prepare": "husky"
   },
   "volta": {
     "node": "24.14.1",

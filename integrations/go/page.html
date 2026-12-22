@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin</title>
+  </head>
+  <body style="margin: 0">
+    <div id="app"></div>
+    <script src="https://cdn.jsdelivr.net/npm/openapi-rest-admin@{{version}}/dist/assets/openapi-rest-admin.js"></script>
+    <script>
+      OpenAPIRestAdmin.createAdminInterface('#app', {{config}});
+    </script>
+  </body>
+</html>

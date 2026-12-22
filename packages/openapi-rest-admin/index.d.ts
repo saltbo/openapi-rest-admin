@@ -1,10 +1,10 @@
-import type { Adapter, RequestHooks } from './adapter';
-import type { Api, ReadApiOptions } from './api';
-import type { ConsoleConfig, ConsoleOptions, ConsoleService } from './console';
+import type { Adapter, RequestHooks } from './adapter.js';
+import type { Api, ReadApiOptions } from './api.js';
+import type { ConsoleConfig, ConsoleOptions, ConsoleService } from './console.js';
 
-export type * from './adapter';
-export type * from './api';
-export type * from './console';
+export type * from './adapter.js';
+export type * from './api.js';
+export type * from './console.js';
 
 export interface RuntimeConfig {
   /** The address of the OpenAPI document. */

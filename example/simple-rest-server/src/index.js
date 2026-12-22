@@ -1,7 +1,5 @@
 const express = require('express');
 const cors = require('cors');
-const helmet = require('helmet');
-const swaggerUi = require('swagger-ui-express');
 const swaggerJsdoc = require('swagger-jsdoc');
 
 const authorsRouter = require('./routes/authors');
@@ -12,7 +10,6 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
-app.use(helmet());
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -232,13 +229,10 @@ const swaggerOptions = {
       }
     }
   },
-  apis: ['./src/routes/*.js'],
+  apis: [`${__dirname}/routes/*.js`],
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
-
-// API文档路由
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // OpenAPI JSON文档端点
 app.get('/openapi.json', (req, res) => {
@@ -250,29 +244,6 @@ app.get('/openapi.json', (req, res) => {
 app.use('/api/authors', authorsRouter);
 app.use('/api/books', booksRouter);
 app.use('/api/notes', notesRouter);
-
-// 根路由
-app.get('/', (req, res) => {
-  res.json({
-    message: '欢迎使用Simple REST API',
-    documentation: `http://localhost:${PORT}/api-docs`,
-    openapi: `http://localhost:${PORT}/openapi.json`,
-    endpoints: {
-      authors: `http://localhost:${PORT}/api/authors`,
-      books: `http://localhost:${PORT}/api/books`,
-      notes: `http://localhost:${PORT}/api/notes`
-    }
-  });
-});
-
-// 健康检查
-app.get('/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime()
-  });
-});
 
 // 404处理
 app.use('*', (req, res) => {
@@ -292,8 +263,5 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 服务器运行在 http://localhost:${PORT}`);
-  console.log(`📚 API文档: http://localhost:${PORT}/api-docs`);
+  console.log(`The document is at http://localhost:${PORT}/openapi.json`);
 });
-
-module.exports = app;

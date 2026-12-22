@@ -12,7 +12,7 @@ export interface Change {
   body?: unknown;
 }
 
-export function useChange({ resource, page, record }: Target, use: OperationRole | ResourceAction, onDone: (answer: ApiAnswer) => void) {
+export function useChange({ resource, page, record }: Target, use: OperationRole | ResourceAction, onDone: (answer: ApiAnswer, change: Change) => void | Promise<void>) {
   const { client } = useApi();
   const queries = useQueryClient();
   return useMutation<ApiAnswer, Error, Change>({
@@ -20,8 +20,8 @@ export function useChange({ resource, page, record }: Target, use: OperationRole
       const { operation, options } = prepareRequest(resource, use, page, resource.identifier.recognized ? record : undefined);
       return client.send(operation, { ...options, query, body });
     },
-    onSuccess: (answer) => {
-      onDone(answer);
+    onSuccess: async (answer, change) => {
+      await onDone(answer, change);
       void queries.invalidateQueries({ queryKey: ['records'], predicate: ({ queryKey }) => use !== 'delete' || !queryKey.includes('record') });
     },
   });

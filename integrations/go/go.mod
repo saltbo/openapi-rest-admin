@@ -1,3 +1,3 @@
 module github.com/saltbo/openapi-rest-admin/integrations/go
 
-go 1.16
+go 1.21

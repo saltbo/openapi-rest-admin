@@ -1,5 +1,5 @@
 import type { OpenAPIV3 } from 'openapi-types';
-import type { Adapter, QueryValues } from './adapter';
+import type { Adapter, QueryValues } from './adapter.js';
 
 /** A schema without references, three levels deep. A deeper object has only its type. */
 export type Schema = OpenAPIV3.SchemaObject;

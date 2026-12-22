@@ -29,7 +29,7 @@ try {
     record,
   });
   const server = serve({ fetch: app.fetch, port }, ({ port }) => {
-    record({ event: 'listening', port, services: config.services.map(({ id }) => id), forwarded: config.services.filter(({ forwarded }) => forwarded).map(({ id }) => id) });
+    record({ event: 'listening', version: process.env.VERSION, commit: process.env.COMMIT, port, services: config.services.map(({ id }) => id), forwarded: config.services.filter(({ forwarded }) => forwarded).map(({ id }) => id) });
   });
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close(() => process.exit(0)));
 } catch (error) {

@@ -150,6 +150,33 @@ it('a record is edited by the fields that the document names for replacing it [s
   await vi.waitFor(() => expect(bodies).toEqual(['PUT {"id":1,"name":"ada b"}']));
 });
 
+it('what the API gives only when a record is added stays in sight until the person is done [spec: editing/given-only-once]', async () => {
+  const user = userEvent.setup();
+  const key = { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' } } };
+  const post = { ...answers(key), requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string' } } } } } } };
+  const paths = { '/keys': { get: listOf(key), post }, '/keys/{id}': { get: answers(key) } };
+  let isAdded = false;
+  const hooks = {
+    afterResponse: (_: Response, { method, path }: { method: string; path: string }) => {
+      if (method === 'POST') isAdded = true;
+      const record = { id: 7, name: 'ci' };
+      if (path === '/keys/{id}') return Response.json(record);
+      return Response.json(method === 'POST' ? { ...record, secret: 'only-now' } : isAdded ? [record] : []);
+    },
+  };
+  const page = show(serve('ada', 1, { hooks }, [], {}, paths).service, '/r/keys?panel=new');
+  await user.type(await page.findByLabelText('name'), 'ci');
+  await user.click(page.getByRole('button', { name: 'Create' }));
+
+  expect(await page.findByText('only-now')).toBeTruthy();
+  await user.click(page.getByLabelText('Close'));
+  await user.click(await page.findByRole('button', { name: 'Cancel' }));
+  expect(page.getByText('only-now')).toBeTruthy();
+  await user.click(page.getByRole('button', { name: 'Done' }));
+  await vi.waitFor(() => expect(page.queryByText('only-now')).toBeNull());
+  expect(await page.findByRole('link', { name: '7' })).toBeTruthy();
+});
+
 it('requests go to the server that the page names, whatever the document says [spec: embedding/server-of-the-page]', async () => {
   const named = serve('ada', 1, { server: 'https://api.example.org/v1/' });
   const page = show(named.service);

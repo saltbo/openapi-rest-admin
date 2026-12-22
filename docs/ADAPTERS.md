@@ -4,7 +4,7 @@ An adapter tells the admin how an API departs from the [conventions](../spec/REA
 
 [Petstore 3](https://petstore3.swagger.io) has no address that lists its pets. It finds them by status, and replaces a pet with `PUT /pet`. This adapter makes its pets a resource, and is kept in [example/adapters/petstore3.json](../example/adapters/petstore3.json):
 
-```json
+```json petstore3
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
@@ -26,10 +26,15 @@ An adapter tells the admin how an API departs from the [conventions](../spec/REA
 
 `POST /pet`, `GET /pet/{petId}`, and `DELETE /pet/{petId}` are not mentioned, because the conventions already give them to a resource at `/pet`.
 
-An action that the conventions give needs no `operation`. Given `POST /pet/{petId}/uploadImage`, this renames it and removes `POST /pet/{petId}/archive`:
+An action that the conventions give needs no `operation`. They give `eviction` and `binding` to the pods of Kubernetes. This renames the first and removes the second:
 
-```json
-{ "version": 1, "resources": { "/pet": { "actions": { "uploadImage": { "title": "Add a photo" }, "archive": null } } } }
+```json kubernetes
+{
+  "version": 1,
+  "resources": {
+    "/api/v1/namespaces/{namespace}/pods": { "actions": { "eviction": { "title": "Evict" }, "binding": null } }
+  }
+}
 ```
 
 ## Where it is written
@@ -45,12 +50,13 @@ OpenAPIRestAdmin.createAdminInterface('#app', {
 
 In a document you own, write the same members at its root with the prefix `x-admin-`:
 
-```yaml
+```yaml petstore3
 openapi: 3.1.0
 x-admin-version: 1
-x-admin-defaults:
-  postToRecord: update
 x-admin-resources:
+  /pet:
+    operations:
+      list: { operation: GET /pet/findByStatus, query: { status: available } }
   /pet/findByTags: { hidden: true }
 ```
 
@@ -81,7 +87,7 @@ With `pagination`, `nextAt` says where the next page is, and `totalAt` says whet
 - `query` gives a value to every operation that has a parameter of that name.
 - `postToRecord` says what `POST` on the address of a record does: `update` or `replace`. The conventions leave this operation out, because in some APIs it starts an action. Stripe, OpenAI, and Twilio change their records with it:
 
-```json
+```json stripe
 { "version": 1, "defaults": { "postToRecord": "update" } }
 ```
 
@@ -91,7 +97,7 @@ A default holds for each resource it fits, meaning that the document has the fie
 
 `securitySchemes` corrects the ways to authenticate that a document declares. A scheme is written as OpenAPI writes it, of the type `http` with `basic` or `bearer`, or `apiKey`. Under a name the document uses it replaces that one, under another it is added, and `null` leaves one out:
 
-```json
+```json kubernetes
 {
   "version": 1,
   "securitySchemes": {
@@ -148,7 +154,7 @@ OpenAPIRestAdmin.createAdminInterface('#app', {
 
 Both receive standard [`Request`](https://developer.mozilla.org/docs/Web/API/Request) and [`Response`](https://developer.mozilla.org/docs/Web/API/Response) objects and must return one. `operation` holds the `method`, `path`, and `operationId` of the document. `beforeRequest` runs last before the request is sent, and `afterResponse` before the admin reads the status, so it also gets failed responses. Reading the API document and the adapter goes through neither.
 
-The [`fetch` option](STANDALONE_USAGE.md#configuration-options) replaces what carries the requests, and works together with the hooks: it gets the request that `beforeRequest` returned, and `afterResponse` gets the response it gave.
+The [`fetch` option](EMBEDDING.md#options) replaces what carries the requests, and works together with the hooks: it gets the request that `beforeRequest` returned, and `afterResponse` gets the response it gave.
 
 ### Credentials in hooks
 
