@@ -32,3 +32,15 @@ test('a whole list is emptied only by its name [spec: actions/whole-list-asks-fo
   await run.click();
   await expect(rows.nth(1)).toHaveCount(0);
 });
+
+test('a link to an action asks in a question that holds all it says [spec: actions/link-runs-nothing]', async ({ page }) => {
+  await page.goto('/s/github/r/orgs/octo/actions/runners?panel=action%3Aregistration-token');
+  const question = page.getByRole('alertdialog');
+  const run = question.getByRole('button', { name: 'Run' });
+  await expect(run).toBeVisible();
+  const [box, button] = [(await question.boundingBox())!, (await run.boundingBox())!];
+  expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width);
+
+  await run.click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Done' })).toBeVisible();
+});
