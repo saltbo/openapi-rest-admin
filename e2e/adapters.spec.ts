@@ -11,6 +11,7 @@ test('an adapter makes the pets of Petstore 3 manageable [spec: adapters/collect
   await expect(row('Pepper')).toHaveCount(0);
 
   await page.getByRole('button', { name: '添加新项' }).click();
+  await page.locator('#root_id').fill('3');
   await page.locator('#root_name').fill('Waffles');
   await page.locator('#root_status').click();
   await page.getByTitle('available').click();
@@ -22,7 +23,7 @@ test('an adapter makes the pets of Petstore 3 manageable [spec: adapters/collect
 
   await row('Pancake').getByRole('button', { name: '查看' }).click();
   await expect(page).toHaveURL(/\/r\/pet\/3$/);
-  await expect(page.getByText('Pancake')).toBeVisible();
+  await expect(page.getByText('Pancake', { exact: true })).toBeVisible();
 
   await page.goBack();
   await row('Pancake').getByRole('button', { name: '删除' }).click();

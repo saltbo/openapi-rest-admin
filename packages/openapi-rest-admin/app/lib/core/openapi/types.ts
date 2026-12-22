@@ -84,6 +84,7 @@ export interface Resource {
   fields: RecordField[];
   readonly schema: Schema;
   identifier: Identifier;
+  takesIdentifier: boolean;
   listAt: string[];
   recordAt: string[] | null;
   pagination: Pagination;

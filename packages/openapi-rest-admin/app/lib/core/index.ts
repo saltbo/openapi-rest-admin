@@ -144,8 +144,10 @@ export class OpenAPIService {
         ...rest,
       });
     } else {
+      const { identifier, takesIdentifier } = resource;
       formSchemaResult = this.renderer.getCreateFormSchema(resourceSchema, {
         excludeFields,
+        identifierField: identifier.recognized && takesIdentifier ? identifier.at[0] : undefined,
         ...rest,
       });
     }

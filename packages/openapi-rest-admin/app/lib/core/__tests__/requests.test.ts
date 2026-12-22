@@ -64,6 +64,22 @@ describe('a request', () => {
   });
 });
 
+describe('the form for a new record', () => {
+  const formOf = (body: object) => {
+    const requestBody = { content: { 'application/json': { schema: { type: 'object', properties: body } } } };
+    const record = { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' } } };
+    const api = readPaths({ '/people': { get: listOf(record), post: { ...done, requestBody } }, '/people/{id}': { get: answers(record) } });
+    const { schema } = createOpenAPIService().getResourceFormSchema(resourceAt(api, '/people'));
+    return Object.keys(schema.properties!);
+  };
+
+  it('offers the identifier when the API takes one [spec: resources/identifier-given-when-adding]', () => {
+    expect(formOf({ id: { type: 'integer' }, name: {} })).toEqual(['id', 'name']);
+    expect(formOf({ id: { type: 'integer', readOnly: true }, name: {} })).toEqual(['name']);
+    expect(formOf({ name: {} })).toEqual(['name']);
+  });
+});
+
 describe('an adapter', () => {
   const documentText = JSON.stringify(document);
 

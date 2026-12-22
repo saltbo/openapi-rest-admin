@@ -207,13 +207,13 @@ export class SchemaRenderer {
    */
   getCreateFormSchema(
     openApiSchema: OpenAPIV3.SchemaObject,
-    options: FormSchemaOptions = {}
+    { identifierField, ...options }: FormSchemaOptions & { identifierField?: string } = {}
   ): FormSchema {
-    // 创建表单通常排除 ID 和时间戳字段
+    // 创建表单通常排除 ID 和时间戳字段，除非接口接受由调用方指定的 ID
     return this.getFormSchema(openApiSchema, {
       ...options,
       excludeFields: [
-        ...DEFAULT_CREATE_EXCLUDE_FIELDS,
+        ...DEFAULT_CREATE_EXCLUDE_FIELDS.filter((field) => field !== identifierField),
         ...(options.excludeFields || []),
       ],
     });

@@ -44,7 +44,8 @@ function answer(route: Route, pets: Pet[]) {
     return status ? respond(pets.filter((pet) => pet.status === status)) : respond({ message: 'No status provided' }, 400);
   }
   if (call === 'POST /pet') {
-    const pet = { ...request.postDataJSON(), id: 3 };
+    const pet: Pet = request.postDataJSON();
+    if (!pet.id) return respond({ message: 'There was an error processing your request' }, 500);
     pets.push(pet);
     return respond(pet);
   }

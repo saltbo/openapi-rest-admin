@@ -83,6 +83,7 @@ export function inferResources(operations: ApiOperation[], reader: SchemaReader,
     resource.query = rules.queriesOf(resource.id, resource.operations);
     resource.recordAddress = recordAddressOf(resource, address);
     resource.recordAt = placeOfRecord(resource, record, reader, rules);
+    resource.takesIdentifier = takesIdentifier(resource, reader);
     const parentIndex = address.parameters.findLastIndex((parameter) => parameter !== null);
     const parent = parentIndex < 0 ? undefined : collections.get(collectionKeyOf(address, parentIndex));
     if (parent) {
@@ -173,6 +174,7 @@ function readCollection(
     identifier:
       rules.choose(settings.identifier, defaults.identifier, (place) => identifierAtPlace(reader, shape.record, place, recordParameter)) ??
       identifyRecords(reader, record, name, recordParameter),
+    takesIdentifier: false,
     listAt: shape.at,
     recordAt: null,
     pagination:
@@ -236,6 +238,12 @@ function recordAddressOf({ id, operations: { read } }: Resource, address: Addres
   const own = parseAddress(read.path);
   if (endsInParameter(own) && baseKeyOf(own) === address.key) return read.path;
   return `${id.replace(/\/$/, '')}/{${recordParametersOf(id, read.path)[0]}}`;
+}
+
+function takesIdentifier({ identifier, operations: { create } }: Resource, reader: SchemaReader): boolean {
+  if (!identifier.recognized || !create?.requestBody) return false;
+  const field = schemaAt(reader, create.requestBody.schema, identifier.at);
+  return field !== undefined && !field.readOnly;
 }
 
 function placeOfRecord(resource: Resource, record: Schema, reader: SchemaReader, rules: AdapterRules): string[] | null {
