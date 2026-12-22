@@ -48,6 +48,8 @@ We welcome contributions to OpenAPI Admin! This guide will help you get started 
 - Write tests for new features using Vitest
 - Run unit tests with `pnpm test` and end-to-end tests with `pnpm build && pnpm test:e2e`
 - Ensure all existing tests still pass
+- When a test says that the admin reads an API's document differently than the matrix, fix what got worse. If the change is intended, accept it with `pnpm matrix <id>`, commit the files, and say why in the pull request
+- See which bugs the tests would miss with `MUTATE_UNIT=site pnpm exec stryker run --mutate '<files>'`. The whole repository is tested this way every week
 
 ## 📝 Pull Request Guidelines
 
@@ -91,6 +93,7 @@ packages/openapi-rest-admin/   # The product, published to npm
 apps/site/                     # The public site, which uses the published entry only
 apps/console/                  # The image of the console: its page, its server, and forwarding
 e2e/                           # End-to-end tests of the site and the console
+apps/site/matrix/              # What the admin finds in each preset API's document
 spec/                          # Product behavior and the project's lint rules
 docs/adr/                      # Architecture decisions
 UX.md, DESIGN.md               # Interaction rules and visual design

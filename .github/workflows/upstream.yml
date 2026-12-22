@@ -1,0 +1,81 @@
+name: Upstream documents
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      trial:
+        description: Break a sample document on purpose, to see a loss reported. Run again without this to close the issue.
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: upstream
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter openapi-rest-admin build
+
+      - name: Compare the latest documents with the matrix
+        run: pnpm --dir apps/site upstream
+        env:
+          TRIAL: ${{ inputs.trial }}
+
+      - name: Show the report
+        if: ${{ !cancelled() }}
+        run: cat apps/site/reports/upstream.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: upstream
+          path: apps/site/reports/upstream.*
+          if-no-files-found: error
+
+  report:
+    needs: compare
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: upstream
+          path: reports
+
+      - name: Create, update, or close the issue
+        run: node apps/site/scripts/issue.ts reports/upstream.json
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

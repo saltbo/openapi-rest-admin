@@ -7,6 +7,7 @@ const local = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: 'e2e',
+  ...(target && { globalSetup: './e2e/deployed.ts' }),
   ...(image && { testMatch: 'console.spec.ts' }),
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

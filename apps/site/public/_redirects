@@ -1,0 +1,8 @@
+/try / 200
+/own / 200
+/sources / 200
+/live / 200
+/auth/callback / 200
+/live/* / 200
+/own/* / 200
+/s/* / 200

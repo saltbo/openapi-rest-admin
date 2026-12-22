@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { shop, useShop } from './shop-api';
 
-const bundle = new URL('../packages/openapi-rest-admin/dist/assets/openapi-rest-admin.js', import.meta.url);
 const host = `<!DOCTYPE html>
 <html style="font-size: 10px">
   <head>
@@ -33,7 +31,6 @@ const hostStyles = (page: Page) =>
 test('a script tag mounts the admin and leaves the page around it alone [spec: embedding/page-left-alone]', async ({ page }) => {
   await useShop(page);
   await page.route('**/host.html', (route) => route.fulfill({ contentType: 'text/html', body: host }));
-  await page.route('**/openapi-rest-admin.js', (route) => route.fulfill({ contentType: 'text/javascript', body: readFileSync(bundle, 'utf8') }));
   await page.goto('/host.html');
   const before = await hostStyles(page);
 

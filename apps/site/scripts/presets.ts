@@ -7,6 +7,8 @@ export const folderOf = (id: string) => new URL(`apis/${id}/`, publicFolder);
 
 export const presets: Preset[] = JSON.parse(readFileSync(new URL('config.json', publicFolder), 'utf8')).presets;
 
+export const isOurs = ({ server }: Preset): boolean => server.startsWith('/');
+
 export function chosenPresets(): Preset[] {
   const ids = process.argv.slice(2);
   const unknown = ids.filter((id) => !presets.some((preset) => preset.id === id));
