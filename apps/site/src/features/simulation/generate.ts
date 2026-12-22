@@ -1,5 +1,6 @@
 import { base, en, Faker } from '@faker-js/faker';
 import type { Schema } from 'openapi-rest-admin';
+import RandExp from 'randexp';
 import { isObject } from './places';
 import { textFor } from './textFor';
 
@@ -12,6 +13,7 @@ export interface Subject {
 
 const FROM = '2025-01-01T00:00:00.000Z';
 const TO = '2026-01-01T00:00:00.000Z';
+const EARLIEST_MOMENT = 100_000_000;
 const MOMENT = /(^|_)(at|on|date|time|timestamp|created|updated|modified|expires|expiry|start|end)$|[a-z](At|On|Date|Time|Timestamp)$/;
 
 const faker = new Faker({ locale: [en, base] });
@@ -63,11 +65,15 @@ function generateArray({ items, minItems = 0, maxItems = Number.POSITIVE_INFINIT
 
 function generateNumber(schema: Schema, name: string, example: unknown): number {
   if (schema.type === 'integer' && (schema.format === 'unix-time' || MOMENT.test(name))) {
-    return Math.floor(faker.date.between({ from: FROM, to: TO }).getTime() / 1000);
+    const moment = Math.floor(faker.date.between({ from: FROM, to: TO }).getTime() / 1000);
+    const { low, high } = rangeOf({ ...schema, maximum: schema.maximum ?? Number.MAX_SAFE_INTEGER }, undefined);
+    const isMoment = typeof example !== 'number' || example > EARLIEST_MOMENT;
+    if (isMoment && moment > low.value && moment < high.value) return moment;
   }
   const { low, high } = rangeOf(schema, typeof example === 'number' ? example : undefined);
   let step = schema.multipleOf ?? (typeof example === 'number' && schema.type === 'number' ? 10 ** -decimalsOf(example) : 1);
-  while (!schema.multipleOf && schema.type === 'number' && step > 1e-6 && firstStep(low, step) > lastStep(high, step)) step /= 10;
+  const fewest = typeof example === 'number' ? 0 : 10;
+  while (!schema.multipleOf && schema.type === 'number' && step > 1e-6 && lastStep(high, step) - firstStep(low, step) < fewest) step /= 10;
   const min = firstStep(low, step);
   const steps = faker.number.int({ min, max: Math.max(min, lastStep(high, step)) });
   return Number((steps * step).toFixed(decimalsOf(step)));
@@ -117,7 +123,8 @@ function decimalsOf(value: number): number {
 }
 
 function generateText(schema: Schema, { name, owner }: Subject, example: unknown): string {
-  const { format, pattern, minLength = 0, maxLength = Number.POSITIVE_INFINITY } = schema;
+  const { pattern, minLength = 0, maxLength = Number.POSITIVE_INFINITY } = schema;
+  const format = schema.format ?? (MOMENT.test(name) && example === undefined ? 'date-time' : undefined);
   const text = textFor(faker, name, owner) ?? (typeof example === 'string' ? example : faker.word.noun());
   const sized = text.padEnd(minLength, text || '-').slice(0, maxLength);
   const candidates = [format && textInFormat(format), sized, faker.internet.domainName(), faker.word.noun(), example];
@@ -128,26 +135,12 @@ function isAllowed({ pattern, minLength = 0, maxLength = Number.POSITIVE_INFINIT
   return text.length >= minLength && text.length <= maxLength && (!pattern || matches(pattern, text));
 }
 
-const CLASSES: Record<string, string> = { d: '0-9', w: 'a-z0-9' };
-
 function textLike(schema: Schema): string | undefined {
-  let isInClass = false;
-  const readable = schema.pattern!.replace(/^\^|\$$/g, '').replace(/\\(.)|\(\?:|[[\]]/g, (part, escaped?: string) => {
-    if (escaped) return isInClass ? (CLASSES[escaped] ?? escaped) : `[${CLASSES[escaped] ?? escaped}]`;
-    if (part === '(?:') return '(';
-    isInClass = part === '[';
-    return part;
-  });
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    const text = textFromPattern(readable);
-    if (text !== undefined && isAllowed(schema, text)) return text;
-  }
-  return undefined;
-}
-
-function textFromPattern(pattern: string): string | undefined {
   try {
-    return faker.helpers.fromRegExp(pattern);
+    const series = new RandExp(schema.pattern!);
+    series.max = 8;
+    series.randInt = (min, max) => faker.number.int({ min, max });
+    return Array.from({ length: 10 }, () => series.gen()).find((text) => isAllowed(schema, text));
   } catch {
     return undefined;
   }

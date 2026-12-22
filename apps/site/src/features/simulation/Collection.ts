@@ -48,8 +48,8 @@ export class Collection {
       else if (given[name] !== undefined && given[name] !== '') record[name] = generated[name];
       else if (!accepted.includes(name) && this.resource.schema.required?.includes(name)) record[name] = schema.nullable ? null : generated[name];
     }
-    Object.assign(record, this.addressFields());
-    const identified = this.identifierOf(record) === undefined ? this.withIdentifierOf(record, generated) : record;
+    const addressed = this.withAddress(record);
+    const identified = this.identifierOf(addressed) === undefined ? this.withIdentifierOf(addressed, generated) : addressed;
     if (this.find(this.identifierOf(identified))) return undefined;
     this.records.unshift(identified);
     return identified;
@@ -64,8 +64,8 @@ export class Collection {
       if (fitted !== undefined) changed[name] = fitted;
       else if (given[name] === undefined && operation === this.resource.operations.replace && accepted.includes(name)) delete changed[name];
     }
-    Object.assign(changed, this.addressFields());
-    const identified = this.identifierOf(changed) === undefined ? this.withIdentifierOf(changed, current) : changed;
+    const addressed = this.withAddress(changed);
+    const identified = this.identifierOf(addressed) === undefined ? this.withIdentifierOf(addressed, current) : addressed;
     const other = this.find(this.identifierOf(identified));
     if (other && other !== current) return undefined;
     this.records[this.records.indexOf(current)] = identified;
@@ -105,15 +105,18 @@ export class Collection {
     return record;
   }
 
-  private addressFields(): Fields {
-    const { identifier } = this.resource;
-    const own = identifier.recognized ? [...NAMES_OF_THE_PARENT, identifier.at[0]] : NAMES_OF_THE_PARENT;
-    const fields = this.fields.flatMap(([field, schema]) => {
-      const [, value] = Object.entries(this.addressValues).find(([parameter]) => plain(parameter) === plain(field)) ?? [];
-      const fitted = own.includes(field) ? undefined : fit(value, schema);
-      return fitted === undefined ? [] : [[field, fitted] as const];
-    });
-    return Object.fromEntries(fields);
+  private withAddress(record: Fields): Fields {
+    const { identifier, schema } = this.resource;
+    const own = identifier.recognized ? identifier.at : [];
+    const places = own.length > 1 ? [[], own.slice(0, -1)] : [[]];
+    return places
+      .flatMap((parent) => Object.entries(schemaAt(schema, parent)?.properties ?? {}).map(([field, fieldSchema]) => ({ at: [...parent, field], fieldSchema: fieldSchema as Schema })))
+      .reduce<Fields>((placed, { at, fieldSchema }) => {
+        const field = at.at(-1)!;
+        const [, value] = Object.entries(this.addressValues).find(([parameter]) => plain(parameter) === plain(field)) ?? [];
+        const fitted = NAMES_OF_THE_PARENT.includes(field) || at.join() === own.join() ? undefined : fit(value, fieldSchema);
+        return fitted === undefined ? placed : (place(fitted, at, placed) as Fields);
+      }, record);
   }
 
   private generateRecord(): Fields {
@@ -122,7 +125,7 @@ export class Collection {
     const { schema, identifier, name } = this.resource;
     const example = this.recordExample();
     const isExample = this.made === 1 && this.listedExamples().length === 0;
-    const record = { ...(generate(schema, { name, owner: name, example, isExample }) as Fields), ...this.addressFields() };
+    const record = this.withAddress(generate(schema, { name, owner: name, example, isExample }) as Fields);
     if (!identifier.recognized) return record;
     const given = valueAt(example, identifier.at) ?? schemaAt(schema, identifier.at)?.example;
     if (isExample && given !== undefined) return record;

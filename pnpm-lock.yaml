@@ -47,6 +47,9 @@ importers:
       qs:
         specifier: ^6.17.2
         version: 6.17.2
+      randexp:
+        specifier: ^0.7.0
+        version: 0.7.0
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261211.1
@@ -1989,6 +1992,10 @@ packages:
     resolution: {integrity: sha512-IPzF4w4/Rd94bA9imS68tZBaYyBWSCE47V1RGuMrB94iyTOIEwRmVL2x/4An+6mETpLrKJ5hQkB8W4kFAadeIQ==}
     engines: {node: '>=12'}
 
+  drange@2.1.2:
+    resolution: {integrity: sha512-Wmc9B+oLozQd9d+4rktgK2Dhvzm08+qcEMYfmAx+eof3U4YYHcAA3B3vlEZRxrempZ1F2Hg1cnrYOYhv6oSZqg==}
+    engines: {node: '>=20'}
+
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
     engines: {node: '>= 0.4'}
@@ -2892,6 +2899,10 @@ packages:
     resolution: {integrity: sha512-bvpC1/FAyCs9N4zOou5SfKHfyzEnDadNuspMmBKFU7enxU6Mx2DMtDhXavBs2G3SC1SpyDhJkOk5InIIMMEksw==}
     engines: {node: '>=0.6'}
 
+  randexp@0.7.0:
+    resolution: {integrity: sha512-jMFphGN7ZferYYGXRfULcL9civvbSoy98V/cAMfdWJ841PyIA8o535NKZGIiTPfIcu8v8hlENLUgYLlgoGBE2Q==}
+    engines: {node: '>=20'}
+
   range-parser@1.2.1:
     resolution: {integrity: sha512-Hrgsx+orqoygnmhFbKaHE6c296J+HTAQXoxEF6gNupROmmGJRoyzfG3ccAveqCBrwr/2yxQ5BVd/GTl5agOwSg==}
     engines: {node: '>= 0.6'}
@@ -3214,6 +3225,10 @@ packages:
     resolution: {integrity: sha512-1ZjYvR9sbkiwC5+9QHetqW5HmA2pHRMaoupD01t2HlYnV/vydC2zPwLixhsMieSWVZt0JJRg5LVIk0Ow1D/TrA==}
     engines: {node: '>= 0.4'}
     hasBin: true
+
+  ret@0.7.0:
+    resolution: {integrity: sha512-obKsEk96AhpwA4y3VXNMjY0bq5UukMECyKfz4u1wWwskiCa5Z1ruSqAXU0VfylTAgwBJ9UUs9ojoBc3kjLGVQg==}
+    engines: {node: '>=20'}
 
   retry@0.12.0:
     resolution: {integrity: sha512-9LkiTwjUh6rT555DtE9rTX+BKByPfrMzEAtnlEtdEwr3Nkffwiihqe2bWADg+OQRjt9gl6ICdmB/ZFDCGAtSow==}
@@ -5477,6 +5492,8 @@ snapshots:
 
   dotenv@16.3.1: {}
 
+  drange@2.1.2: {}
+
   dunder-proto@1.0.1:
     dependencies:
       call-bind-apply-helpers: 1.0.2
@@ -6329,6 +6346,11 @@ snapshots:
       es-define-property: 1.0.1
       side-channel: 1.1.1
 
+  randexp@0.7.0:
+    dependencies:
+      drange: 2.1.2
+      ret: 0.7.0
+
   range-parser@1.2.1: {}
 
   raw-body@2.5.2:
@@ -6741,6 +6763,8 @@ snapshots:
       is-core-module: 2.18.0
       path-parse: 1.0.7
       supports-preserve-symlinks-flag: 1.0.0
+
+  ret@0.7.0: {}
 
   retry@0.12.0: {}
 

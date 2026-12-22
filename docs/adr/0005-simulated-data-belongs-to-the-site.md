@@ -18,7 +18,7 @@ These lost:
 - A mock server in the Worker would share one state among visitors, or need storage to keep them apart.
 - A second reading of the document in the site would drift from the product's, and an adapter would have to be understood twice.
 - An option in the product to simulate would send every user code that only the site needs.
-- `json-schema-faker` produces strings of random characters and takes no account of a document's examples, so the simulation walks the schema itself and takes its values from `@faker-js/faker`.
+- `json-schema-faker` produces strings of random characters and takes no account of a document's examples, so the simulation walks the schema itself and takes its values from `@faker-js/faker`, and from `randexp` where the document gives a pattern.
 
 ## Consequences
 

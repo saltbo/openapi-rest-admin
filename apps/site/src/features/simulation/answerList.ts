@@ -7,6 +7,8 @@ const PAGE_SIZE = 10;
 const SEARCH_PARAMETERS = ['search', 'q', 'query', 'keyword', 'keywords'];
 const VALUE_TYPES = ['string', 'integer', 'number', 'boolean'];
 
+const SEPARATORS: Record<string, string> = { form: ',', spaceDelimited: ' ', pipeDelimited: '|' };
+
 const textsOf = (value: unknown) => [value].flat().filter((item) => typeof item !== 'object').map(String);
 
 export function answerList(resource: Resource, collection: Collection, url: URL): Response {
@@ -29,8 +31,9 @@ function select({ operations, schema, pagination }: Resource, collection: Collec
   const paging = [pagination.parameter, pagination.sizeParameter];
   const filters = operations.list.parameters.flatMap((parameter) => {
     const field = schema.properties?.[parameter.name] as Schema | undefined;
-    const given = query.getAll(parameter.name).flatMap((value) => (parameter.schema.type === 'array' ? value.split(',') : [value]));
-    const isFilter = parameter.in === 'query' && given.length > 0 && !paging.includes(parameter.name) && VALUE_TYPES.includes(typeOfValues(field) ?? '');
+    const given = query.getAll(parameter.name).flatMap((value) => (parameter.schema.type === 'array' ? value.split(SEPARATORS[parameter.style ?? 'form'] ?? ',') : [value]));
+    const isAll = given.some((value) => asksForAll(value, valuesOf(parameter.schema), valuesOf(field)));
+    const isFilter = !isAll && parameter.in === 'query' && given.length > 0 && !paging.includes(parameter.name) && VALUE_TYPES.includes(typeOfValues(field) ?? '');
     return isFilter ? [{ ...parameter, field, given }] : [];
   });
   const found = () => collection.records.filter((record) => filters.every(({ name, given }) => textsOf(record[name]).some((text) => given.includes(text))));
@@ -44,7 +47,14 @@ function select({ operations, schema, pagination }: Resource, collection: Collec
   return found().filter((record) => !text || Object.values(record).flatMap(textsOf).some((value) => value.toLowerCase().includes(text)));
 }
 
-const typeOfValues = (field: Schema | undefined) => (field?.type === 'array' ? (field.items as Schema | undefined)?.type : field?.type);
+const itemOf = (schema: Schema | undefined) => (schema?.type === 'array' ? (schema.items as Schema | undefined) : schema);
+const typeOfValues = (schema: Schema | undefined) => itemOf(schema)?.type;
+const valuesOf = (schema: Schema | undefined) => itemOf(schema)?.enum?.map(String);
+
+function asksForAll(value: string, offered: string[] | undefined, held: string[] | undefined): boolean {
+  if (!offered?.includes(value)) return false;
+  return held ? !held.includes(value) : /^(all|any)$/i.test(value);
+}
 
 function sizeOf({ parameters }: Operation, name: string | undefined, query: URLSearchParams): number {
   const declared = parameters.find((parameter) => parameter.in === 'query' && parameter.name === name)?.schema.default;

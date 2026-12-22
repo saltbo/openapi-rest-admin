@@ -76,6 +76,9 @@ describe('the first records', () => {
     ['a narrow range', { type: 'number', minimum: 0.5, maximum: 0.9 }, (value) => value >= 0.5 && value <= 0.9],
     ['an open range', { type: 'integer', exclusiveMinimum: 0, maximum: 1 }, (value) => value === 1],
     ['a range below zero', { type: 'integer', maximum: -5 }, (value) => value <= -5],
+    ['a range of one', { type: 'number', minimum: 0, maximum: 1 }, (value) => value >= 0 && value <= 1],
+    ['an open repeat', { type: 'string', pattern: '^CVE-\\d{4}-\\d{4,}$' }, (value) => /^CVE-\d{4}-\d{4,}$/.test(value)],
+    ['a choice in a pattern', { type: 'string', pattern: '^(SM|MM)[0-9a-f]{8}$' }, (value) => /^(SM|MM)[0-9a-f]{8}$/.test(value)],
     ['a fractional step', { type: 'number', multipleOf: 0.01, maximum: 1 }, (value) => value <= 1 && String(value).length <= 4],
     ['a least number of items', { type: 'array', minItems: 3, items: { type: 'string' } }, (value) => value.length === 3],
     ['a greatest number of items', { type: 'array', maxItems: 1, items: { type: 'string' } }, (value) => value.length === 1],
@@ -87,6 +90,19 @@ describe('the first records', () => {
 
     const { body } = await call('GET', '/books');
     expect(body.map((record: { field: unknown }) => record.field).filter((value: unknown) => !isWithin(value))).toEqual([]);
+  });
+
+  it('take a name for a moment only where a moment is allowed [spec: simulation/records-fit-the-document]', async () => {
+    const properties = { ...book.properties, start: { type: 'integer', minimum: 0, maximum: 23 }, expires_at: { type: 'integer' }, updated_at: { type: 'string' }, ratio: { type: 'number', minimum: 0, maximum: 1 } };
+    const { call } = await open(collection('/books', { record: { ...book, properties } }));
+
+    const { body } = await call('GET', '/books');
+    for (const { start, expires_at, updated_at } of body) {
+      expect(start).toBeLessThanOrEqual(23);
+      expect(expires_at).toBeGreaterThan(1_700_000_000);
+      expect(updated_at).toMatch(/^\d{4}-\d\d-\d\dT/);
+    }
+    expect(new Set(body.map(({ ratio }: { ratio: number }) => ratio)).size).toBeGreaterThan(2);
   });
 
   it('differ from the example they follow [spec: simulation/examples-first]', async () => {
@@ -196,6 +212,20 @@ describe('narrowing', () => {
 
     expect(titles((await call('GET', '/books?q=MIDDLEM')).body)).toEqual(['Middlemarch']);
     expect((await call('GET', '/books?q=nothing%20like%20it')).body).toEqual([]);
+  });
+
+  it('lists everything for a choice that no record holds [spec: simulation/narrowed-by-a-field]', async () => {
+    const { call } = await open(collection('/books', { parameters: [query('status', { type: 'string', enum: ['draft', 'published', 'all'] })] }));
+
+    expect((await call('GET', '/books?status=all')).body).toHaveLength(24);
+  });
+
+  it('takes several values the way the document joins them [spec: simulation/narrowed-by-a-field]', async () => {
+    const tags = query('tags', { type: 'array', items: { type: 'string' } }, { style: 'pipeDelimited', explode: false });
+    const { call } = await open(collection('/books', { parameters: [tags] }));
+    await call('POST', '/books', { title: 'Emma', tags: ['mantua'] });
+
+    expect(titles((await call('GET', '/books?tags=mantua%7Cnowhere')).body)).toEqual(['Emma']);
   });
 
   it('looks into lists of values, and not into nested records [spec: simulation/narrowed-by-a-field]', async () => {
@@ -317,6 +347,18 @@ it('keeps the records under each record apart [spec: simulation/records-under-a-
   expect(titles(ofFirst)).toContain('Epilogue');
   expect(titles(ofSecond)).not.toContain('Epilogue');
   expect(ofSecond.every(({ bookId }: { bookId: number }) => bookId === 2)).toBe(true);
+});
+
+it('puts the address beside the name of a record [spec: simulation/records-under-a-record]', async () => {
+  const pod = { type: 'object', properties: { metadata: { type: 'object', properties: { name: { type: 'string' }, namespace: { type: 'string' } } } } };
+  const { call } = await open({
+    '/spaces/{namespace}/pods': { parameters: [at('namespace')], get: answers({ type: 'array', items: pod }), post: { ...takes(pod), ...answers(pod) } },
+    '/spaces/{namespace}/pods/{name}': { parameters: [at('namespace'), at('name')], get: answers(pod) },
+  });
+
+  const { body } = await call('GET', '/spaces/a/pods');
+  expect(new Set(body.map(({ metadata }: { metadata: { namespace: string } }) => metadata.namespace))).toEqual(new Set(['a']));
+  expect((await call('POST', '/spaces/a/pods', { metadata: { name: 'mine' } })).body).toEqual({ metadata: { name: 'mine', namespace: 'a' } });
 });
 
 it('is reached under an address that needs encoding [spec: simulation/paged-as-declared]', async () => {
