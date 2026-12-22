@@ -4,7 +4,7 @@ import { ArrowRightIcon, ChevronRightIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { RequestError } from '~/features/connection';
-import { hasList, type ListedResource, missingValuesOf, PathParamResolver, prepareRequest, type Resource, useApi } from '~/shared/api';
+import { hasList, type ListedResource, missingValuesOf, pageUnder, prepareRequest, type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { titleOfTag } from '~/shared/lib/names';
 import { Button, buttonVariants } from '~/shared/ui/button';
@@ -43,8 +43,6 @@ export function RelatedResources({ resource, address }: { resource: Resource; ad
   );
 }
 
-const addressIn = (address: string, { id }: Resource) => PathParamResolver.buildPath(id, PathParamResolver.extractPathParams(address, id));
-
 function Previews({ related, address }: { related: ListedResource[]; address: string }) {
   const [params, setParams] = useSearchParams();
   const chosen = related.find(({ id }) => id === params.get(RELATED)) ?? related[0];
@@ -64,7 +62,7 @@ function Previews({ related, address }: { related: ListedResource[]; address: st
           ))}
         </div>
       )}
-      <Preview key={chosen.id} resource={chosen} address={addressIn(address, chosen)} />
+      <Preview key={chosen.id} resource={chosen} address={pageUnder(chosen, address)} />
     </>
   );
 }
@@ -138,7 +136,7 @@ function RelatedLinks({ related, address }: { related: Resource[]; address: stri
     <ul className="grid gap-x-6 @3xl/admin:grid-cols-2">
       {related.map((resource) => (
         <li key={resource.id} className="border-b">
-          <Link to={pageOf(addressIn(address, resource))} className="flex min-w-0 flex-col py-2 hover:text-primary">
+          <Link to={pageOf(pageUnder(resource, address))} className="flex min-w-0 flex-col py-2 hover:text-primary">
             <span className="truncate font-medium">{resource.title}</span>
             <span className="truncate font-mono text-xs text-muted-foreground">{resource.id}</span>
           </Link>

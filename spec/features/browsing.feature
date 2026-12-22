@@ -80,3 +80,10 @@ Feature: Browsing
     When a person opens it
     Then its parts are listed closed, each with the number of its resources
     And what stays out is listed under the reason, operation by operation
+
+  @browsing/format-in-the-address @unit
+  Scenario: A record leads to what belongs to it when its address ends in a format
+    Given an API whose addresses end in a format, such as /accounts/{id}.json
+    When a person goes from an account to its calls
+    Then the calls of that account are asked for
+    And the way back names the account and leads to it

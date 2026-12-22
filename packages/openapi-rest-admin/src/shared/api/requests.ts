@@ -23,6 +23,20 @@ export function openedRecordOf({ id, recordAddress }: Resource, page: string): s
   return PathParamResolver.extractPathParams(page, recordAddress)[recordParametersOf(id, recordAddress)[0]];
 }
 
+export function pageUnder(child: Resource, page: string): string {
+  const { id, parent } = child;
+  const opened = parent && openedRecordOf(parent, page);
+  const [parameter] = parent ? recordParametersOf(parent.id, id) : [];
+  return PathParamResolver.buildPath(id, { ...PathParamResolver.extractPathParams(page, id), ...(opened && parameter && { [parameter]: opened }) });
+}
+
+export function parentRecordOf({ id, parent }: Resource, page: string): { name: string; page: string } | undefined {
+  if (!parent?.recordAddress) return undefined;
+  const [parameter] = recordParametersOf(parent.id, id);
+  const name = PathParamResolver.extractPathParams(page, id)[parameter];
+  return name === undefined || name === `{${parameter}}` ? undefined : { name, page: recordPageOf(parent, page, name) };
+}
+
 export function recordPage(resource: Resource, page: string, record: any): string {
   return recordPageOf(resource, page, identifierOf(resource, record));
 }
