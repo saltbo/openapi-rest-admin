@@ -66,13 +66,14 @@ it('services in one page share neither records nor credentials [spec: embedding/
   expect(await first.findByText('ada 1')).toBeTruthy();
   expect(await second.findByText('bob 1')).toBeTruthy();
 
-  await user.click(first.getByRole('button', { name: 'Server and credentials' }));
-  await user.type(await first.findByLabelText('X-Key'), 'secret');
-  await user.click(first.getByRole('button', { name: 'Save' }));
+  await user.click(first.getByText('Server and credentials'));
+  await user.click(await first.findByLabelText('X-Key'));
+  await user.paste('secret');
+  await user.click(first.getByText('Save'));
   await vi.waitFor(() => expect(ada.received.at(-1)!.headers.get('X-Key')).toBe('secret'));
 
-  await user.click(first.getByRole('button', { name: 'Close' }));
-  await user.click(second.getByRole('button', { name: 'Refresh' }));
+  await user.click(first.getByLabelText('Close'));
+  await user.click(second.getByLabelText('Refresh'));
   await vi.waitFor(() => expect(bob.received).toHaveLength(2));
   expect(bob.received.every((request) => !request.headers.has('X-Key'))).toBe(true);
 });
