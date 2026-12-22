@@ -47,7 +47,7 @@ pnpm install
 pnpm dev
 ```
 
-This serves the site in `apps/site`, an admin for a small read-only bookstore API, at http://localhost:8787. To open your own API instead, set `openapiDocUrl` in `apps/site/public/config.json`. The API has to allow cross-origin requests from the site.
+This serves the site in `apps/site`, an admin for a small read-only bookstore API, at http://localhost:8787, and one for Stripe's customers with simulated data at http://localhost:8787/stripe. To open your own API instead, set `openapiDocUrl` in `apps/site/public/config.json`. The API has to allow cross-origin requests from the site, unless `"simulated": true` beside it answers them from the document.
 
 [example/simple-rest-server](example/simple-rest-server) is an API with full create, read, update, and delete to try the admin against. Its document is at `http://localhost:3000/openapi.json`.
 

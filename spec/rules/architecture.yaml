@@ -28,3 +28,15 @@
   message: Routes compose features through each feature's index, features do not import each other's internals, and shared imports no feature.
   fix: Export what the other side needs from the feature's index.ts, or move it to src/shared.
   check: {engine: command, run: "pnpm exec depcruise packages/openapi-rest-admin/src --config packages/openapi-rest-admin/.dependency-cruiser.cjs"}
+
+- id: openapi-rest-admin/package-holds-no-simulation
+  level: error
+  source: adr:0005
+  message: The package imports from an app or generates sample data, which every user would then receive.
+  fix: Keep it in the site and answer requests through the public `fetch` option.
+  scope: {include: ["packages/openapi-rest-admin/src/**/*.{ts,tsx}"], exclude: [$tests]}
+  check:
+    engine: ast-grep
+    rule:
+      kind: import_statement
+      regex: "(apps/|@faker-js/)"

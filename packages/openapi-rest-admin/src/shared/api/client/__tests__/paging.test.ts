@@ -138,4 +138,47 @@ describe('cursors', () => {
     expect(kit.sent.map(({ url }) => url)).toEqual(['https://api.stripe.com/v1/customers?limit=2', 'https://api.stripe.com/v1/customers?starting_after=cus_2&limit=2']);
     expect(second.next).toBeUndefined();
   });
+
+  const after = { starting_after: {}, limit: {} };
+  const total = { total: { type: 'integer' } };
+  const openRule = async (list: object, bodies: unknown[], pagination: object | undefined, headers: HeadersInit = {}) => {
+    const document = read({ paths: { '/people': { get: list } } }, pagination && { version: 1, defaults: { pagination } });
+    const kit = connect(document, bodies.map((body) => () => json(body, { headers })));
+    const resource = kit.resource('/people');
+    const first = await kit.client.list(resource, { pageSize: 2 });
+    return { kit, resource, first };
+  };
+  const byTotal = { style: 'cursor', parameter: 'starting_after', sizeParameter: 'limit', totalAt: 'total' };
+
+  it('a total alone tells that the list goes on after its last record [spec: paging/after-the-last-record]', async () => {
+    const list = { ...envelope(total), parameters: query(after) };
+    const { kit, resource, first } = await openRule(list, [{ data: people(2), total: 3 }, { data: people(1, 3), total: 3 }], byTotal);
+    const second = await kit.client.list(resource, { pageSize: 2, position: first.next });
+
+    expect(kit.sent[1].url).toBe(`${HOME}/people?starting_after=2&limit=2`);
+    expect(second).toEqual({ records: people(1, 3), total: 3, pageSize: 2, isNumbered: false });
+    expect((await openRule(list, [{ data: people(2), total: 2 }], byTotal)).first).not.toHaveProperty('next');
+  });
+
+  it('a link is followed when an adapter names only the total', async () => {
+    const link = `<${HOME}/people?starting_after=x>; rel="next"`;
+    const { first } = await openRule({ ...envelope(total), parameters: query(after) }, [{ data: people(2), total: 3 }], byTotal, { link });
+
+    expect(first.next).toEqual({ url: `${HOME}/people?starting_after=x` });
+  });
+
+  it('a list that cannot be continued says why [spec: paging/no-way-to-the-next-page]', async () => {
+    const more = { ...envelope({ has_more: { type: 'boolean' } }), parameters: query(after) };
+    const names = [{ name: 'Ada' }, { name: 'Alan' }];
+
+    const unnamed = (await openRule(more, [{ data: names, has_more: true }], undefined)).first;
+    expect(unnamed).toMatchObject({ deadEnd: 'record-not-identified' });
+    expect(unnamed).not.toHaveProperty('next');
+
+    const silent = { ...envelope({}), parameters: query(after) };
+    expect((await openRule(silent, [{ data: people(2) }], undefined)).first.deadEnd).toBe('next-not-given');
+    expect((await openRule(silent, [{ data: people(1) }], undefined)).first).not.toHaveProperty('deadEnd');
+    expect((await openRule({ ...envelope(total) }, [{ data: people(2), total: 9 }], undefined)).first.deadEnd).toBe('next-not-given');
+    expect((await openRule({ ...envelope(total) }, [{ data: people(2), total: 9 }], { style: 'none' })).first).not.toHaveProperty('deadEnd');
+  });
 });

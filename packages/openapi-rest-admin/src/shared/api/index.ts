@@ -19,4 +19,5 @@ export {
   type UnassignedReason,
 } from './openapi';
 export { PathParamResolver } from './PathParamResolver';
+export { readApi } from './readApi';
 export { identifierOf, prepareRequest, recordPage, recordPageOf } from './requests';

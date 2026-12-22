@@ -11,13 +11,13 @@ const paging = [
   { name: 'limit', in: 'query', schema: { type: 'integer' } },
 ];
 
-function serve(name: string, count = 1, extra: Partial<ServiceConfig> = {}) {
+function serve(name: string, count = 1, extra: Partial<ServiceConfig> = {}, parameters = paging) {
   const origin = `https://${name}.example.com`;
   const document = {
     openapi: '3.0.3',
     info: { title: name, version: '1' },
     servers: [{ url: origin }],
-    paths: { '/people': { get: listOf(person, { parameters: paging }) }, '/people/{id}': { get: answers(person) } },
+    paths: { '/people': { get: listOf(person, { parameters }) }, '/people/{id}': { get: answers(person) } },
     components: { securitySchemes: { key: { type: 'apiKey', in: 'header', name: 'X-Key' } } },
   };
   const received: Request[] = [];
@@ -85,6 +85,13 @@ it('an empty page after a full one says that the list has ended [spec: paging/en
   expect(await page.findByText('There are no more records')).toBeTruthy();
   await user.click(page.getByRole('button', { name: 'Previous' }));
   expect(await page.findByText('ada 10')).toBeTruthy();
+});
+
+it('a list that cannot be continued says why [spec: paging/no-way-to-the-next-page]', async () => {
+  const cursor = ['after', 'limit'].map((name) => ({ name, in: 'query', schema: { type: 'string' } }));
+  const page = show(serve('ada', 10, {}, cursor).service);
+  expect(await page.findByText(/^There may be more records/)).toBeTruthy();
+  expect(page.queryByRole('button', { name: 'Next' })).toBeNull();
 });
 
 it('says that no document is configured instead of opening another', async () => {

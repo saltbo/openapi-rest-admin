@@ -1,4 +1,4 @@
-# ADR 0005: The interface lives in a shadow root
+# ADR 0006: The interface lives in a shadow root
 
 - Status: accepted
 - Date: 2026-12-22

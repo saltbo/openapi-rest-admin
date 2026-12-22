@@ -7,12 +7,12 @@ import { describeForm } from '../formSchema';
 
 afterEach(cleanup);
 
-function show(schema: object) {
+function show(schema: object, initial?: unknown) {
   const requestBody = { content: { 'application/json': { schema: { type: 'object', ...schema } } } };
   const people = resourceAt(readPaths({ '/people': { get: listOf(person), post: { ...answers(person), requestBody } } }), '/people');
   const onSubmit = vi.fn();
   render(
-    <BodyForm form={describeForm(people.operations.create!, people)} onChange={() => {}} onSubmit={onSubmit}>
+    <BodyForm form={describeForm(people.operations.create!, people)} initial={initial} onChange={() => {}} onSubmit={onSubmit}>
       <button type="submit">Create</button>
     </BodyForm>,
   );
@@ -58,4 +58,13 @@ it('labels a yes or no, and the value of a chosen kind', async () => {
   await user.type(screen.getByRole('spinbutton'), '5');
   await submit();
   expect(onSubmit).toHaveBeenLastCalledWith({ proxied: true, ttl: 5 });
+});
+
+it('takes an empty set of pairs for the choice that holds pairs', async () => {
+  const problems = vi.spyOn(console, 'error');
+  const { onSubmit, submit } = show({ properties: { labels: { anyOf: [{ type: 'string', enum: [''] }, { type: 'object', additionalProperties: { type: 'string' } }] } } }, { labels: {} });
+  expect(screen.getByRole('button', { name: 'Add field' })).toBeTruthy();
+  await submit();
+  expect(onSubmit.mock.lastCall![0]).toEqual({ labels: {} });
+  expect(problems).not.toHaveBeenCalled();
 });

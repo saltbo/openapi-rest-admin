@@ -28,3 +28,10 @@ Feature: Editing
     When they close it or go back
     Then they are asked whether to discard it
     And the form is as they left it when they choose to go on
+
+  @editing/nothing-where-a-value-belongs @unit
+  Scenario: A record that holds nothing in an optional field can be edited
+    Given a record with null in fields that the document describes only by their values
+    When a person opens it to edit another field
+    Then those fields are empty and do not keep the form from being sent
+    And they are sent only when the person fills them in

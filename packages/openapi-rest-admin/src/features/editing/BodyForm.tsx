@@ -1,12 +1,12 @@
 import Form from '@rjsf/core';
 import { type ErrorSchema, type RJSFValidationError, TranslatableString } from '@rjsf/utils';
-import validator from '@rjsf/validator-ajv8';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { ApiError, type ErrorDetail } from '~/shared/api';
 import { type Dictionary, useText } from '~/shared/lib/language';
 import type { FormDescription } from './formSchema';
 import { templates } from './theme/templates';
 import { fields, type FormContext, widgets } from './theme/widgets';
+import { validator } from './validator';
 
 interface BodyFormProps {
   form: FormDescription;

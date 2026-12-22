@@ -1,1 +1,1 @@
-export { createAdminInterface, default } from './dist/assets/openapi-rest-admin.mjs';
+export { createAdminInterface, default, readApi } from './dist/assets/openapi-rest-admin.mjs';

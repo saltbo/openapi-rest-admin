@@ -121,6 +121,19 @@ The button "Server and credentials" opens a panel where a person chooses one of 
 
 Credentials are kept in memory, so a reload asks for them again, and they are sent only to the address they were entered for. A session signed in through OIDC is sent to the server that was chosen when the person signed in, and a reload resumes it when the identity provider can be asked in a hidden frame. [ADR 0004](adr/0004-credentials-stay-in-memory-and-with-one-origin.md) gives the reasons and the limits.
 
+## Reading a Document Without the Interface
+
+`readApi` reads a document, and an adapter if there is one, into the resources the admin would show. The site uses it to simulate an API:
+
+```javascript
+import { readApi } from 'openapi-rest-admin';
+
+const api = await readApi('https://petstore3.swagger.io/api/v3/openapi.json', { adapter: '/adapters/petstore3.json' });
+api.resources.map((resource) => resource.id); // ['/pet']
+```
+
+It takes the `adapter` and `fetch` options of `createAdminInterface`, and a page with the script tag calls it as `OpenAPIRestAdmin.readApi`. [api.d.ts](../packages/openapi-rest-admin/api.d.ts) describes the result.
+
 ## Return Value
 
 The `createAdminInterface` function returns an object with the following methods:
@@ -151,7 +164,7 @@ OpenAPIRestAdmin.createAdminInterface('#app', config);
 
 ## Styles
 
-The styles are part of the script. The admin lives in a [shadow root](adr/0005-the-interface-lives-in-a-shadow-root.md), so it leaves the page's styles alone and the page's styles do not reach it. It is as wide as the element it is in and at least as high as the window. When it is the whole page, remove the `margin` of `body`.
+The styles are part of the script. The admin lives in a [shadow root](adr/0006-the-interface-lives-in-a-shadow-root.md), so it leaves the page's styles alone and the page's styles do not reach it. It is as wide as the element it is in and at least as high as the window. When it is the whole page, remove the `margin` of `body`.
 
 ## Language and Theme
 

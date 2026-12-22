@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { RuntimeConfig } from '../../index.d.ts';
+import { readApi } from '~/shared/api';
 import { Admin, createAdminRouter } from './Admin';
 import { createService } from './service';
 import styles from './styles.css?inline';
@@ -35,4 +36,5 @@ export function createAdminInterface(selector: string, config: RuntimeConfig): {
   };
 }
 
-export default { createAdminInterface };
+export { readApi };
+export default { createAdminInterface, readApi };

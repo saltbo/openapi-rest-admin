@@ -1,6 +1,8 @@
 import type { Adapter, RequestHooks } from './adapter';
+import type { Api, ReadApiOptions } from './api';
 
 export type * from './adapter';
+export type * from './api';
 
 export interface RuntimeConfig {
   /** The address of the OpenAPI document. */
@@ -26,11 +28,14 @@ export interface RuntimeConfig {
 /** Shows the admin inside the first element that the selector finds, in place of what the element holds. */
 export declare function createAdminInterface(selector: string, config: RuntimeConfig): { unmount: () => void };
 
+/** Reads the document into the resources the admin would show, without an interface. The first argument is the address of the document. */
+export declare function readApi(openapiDocUrl: string, options?: ReadApiOptions): Promise<Api>;
+
 declare global {
   interface Window {
-    OpenAPIRestAdmin: { createAdminInterface: typeof createAdminInterface };
+    OpenAPIRestAdmin: { createAdminInterface: typeof createAdminInterface; readApi: typeof readApi };
   }
 }
 
-declare const _default: { createAdminInterface: typeof createAdminInterface };
+declare const _default: { createAdminInterface: typeof createAdminInterface; readApi: typeof readApi };
 export default _default;

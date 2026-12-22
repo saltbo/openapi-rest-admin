@@ -21,7 +21,7 @@ export function Pager({ shown, state, sizes, canGoBack, onPrevious, onNext, onCh
   const sizeId = useId();
   const { position } = state;
   const page = 'page' in position ? position.page : undefined;
-  const { records, total, pageSize, isNumbered, next } = shown;
+  const { records, total, pageSize, isNumbered, next, deadEnd } = shown;
   const isAlone = isFirstPage(position) && !next;
   const from = page === undefined ? 0 : (page - 1) * pageSize + 1;
   const pageCount = total === undefined ? 0 : Math.ceil(total / pageSize);
@@ -33,7 +33,7 @@ export function Pager({ shown, state, sizes, canGoBack, onPrevious, onNext, onCh
           ? t.range(from, from + records.length - 1, total)
           : total !== undefined
             ? t.items(total)
-            : isAlone
+            : isAlone && !deadEnd
               ? t.items(records.length)
               : page !== undefined && t.pageNumber(page)}
       </p>
@@ -74,6 +74,7 @@ export function Pager({ shown, state, sizes, canGoBack, onPrevious, onNext, onCh
           </div>
         )}
       </div>
+      {deadEnd && <p className="max-w-prose basis-full text-muted-foreground">{t.deadEnds[deadEnd]}</p>}
     </nav>
   );
 }

@@ -26,6 +26,7 @@ export type ParameterStyle = 'matrix' | 'label' | 'simple' | 'form' | 'spaceDeli
 export interface ApiBody {
   mediaType: string;
   schema: SchemaSource;
+  example?: unknown;
 }
 
 export interface FieldEncoding {

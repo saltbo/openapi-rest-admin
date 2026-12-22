@@ -4,12 +4,15 @@ import type { Values } from './serialize';
 
 export type PagePosition = { page: number } | { at: string | number } | { url: string };
 
+export type DeadEnd = 'record-not-identified' | 'next-not-given';
+
 export interface ResourcePage<T = any> {
   records: T[];
   total?: number;
   pageSize: number;
   isNumbered: boolean;
   next?: PagePosition;
+  deadEnd?: DeadEnd;
 }
 
 export interface PageAnswer {
@@ -44,12 +47,12 @@ export function readPage(resource: Resource, position: PagePosition, pageSize: n
   const hasTotal = total !== undefined && Number.isFinite(total);
   const isNumbered = hasTotal && 'page' in position && pagination.sizeParameter !== undefined && ['page', 'offset'].includes(pagination.style);
   const next = findNext(resource, position, pageSize, answer, hasTotal ? total : undefined);
-  return { records: answer.records, pageSize, isNumbered, ...(hasTotal && { total }), ...(next && { next }) };
+  return { records: answer.records, pageSize, isNumbered, ...(hasTotal && { total }), ...(typeof next === 'string' ? { deadEnd: next } : next && { next }) };
 }
 
-function findNext(resource: Resource, position: PagePosition, pageSize: number, answer: PageAnswer, total?: number): PagePosition | undefined {
+function findNext(resource: Resource, position: PagePosition, pageSize: number, answer: PageAnswer, total?: number): PagePosition | DeadEnd | undefined {
   const { pagination } = resource;
-  const saysWhere = pagination.isDeclared && (pagination.style === 'none' || pagination.totalAt || pagination.nextAt);
+  const saysWhere = pagination.isDeclared && (pagination.style === 'none' || pagination.nextAt || (pagination.totalAt && pagination.style !== 'cursor'));
   if (answer.link && !saysWhere) {
     const [next] = LinkHeader.parse(answer.link).rel('next');
     return next && { url: next.uri };
@@ -59,15 +62,23 @@ function findNext(resource: Resource, position: PagePosition, pageSize: number, 
   }
   const hasMore = pagination.moreAt ? valueAt(answer.body, pagination.moreAt) : undefined;
   if (hasMore === false) return undefined;
-  if (pagination.nextAt) return readNext(valueAt(answer.body, pagination.nextAt), pagination.nextAt.at(-1)!, pagination.style);
-  if (pagination.style === 'cursor') return hasMore ? followRecord(resource, answer.records) : undefined;
+  if (pagination.nextAt) {
+    const next = readNext(valueAt(answer.body, pagination.nextAt), pagination.nextAt.at(-1)!, pagination.style);
+    return next ?? (hasMore ? 'next-not-given' : undefined);
+  }
+  const isFull = answer.records.length > 0 && (!pagination.sizeParameter || answer.records.length >= pageSize);
+  const isCutShort = total !== undefined && 'page' in position && answer.records.length < total;
+  if (pagination.style === 'cursor') {
+    if (hasMore || isCutShort || (total !== undefined && !('page' in position) && isFull)) return followRecord(resource, answer.records);
+    return hasMore === undefined && total === undefined && isFull ? 'next-not-given' : undefined;
+  }
   if (pagination.style === 'offset' && !pagination.sizeParameter) {
     const end = ('at' in position ? Number(position.at) : 0) + answer.records.length;
     return answer.records.length > 0 && !(total !== undefined && end >= total) ? { at: end } : undefined;
   }
-  if (pagination.style === 'none' || !('page' in position)) return undefined;
+  if (pagination.style === 'none') return (hasMore || isCutShort) && !pagination.isDeclared ? 'next-not-given' : undefined;
+  if (!('page' in position)) return undefined;
   if (total !== undefined && position.page * answer.records.length >= total) return undefined;
-  const isFull = answer.records.length > 0 && (!pagination.sizeParameter || answer.records.length >= pageSize);
   return hasMore || isFull ? { page: position.page + 1 } : undefined;
 }
 
@@ -79,9 +90,9 @@ function readNext(value: any, field: string, style: string): PagePosition | unde
   return style === 'none' ? undefined : { at: next };
 }
 
-function followRecord(resource: Resource, records: unknown[]): PagePosition | undefined {
-  const id = resource.identifier.recognized ? valueAt(records.at(-1), resource.identifier.at) : undefined;
-  return typeof id === 'string' || typeof id === 'number' ? { at: id } : undefined;
+function followRecord(resource: Resource, records: unknown[]): PagePosition | DeadEnd {
+  const id = valueAt(records.at(-1), resource.identifier.recognized ? resource.identifier.at : ['id']);
+  return typeof id === 'string' || typeof id === 'number' ? { at: id } : 'record-not-identified';
 }
 
 function sizeParameterOf({ pagination, operations }: Resource): ApiParameter | undefined {

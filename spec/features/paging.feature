@@ -26,6 +26,13 @@ Feature: Paging
     When the next page is asked for
     Then the request asks for the records after the last one shown
 
+  @paging/no-way-to-the-next-page @unit
+  Scenario: A list that cannot be continued says why
+    Given a list that may have more records than it shows
+    When neither the document, an adapter, nor the response gives a way to them
+    Then no next page is offered
+    And the admin says what is missing
+
   @paging/end-of-a-list-without-a-total @unit
   Scenario: An empty page after a full one says that the list has ended
     Given a list that gives no total and whose last page is full

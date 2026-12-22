@@ -74,6 +74,11 @@ describe('the form for a new record', () => {
     expect(schema.properties!.type).not.toHaveProperty('anyOf');
   });
 
+  it('does not name the fields of a choice that has none', () => {
+    const { schema } = formOf({ source: { anyOf: [{ type: 'object', properties: {} }, { type: 'object', properties: { id: { type: 'string', readOnly: true } } }] } });
+    for (const variant of (schema.properties as any).source.anyOf) expect(variant).not.toHaveProperty('properties');
+  });
+
   it('gives a field without a description a place for JSON', () => {
     const { uiSchema } = formOf({ metadata: { type: 'object' }, anything: {}, name: { type: 'string' } });
     expect(uiSchema).toMatchObject({ metadata: { 'ui:field': 'JsonField' }, anything: { 'ui:field': 'JsonField' }, name: {} });
@@ -92,6 +97,26 @@ describe('what an edited record sends', () => {
     const { operation } = createOf({ properties });
     const read = { id: 7, name: null, note: null, home: { city: 'London', code: 'x' }, created: 'today' };
     expect(acceptedPart(operation, read)).toEqual({ note: null, home: { city: 'London' } });
+  });
+
+  it('leaves out what a record holds as null and the form does not take [spec: editing/nothing-where-a-value-belongs]', () => {
+    const address = { type: 'object', properties: { city: { type: 'string' }, line2: { type: 'string' }, note: { type: ['string', 'null'] } } };
+    const { operation } = createOf({
+      properties: {
+        address: { anyOf: [address, { type: 'string', enum: [''] }] },
+        lines: { type: 'array', items: address },
+        labels: { type: 'object', additionalProperties: { type: 'string' } },
+        custom: { type: 'object', properties: { rows: { oneOf: [{ type: 'array', items: address }, address] } } },
+      },
+    });
+    const read = { city: 'London', line2: null, note: null };
+    const kept = { city: 'London', note: null };
+    expect(acceptedPart(operation, { address: read, lines: [read], labels: { a: 'x', b: null }, custom: { rows: [read] } })).toEqual({
+      address: kept,
+      lines: [kept],
+      labels: { a: 'x' },
+      custom: { rows: [kept] },
+    });
   });
 
   it('names only what changed, and clears what was emptied', () => {

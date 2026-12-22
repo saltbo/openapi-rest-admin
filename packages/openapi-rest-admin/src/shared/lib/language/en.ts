@@ -103,6 +103,11 @@ export const en = {
   nextPage: 'Next',
   paging: 'Pages',
   range: (from: number, to: number, total: number) => `${from.toLocaleString('en')}–${to.toLocaleString('en')} of ${total.toLocaleString('en')}`,
+  deadEnds: {
+    'record-not-identified':
+      'There are more records. This list goes on after its last record, and it is not known which field stands for a record. An adapter can name it as the identifier.',
+    'next-not-given': 'There may be more records. Neither the document nor the response says how to get to them. If the API can page this list, an adapter can say how.',
+  },
   pageNumber: (page: number) => `Page ${page.toLocaleString('en')}`,
   noRecords: 'No records yet',
   noRecordsHint: 'The API answered with an empty list.',

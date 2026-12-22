@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OpenAPIDocumentParser } from '../OpenAPIDocumentParser';
 import { PathParamResolver } from '../PathParamResolver';
+import { readApi } from '../readApi';
 import { answers, listOf, person } from '../openapi/__tests__/sampleApi';
 
 const operation = { tags: ['people'], responses: { 204: { description: 'Done' } } };
@@ -112,5 +113,25 @@ describe('PathParamResolver', () => {
 
   it('writes parameters into an address', () => {
     expect(PathParamResolver.buildPath('/people/{id}/pets/{petId}', { id: 'a/b' })).toBe('/people/a%2Fb/pets/{petId}');
+  });
+});
+
+describe('readApi', () => {
+  it('gives the resources of a document without an interface [spec: resources/read-without-the-interface]', async () => {
+    const example = [{ id: 1, name: 'Ada' }];
+    const described = { get: listOf(person), post: operation };
+    const list = { get: { responses: { 200: { description: 'OK', content: { 'application/json': { schema: { type: 'array', items: person }, examples: { all: { value: example } } } } } } } };
+    const files: Record<string, unknown> = {
+      'https://docs.example.com/openapi.json': { ...sample, paths: { '/people': { ...described, ...list }, '/pets': { get: listOf(person) } } },
+      [`${window.location.origin}/adapter.json`]: { version: 1, resources: { '/pets': { hidden: true } } },
+    };
+    const supplied = vi.fn(async (address: unknown) => Response.json(files[String(address)]));
+
+    const api = await readApi('https://docs.example.com/openapi.json', { adapter: '/adapter.json', fetch: supplied });
+
+    expect(api.resources.map(({ id }) => id)).toEqual(['/people']);
+    expect(api.resources[0].operations.list.response?.example).toEqual(example);
+    expect(api.resources[0].operations.create?.path).toBe('/people');
+    expect(supplied).toHaveBeenCalledTimes(2);
   });
 });

@@ -101,6 +101,10 @@ export const zhCN: Dictionary = {
   nextPage: '下一页',
   paging: '分页',
   range: (from, to, total) => `第 ${from.toLocaleString('zh-CN')}–${to.toLocaleString('zh-CN')} 条，共 ${total.toLocaleString('zh-CN')} 条`,
+  deadEnds: {
+    'record-not-identified': '还有更多记录。这个列表要从最后一条记录之后继续，但无法确定哪个字段代表一条记录。可以在适配器中用 identifier 指定。',
+    'next-not-given': '可能还有更多记录，但文档和响应都没有说明如何取得。如果这个 API 能够翻页，可以在适配器中说明。',
+  },
   pageNumber: (page) => `第 ${page.toLocaleString('zh-CN')} 页`,
   noRecords: '还没有记录',
   noRecordsHint: 'API 返回了空列表。',

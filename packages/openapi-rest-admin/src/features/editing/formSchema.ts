@@ -50,19 +50,31 @@ export function changedPart(operation: ApiOperation, before: Raw, after: Raw): R
 }
 
 function writablePart(value: unknown, schema: Schema): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const variant = closestVariant(value, schema);
+  if (variant) return writablePart(value, variant);
   if (Array.isArray(value)) return value.map((item) => writablePart(item, ((schema as Raw).items ?? {}) as Schema));
-  if (typeof value !== 'object' || value === null || !schema.properties) return value;
-  const properties = schema.properties as Record<string, Schema>;
+  const others = typeof schema.additionalProperties === 'object' ? (schema.additionalProperties as Schema) : undefined;
+  if (!schema.properties && !others) return value;
+  const properties = (schema.properties ?? {}) as Record<string, Schema>;
   const isWritable = (name: string, inner: unknown) => {
-    const field = properties[name];
+    const field = properties[name] ?? others;
     if (!field) return Boolean(schema.additionalProperties);
     return !field.readOnly && inner !== undefined && (inner !== null || Boolean(field.nullable) || isUndescribed(field));
   };
   return Object.fromEntries(
     Object.entries(value)
       .filter(([name, inner]) => isWritable(name, inner))
-      .map(([name, inner]) => [name, writablePart(inner, properties[name] ?? {})]),
+      .map(([name, inner]) => [name, writablePart(inner, properties[name] ?? others ?? {})]),
   );
+}
+
+function closestVariant(value: object, schema: Schema): Schema | undefined {
+  if (schema.properties) return undefined;
+  const type = Array.isArray(value) ? 'array' : 'object';
+  const variants = variantsOf([...(schema.anyOf ?? []), ...(schema.oneOf ?? [])] as Schema[]).filter((variant) => variant.type === type);
+  const known = (variant: Schema) => Object.keys(value).filter((name) => name in (variant.properties ?? {})).length;
+  return variants.sort((a, b) => known(b) - known(a))[0];
 }
 
 function inOrder(fields: [string, Schema][], { fields: shown, schema }: Resource): [string, Schema][] {
@@ -101,6 +113,7 @@ function writeSchema(declared: Schema, name?: string): RJSFSchema {
     const writable = Object.entries(source.properties as Record<string, Schema>).filter(([, field]) => !field.readOnly);
     base.properties = Object.fromEntries(writable.map(([key, field]) => [key, writeSchema(field, key)]));
     base.required = (source.required ?? []).filter((key) => writable.some(([other]) => other === key));
+    if (writable.length === 0) delete base.properties;
   }
   if (source.format === 'binary') base.type = ['string', 'object'];
   if (source.type === 'array') base.items = writeSchema((source.items ?? {}) as Schema);
