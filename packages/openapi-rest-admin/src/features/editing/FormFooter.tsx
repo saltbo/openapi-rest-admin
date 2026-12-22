@@ -17,7 +17,7 @@ export function FormFooter({ submit, isSending, note, onCancel }: FormFooterProp
         {isSending && <Spinner aria-label={t.loading} data-icon="inline-start" />}
         {submit}
       </Button>
-      <Button type="button" variant="outline" onClick={onCancel}>
+      <Button type="button" variant="outline" disabled={isSending} onClick={onCancel}>
         {t.cancel}
       </Button>
       {note && (

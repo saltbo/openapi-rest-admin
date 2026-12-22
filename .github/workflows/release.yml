@@ -132,6 +132,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -n "$(git ls-remote --tags origin "refs/tags/integrations/go/$VERSION")" ]; then exit 0; fi
           node scripts/set-version.ts "${VERSION#v}"
           git commit --all --message "chore: record version ${VERSION#v}"
           git tag "integrations/go/$VERSION"
@@ -140,7 +141,10 @@ jobs:
       - name: Record the version on master
         run: |
           git fetch origin master
-          git rebase origin/master
+          git switch --discard-changes --detach origin/master
+          node scripts/set-version.ts "${VERSION#v}"
+          if git diff --quiet; then exit 0; fi
+          git commit --all --message "chore: record version ${VERSION#v}"
           git push origin HEAD:master
 
       - run: gh release create "$VERSION" --verify-tag --generate-notes

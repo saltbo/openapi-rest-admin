@@ -30,14 +30,20 @@ export function GivenOnce({ title, values, onClose }: GivenOnceProps) {
               <dd className="flex items-start gap-2">
                 <code className="min-w-0 flex-1 select-all whitespace-pre-wrap wrap-anywhere rounded-lg border bg-muted p-3 font-mono text-xs">{text}</code>
                 {navigator.clipboard && (
-                  <Button variant="outline" aria-label={`${t.copy}: ${name}`} onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(name))}>
-                    <span aria-live="polite">{copied === name ? t.copied : t.copy}</span>
+                  <Button variant="outline" aria-label={`${t.copy}: ${name}`} onClick={() => void navigator.clipboard.writeText(text).then(
+                        () => setCopied(name),
+                        () => setCopied(undefined),
+                      )}>
+                    {copied === name ? t.copied : t.copy}
                   </Button>
                 )}
               </dd>
             </div>
           ))}
         </dl>
+        <p role="status" className="sr-only">
+          {copied && `${t.copied}: ${copied}`}
+        </p>
         <Button onClick={finish}>{t.done}</Button>
       </div>
       <LeaveGuard hasChanges={isWarning} question={t.leaveGivenQuestion} hint={t.leaveGivenHint} leave={t.close} stay={t.cancel} />

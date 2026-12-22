@@ -50,10 +50,14 @@ export function CreatePanel({ resource, page, onClose }: CreatePanelProps) {
     else onClose();
   });
 
+  const close = () => {
+    if (!create.isPending) onClose();
+  };
+
   if (given.length > 0) return <GivenOnce title={t.created} values={given} onClose={onClose} />;
 
   return (
-    <Panel title={t.newRecordOf(titleOf(resource.name))} description={operation.summary} isOpen onClose={onClose}>
+    <Panel title={t.newRecordOf(titleOf(resource.name))} description={operation.summary} isOpen onClose={close}>
       <SendProblem error={create.error} onRetry={() => create.mutate(create.variables!)} />
       {describesNoFields(form) && <p className="text-muted-foreground">{t.noFields}</p>}
       <BodyForm
@@ -62,7 +66,7 @@ export function CreatePanel({ resource, page, onClose }: CreatePanelProps) {
         onChange={() => (hasChanges.current = true)}
         onSubmit={(body) => create.mutate({ body: operation.requestBody ? (body ?? {}) : undefined })}
       >
-        <FormFooter submit={t.create} isSending={create.isPending} onCancel={onClose} />
+        <FormFooter submit={t.create} isSending={create.isPending} onCancel={close} />
       </BodyForm>
       <LeaveGuard hasChanges={hasChanges} />
     </Panel>

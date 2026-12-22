@@ -26,6 +26,14 @@ describe('what an API gives only when a record is added [spec: editing/given-onl
     expect(valuesGivenOnce(keys, { sent: {}, answer: undefined })).toEqual([]);
   });
 
+  it('is only what stands in the record or nowhere later, however each answer wraps it', () => {
+    const answer = { id: 'k1', secret: 'whole', message: 'Created' };
+    const wrapped = { message: 'Created', key: answer };
+
+    expect(valuesGivenOnce(enveloped, { sent: {}, answer: wrapped, readAgain: { answer: { message: 'Found', key: { id: 'k1', message: 'Created' } } } })).toEqual([{ name: 'key.secret', text: 'whole' }]);
+    expect(valuesGivenOnce(enveloped, { sent: {}, answer, readAgain: { answer: { key: { id: 'k1', message: 'Created' } } } })).toEqual([{ name: 'secret', text: 'whole' }]);
+  });
+
   it('leaves out what the person entered, and times', () => {
     const answer = { key: { id: 'k1', password: 'typed', createdAt: '2026-12-01T09:00:00Z', secret: 'whole' } };
     expect(valuesGivenOnce(enveloped, { sent: { password: 'typed' }, answer, readAgain: { answer: { key: { id: 'k1' } } } })).toEqual([{ name: 'key.secret', text: 'whole' }]);

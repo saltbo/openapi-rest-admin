@@ -11,18 +11,25 @@ export interface Creation {
   readAgain?: { answer: unknown };
 }
 
-const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
 
 export function valuesGivenOnce(resource: Resource, { sent, answer, readAgain }: Creation): GivenValue[] {
   const recordAt = placeOfRecord(resource, answer);
+  const shownLater = readAgain && textOfRecord(resource, readAgain.answer);
   return textsIn(answer)
     .filter(({ at, text }) => {
       const isInRecord = recordAt.every((name, index) => at[index] === name);
       const field = at.slice(recordAt.length);
       if (TIME.test(text) || (isInRecord && textOf(valueAt(sent, field)) === text)) return false;
-      return readAgain ? textOf(valueAt(readAgain.answer, at)) !== text : !isInRecord || !isDescribed(resource.schema, field);
+      if (!isInRecord) return !textOf(valueAt(readAgain?.answer, at));
+      return shownLater ? shownLater(field) !== text : !isDescribed(resource.schema, field);
     })
     .map(({ at, text }) => ({ name: at.join('.'), text }));
+}
+
+function textOfRecord(resource: Resource, answer: unknown) {
+  const recordAt = placeOfRecord(resource, answer);
+  return (field: string[]) => textOf(valueAt(answer, [...recordAt, ...field]));
 }
 
 function placeOfRecord({ recordAt, listAt }: Resource, answer: unknown): string[] {

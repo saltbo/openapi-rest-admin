@@ -156,8 +156,11 @@ it('what the API gives only when a record is added stays in sight until the pers
   const post = { ...answers(key), requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string' } } } } } } };
   const paths = { '/keys': { get: listOf(key), post }, '/keys/{id}': { get: answers(key) } };
   let isAdded = false;
+  let answerNow = () => {};
+  const answered = new Promise<void>((resolve) => (answerNow = resolve));
   const hooks = {
-    afterResponse: (_: Response, { method, path }: { method: string; path: string }) => {
+    afterResponse: async (_: Response, { method, path }: { method: string; path: string }) => {
+      if (method === 'POST') await answered;
       if (method === 'POST') isAdded = true;
       const record = { id: 7, name: 'ci' };
       if (path === '/keys/{id}') return Response.json(record);
@@ -167,6 +170,9 @@ it('what the API gives only when a record is added stays in sight until the pers
   const page = show(serve('ada', 1, { hooks }, [], {}, paths).service, '/r/keys?panel=new');
   await user.type(await page.findByLabelText('name'), 'ci');
   await user.click(page.getByRole('button', { name: 'Create' }));
+  await vi.waitFor(() => expect(page.getByRole('button', { name: 'Cancel' }).hasAttribute('disabled')).toBe(true));
+  await user.click(page.getByLabelText('Close'));
+  answerNow();
 
   expect(await page.findByText('only-now')).toBeTruthy();
   await user.click(page.getByLabelText('Close'));

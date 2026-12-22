@@ -16,6 +16,7 @@ export function useChange({ resource, page, record }: Target, use: OperationRole
   const { client } = useApi();
   const queries = useQueryClient();
   return useMutation<ApiAnswer, Error, Change>({
+    gcTime: 0,
     mutationFn: async ({ query, body }) => {
       const { operation, options } = prepareRequest(resource, use, page, resource.identifier.recognized ? record : undefined);
       return client.send(operation, { ...options, query, body });
