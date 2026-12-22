@@ -1,0 +1,17 @@
+packs: [project, testing, build, verification, frontend, cf-workers]
+features: spec/features
+tests: ["packages/**/*.test.ts", "e2e/**/*.spec.ts"]
+layers:
+  unit: ["packages/**/*.test.ts"]
+  e2e: ["e2e/**"]
+pyramid:
+  order: [[unit, e2e]]
+  anchored: [e2e]
+  reports: ["reports/*.xml", "packages/openapi-rest-admin/reports/*.xml"]
+  seconds: {e2e: 15, default: 1}
+public: ["packages/openapi-rest-admin/index.d.ts"]
+wrangler: apps/site/wrangler.jsonc
+waivers:
+  - rule: build/no-prose-comments
+    paths: ["packages/openapi-rest-admin/**"]
+    reason: the product's existing sources moved here unchanged; their comments leave with the parser and interface rewrites

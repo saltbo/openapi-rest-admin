@@ -7,11 +7,12 @@ This document explains how to use OpenAPI REST Admin as a standalone library, si
 First, build the standalone version of the library:
 
 ```bash
-pnpm run build:standalone
+pnpm --filter openapi-rest-admin build:standalone
 ```
 
-This will generate two files in the `dist/assets/` directory:
-- `openapi-rest-admin.js` - The JavaScript bundle
+This generates the package's files in `packages/openapi-rest-admin/dist/assets/`:
+- `openapi-rest-admin.js` - The bundle for a script tag
+- `openapi-rest-admin.mjs` - The bundle the package's entry imports
 - `openapi-rest-admin.css` - The CSS styles
 
 ## Usage
@@ -61,7 +62,8 @@ This will generate two files in the `dist/assets/` directory:
 If you're using a bundler, you can import the library as an ES module:
 
 ```javascript
-import { createAdminInterface } from 'openapi-rest-admin/dist/assets/openapi-rest-admin.js';
+import { createAdminInterface } from 'openapi-rest-admin';
+import 'openapi-rest-admin/dist/assets/openapi-rest-admin.css';
 
 const adminInterface = createAdminInterface('#app', {
     openapiDocUrl: 'https://api.example.com/openapi.json',

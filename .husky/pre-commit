@@ -1,0 +1,2 @@
+pnpm typecheck
+uvx --from "git+https://github.com/saltbo/bstack@3807951c593d217ac38321855ab8d7d1bee9c6d9#subdirectory=lint" bstack-lint

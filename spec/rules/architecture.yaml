@@ -1,0 +1,22 @@
+- id: openapi-rest-admin/site-uses-the-public-entry
+  level: error
+  source: adr:0001
+  always: true
+  message: The site imports the product only through the package's public entry and its published stylesheet.
+  fix: Export what the site needs from packages/openapi-rest-admin/index.js, or keep it in the site.
+  check: {engine: command, run: "pnpm exec depcruise apps --config .dependency-cruiser.cjs"}
+
+- id: openapi-rest-admin/no-console-tracing
+  level: error
+  source: spec:credentials/session-stays-out-of-the-console
+  message: The product traces to the console, which is how access tokens and request headers were exposed.
+  scope: {include: ["packages/openapi-rest-admin/app/**/*.{ts,tsx}"], exclude: [$tests]}
+  check:
+    engine: ast-grep
+    rule:
+      any:
+        - {pattern: "console.log($$$)"}
+        - {pattern: "console.debug($$$)"}
+        - {pattern: "console.info($$$)"}
+        - {pattern: "console.dir($$$)"}
+        - {pattern: "Log.setLogger($$$)"}

@@ -4,9 +4,9 @@ node_modules/
 .pnp.js
 
 # Build outputs
-/build/
-/.react-router/
-/dist/
+build/
+.react-router/
+dist/
 
 # Environment variables
 .env
@@ -55,6 +55,14 @@ tmp/
 temp/
 
 # Generated configuration files
-/public/config.json
+/packages/openapi-rest-admin/public/config.json
 
 /generated/prisma
+
+# Test reports
+reports/
+test-results/
+playwright-report/
+
+# Wrangler
+.wrangler/
