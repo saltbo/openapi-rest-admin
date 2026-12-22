@@ -17,7 +17,7 @@ test('the records of an API that needs a key are managed without one [spec: simu
   };
 
   await page.goto('/');
-  await page.getByRole('link', { name: 'Stripe Admin' }).click();
+  await page.getByRole('link', { name: /^Stripe/ }).click();
   await page.getByRole('navigation', { name: '资源' }).getByRole('link', { name: 'Customers', exact: true }).click();
   await expect(row('customer-10')).toBeVisible();
   await page.getByRole('button', { name: '下一页' }).click();
@@ -33,7 +33,7 @@ test('the records of an API that needs a key are managed without one [spec: simu
   await expect(row('Grace & Co')).toHaveCount(0);
 
   await row('Hopper & Co').getByRole('link', { name: 'customer-25' }).click();
-  await expect(page).toHaveURL(/\/stripe\/r\/v1\/customers\/customer-25$/);
+  await expect(page).toHaveURL(/\/s\/stripe\/r\/v1\/customers\/customer-25$/);
   await expect(page.getByRole('heading', { name: 'Hopper & Co', exact: true })).toBeVisible();
 
   await page.goBack();
@@ -47,18 +47,18 @@ test('the records of an API that needs a key are managed without one [spec: simu
 test('the site says whether its data is simulated or real [spec: simulation/says-which-data]', async ({ page }) => {
   const source = page.getByRole('complementary', { name: '数据来源' });
 
-  await page.goto('/r/books/3');
+  await page.goto('/live/s/bookstore/r/books/3');
   await expect(page.getByText('Italo Calvino')).toBeVisible();
   await expect(source).toContainText('真实 API');
   await expect(source).not.toContainText('模拟数据');
 
-  await page.goto('/stripe/r/v1/customers/customer-3');
+  await page.goto('/s/stripe/r/v1/customers/customer-3');
   await expect(page.getByText('customer-3').first()).toBeVisible();
   await expect(source).toContainText('模拟数据');
   await expect(source).not.toContainText('真实 API');
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/stripe/r/v1/customers');
+  await page.goto('/s/stripe/r/v1/customers');
   await page.getByRole('button', { name: '新建' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   const mark = page.getByRole('note').filter({ hasText: '模拟数据' });

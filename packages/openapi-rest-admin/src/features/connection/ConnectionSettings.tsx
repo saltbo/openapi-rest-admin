@@ -5,6 +5,7 @@ import { Badge } from '~/shared/ui/badge';
 import { Button } from '~/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '~/shared/ui/field';
 import { Input } from '~/shared/ui/input';
+import { Markdown } from '~/shared/ui/markdown';
 import { NativeSelect, NativeSelectOption } from '~/shared/ui/native-select';
 import { type AskedValue, ValueForm } from '~/shared/ui/value-form';
 
@@ -149,7 +150,7 @@ function CredentialEntry({ origin, name, scheme }: CredentialEntryProps) {
             aria-describedby={problem ? `${id}-problem` : undefined}
           />
           {problem && <FieldError id={`${id}-problem`}>{problem}</FieldError>}
-          {scheme.description && !isBasic && <FieldDescription className="line-clamp-3">{scheme.description}</FieldDescription>}
+          {scheme.description && !isBasic && <Markdown text={scheme.description} className="line-clamp-3 text-muted-foreground" />}
         </Field>
         {isBasic && (
           <Field>

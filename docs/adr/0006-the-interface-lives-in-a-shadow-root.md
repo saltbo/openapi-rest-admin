@@ -9,7 +9,7 @@ The admin is embedded in pages it does not own. Its stylesheet resets elements a
 
 ## Decision
 
-**`createAdminInterface` renders into an open shadow root** inside the element it is given, and starts by discarding what that element would inherit. The stylesheet is part of the bundle and is adopted by the shadow root, so a page adds one script and no stylesheet. Nothing is written to the page's `head`, `html`, or `body` styles, except that an open panel or dialog keeps the page from scrolling behind it.
+**`createAdminInterface` renders into an open shadow root** inside the element it is given, and starts by discarding what that element would inherit. The stylesheet is part of the bundle and is adopted by the shadow root, so a page adds one script and no stylesheet. Nothing is written to the page's `head`, `html`, or `body` styles, except that an open panel or dialog keeps the page from scrolling behind it. The admin is at least as high as the window, unless the page sets the custom property `--admin-height`, which a page with a header of its own sets to the height that is left. The reset leaves custom properties alone, so this one reaches the admin.
 
 **What opens over the page stays in the shadow root.** Menus, panels, and dialogs of Base UI go to `document.body` unless told otherwise, where the stylesheet does not reach. The build gives each of these portals the admin's own surface as its container, so that the installed shadcn/ui components remain as they were installed.
 

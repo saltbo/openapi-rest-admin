@@ -1,16 +1,17 @@
 import type { Faker } from '@faker-js/faker';
 import pluralize from 'pluralize';
+import { addressOf, emailOf, hostOf, ipv4Of, ipv6Of, phoneOf } from './fictional';
 
 const PEOPLE = ['account', 'assignee', 'author', 'client', 'contact', 'customer', 'employee', 'follower', 'member', 'owner', 'patient', 'person', 'student', 'user'];
 
 const TEXTS: [RegExp, (faker: Faker) => string][] = [
-  [/(^| )e ?mail( address)?$/, (faker) => faker.internet.email().toLowerCase()],
+  [/(^| )e ?mail( address)?$/, (faker) => emailOf(faker)],
   [/^(first|given) name$/, (faker) => faker.person.firstName()],
   [/^(last|family) name$|^surname$/, (faker) => faker.person.lastName()],
   [/^(full name|author|assignee|patient|employee)$/, (faker) => faker.person.fullName()],
   [/^(user name|username|login|nickname|nick name)$/, (faker) => faker.internet.username().toLowerCase()],
   [/^(company|organi[sz]ation|business)( name)?$/, (faker) => faker.company.name()],
-  [/(^| )(phone|mobile|fax)( number)?$/, (faker) => faker.phone.number({ style: 'international' })],
+  [/(^| )(phone|mobile|fax)( number)?$/, (faker) => phoneOf(faker)],
   [/^(title|subject|headline)$/, (faker) => faker.company.catchPhrase()],
   [/^(description|summary|note|notes|comment|body|message|content|text|bio)$/, (faker) => `${faker.company.catchPhrase()}.`],
   [/^(line ?1|street|street address|address)$/, (faker) => faker.location.streetAddress()],
@@ -19,7 +20,10 @@ const TEXTS: [RegExp, (faker: Faker) => string][] = [
   [/^country( code)?$/, (faker) => faker.location.countryCode()],
   [/^(postal|post|zip)( code)?$/, (faker) => faker.location.zipCode()],
   [/(^| )currency( code)?$/, (faker) => faker.finance.currencyCode()],
-  [/(^| )(url|uri|link|href|website)$/, (faker) => faker.internet.url()],
+  [/(^| )(url|uri|link|href|website)$/, addressOf],
+  [/(^| )ipv6( address)?$/, ipv6Of],
+  [/(^| )ip( address)?$|(^| )ipv4( address)?$/, ipv4Of],
+  [/(^| )(host|hostname|domain)( name)?$/, hostOf],
   [/^colou?r$/, (faker) => faker.color.rgb()],
   [/^(time ?zone)$/, (faker) => faker.location.timeZone()],
 ];

@@ -2,6 +2,7 @@ export interface ServiceEntry {
   id: string;
   name: string;
   group?: string;
+  description?: string;
   server: string;
   usesSignIn: boolean;
 }

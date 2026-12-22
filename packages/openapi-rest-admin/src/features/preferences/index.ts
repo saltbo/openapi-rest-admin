@@ -1,2 +1,2 @@
 export { PreferencesMenu } from './PreferencesMenu';
-export { PreferencesProvider, useShownTheme } from './PreferencesProvider';
+export { PreferencesProvider, useShownTheme, watchPreferences } from './PreferencesProvider';

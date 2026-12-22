@@ -1,4 +1,5 @@
 import type { FieldPlace, PaginationRule } from '../../../../adapter.d.ts';
+import { titleOf } from '~/shared/lib/names';
 import type { Adaptation } from './adapter';
 import { AdapterRules, type Declaration } from './AdapterRules';
 import { type Address, collectionKeyOf, endsInParameter, parseAddress, recordParametersOf } from './addresses';
@@ -37,6 +38,11 @@ interface Refusal {
   message: string;
 }
 
+const NO_RESOURCE: Refusal = {
+  reason: 'neither-collection-nor-record',
+  message: 'The address has no list and no records under it, so the operation belongs to no resource.',
+};
+
 export function inferResources(operations: ApiOperation[], reader: SchemaReader, adaptation: Adaptation): ResourceMap {
   const rules = new AdapterRules(adaptation, operations);
   const located = operations.map((operation) => ({ operation, address: parseAddress(operation.path) }));
@@ -72,6 +78,13 @@ export function inferResources(operations: ApiOperation[], reader: SchemaReader,
   for (const { operation, address } of [...located].sort((a, b) => Number(postsToRecord(a)) - Number(postsToRecord(b)))) {
     const refusal = assign(operation, address, collections, refusals, recordAddresses, rules);
     if (refusal) refused.set(operation, refusal);
+  }
+  const taken = Map.groupBy(located, ({ address }) => address.key);
+  for (const { operation, address } of located) {
+    if (refused.get(operation)?.reason !== 'neither-collection-nor-record' || taken.get(address.key)!.length > 1) continue;
+    const refusal = assignAction(operation, address, collections, rules);
+    if (refusal) refused.set(operation, refusal);
+    else refused.delete(operation);
   }
   const unassigned = operations.flatMap((operation) => {
     const refusal = refused.get(operation);
@@ -164,7 +177,7 @@ function readCollection(
     tags: [],
     operations: { ...declaration?.named, list },
     query: {},
-    actions: declaration?.actions ?? [],
+    actions: [...(declaration?.actions ?? [])],
     recordAddress: null,
     fields: shown.map((field) => allFields[known.indexOf(field)]),
     hiddenFields: hidden,
@@ -302,6 +315,21 @@ function assign(
   return null;
 }
 
+function assignAction(operation: ApiOperation, address: Address, collections: Map<string, Collection>, rules: AdapterRules): Refusal | null {
+  const recordIndex = address.segments.length - 2;
+  const collection = operation.method === 'POST' && address.parameters[recordIndex] ? collections.get(collectionKeyOf(address, recordIndex)) : undefined;
+  if (!collection || collection.recordsAreListed) return NO_RESOURCE;
+  const { resource } = collection;
+  const name = address.segments.at(-1)!;
+  const rule = rules.settingsOf(resource.id).actions[name];
+  if (rule) rules.fits(rule);
+  if (rule?.value === null || rule?.value.operation !== undefined) {
+    return { reason: 'left-out', message: `The adapter says that ${resource.name} has no such action.` };
+  }
+  resource.actions.push({ name, title: rule?.value.title ?? titleOf(name), operation, query: rules.queryOf(operation, rule?.value.query, `${rule?.at}/query`), onRecord: true });
+  return null;
+}
+
 function refuseOutsideCollection(
   operation: ApiOperation,
   collectionKey: string,
@@ -315,10 +343,7 @@ function refuseOutsideCollection(
   if (isRecordAddress || recordAddresses.has(collectionKey)) {
     return { reason: 'no-list', message: 'The document has no operation that lists these records.' };
   }
-  return {
-    reason: 'neither-collection-nor-record',
-    message: 'The address has no list and no records under it, so the operation belongs to no resource.',
-  };
+  return NO_RESOURCE;
 }
 
 function missingParametersOf(resource: Resource, address: Address): string[] {

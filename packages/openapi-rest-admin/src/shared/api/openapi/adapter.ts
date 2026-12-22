@@ -20,7 +20,7 @@ export type DefaultSettings = Members<Omit<DefaultRules, 'fields' | 'query'>> & 
 export type ResourceSettings = Members<Omit<ResourceRules, 'fields' | 'operations' | 'actions'>> & {
   fields: Members<NonNullable<ResourceRules['fields']>>;
   operations: Members<NonNullable<ResourceRules['operations']>>;
-  actions: Record<string, Placed<ActionRule>>;
+  actions: Record<string, Placed<ActionRule | null>>;
 };
 
 export interface Adaptation {

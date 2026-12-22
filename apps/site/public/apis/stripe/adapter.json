@@ -1,0 +1,14 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "defaults": {
+    "postToRecord": "update",
+    "identifier": "id",
+    "pagination": { "style": "cursor", "parameter": "page", "sizeParameter": "limit", "nextAt": "next_page" },
+    "fields": { "order": ["id", "name", "email", "description", "status", "amount", "currency", "created"] }
+  },
+  "resources": {
+    "/v1/customers": { "actions": { "funding_instructions": { "title": "Create funding instructions" } } },
+    "/v1/accounts": { "actions": { "login_links": { "title": "Create login link" } } }
+  }
+}

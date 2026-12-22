@@ -6,6 +6,9 @@ export type { Dictionary };
 
 export const LANGUAGES = { en: 'English', 'zh-CN': '简体中文' } as const;
 export type Language = keyof typeof LANGUAGES;
+export type TextInLanguages = string | Record<Language, string>;
+
+export const inLanguage = (text: TextInLanguages, language: Language): string => (typeof text === 'string' ? text : text[language]);
 
 const DICTIONARIES: Record<Language, Dictionary> = { en, 'zh-CN': zhCN };
 

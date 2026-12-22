@@ -4,6 +4,7 @@ import { useText } from '~/shared/lib/language';
 import { Checkbox } from '~/shared/ui/checkbox';
 import { Field, FieldDescription, FieldLabel } from '~/shared/ui/field';
 import { Input } from '~/shared/ui/input';
+import { Markdown } from '~/shared/ui/markdown';
 import { NativeSelect, NativeSelectOption } from '~/shared/ui/native-select';
 import { Textarea } from '~/shared/ui/textarea';
 
@@ -160,7 +161,8 @@ function JsonField({ fieldPathId, formData, onChange, name, schema, required, di
         onChange={(event) => change(event.target.value)}
       />
       <div id={`${id}__hint`}>
-        <FieldDescription>{[schema.description, t.jsonHint].filter(Boolean).join(' ')}</FieldDescription>
+        {schema.description && <Markdown text={schema.description} className="line-clamp-4 text-muted-foreground" />}
+        <FieldDescription>{t.jsonHint}</FieldDescription>
       </div>
     </Field>
   );

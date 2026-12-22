@@ -45,6 +45,20 @@ Feature: Simulated data
     When a visitor gives one
     Then only the records that match are listed
 
+  @simulation/fictional-contacts @unit
+  Scenario: Made-up contact data belongs to no one
+    Given a document whose records have e-mail addresses, web addresses, host names, IP addresses, or telephone numbers
+    When a visitor lists them
+    Then those values are made up in ranges that are reserved for examples
+    And the examples that the document gives stay as they are
+
+  @simulation/ordered-as-asked @unit
+  Scenario: A simulated list is ordered the way the visitor asks
+    Given a list that declares which field it can be sorted by, and in which direction
+    When a visitor asks for an order
+    Then the records come in that order, with numbers sorted as numbers and records without a value last
+    And a field that the records do not have leaves the order as it was
+
   @simulation/kept-as-entered @unit
   Scenario: A simulated record keeps what was entered
     Given an API that takes its records as a form, or as JSON

@@ -33,6 +33,15 @@ describe('lists', () => {
     expect(fieldNames(resource)).toEqual(['id', 'name']);
   });
 
+  it('reads flat records rather than the features of a map [spec: resources/flat-records-preferred]', () => {
+    const feature = { type: 'object', properties: { id: { type: 'string' }, geometry: { type: 'object' }, properties: person } };
+    const content = { 'application/geo+json': { schema: { type: 'array', items: feature } }, 'application/ld+json': { schema: people } };
+    const resource = resourceAt(readPaths({ '/people': { get: { responses: { 200: { content } } } } }), '/people');
+
+    expect(fieldNames(resource)).toEqual(['id', 'name']);
+    expect(resource.operations.list.response?.mediaType).toBe('application/ld+json');
+  });
+
   it('takes the only list of a collection whose records have addresses', () => {
     const get = envelope({ entries: people, tags: { type: 'array', items: { type: 'string' } } });
 
@@ -130,12 +139,41 @@ describe('operations', () => {
     expect(resourceAt(api, '/people').operations.list.parameters).toEqual([{ name: 'q', in: 'query', required: true, schema: { type: 'integer' } }]);
   });
 
+  it('that post to a word under a record are actions of the record [spec: resources/word-under-a-record-is-an-action]', () => {
+    const api = readPaths({
+      '/people': { get: listOf(person) },
+      '/people/{id}': { get: answers(person) },
+      '/people/{id}/send_reminder': { post: operation },
+      '/people/{id}/pets': { get: listOf(person), post: operation },
+      '/people/{id}/photo': { post: operation, delete: operation },
+      '/people/{id}/notes': { post: operation },
+      '/people/{id}/notes/{noteId}': { delete: operation },
+      '/people/import': { post: operation },
+      '/people/{id}/visits/latest': { post: operation },
+      '/zones': { get: listOf(person) },
+      '/zones/{type}': { get: listOf(person) },
+      '/zones/{type}/purge': { post: operation },
+    });
+
+    expect(resourceAt(api, '/people').actions).toMatchObject([{ name: 'send_reminder', title: 'Send reminder', operation: { path: '/people/{id}/send_reminder' }, onRecord: true }]);
+    expect(reasonsOf(api)).toEqual({
+      'GET /zones/{type}': 'not-a-record',
+      'POST /people/{id}/photo': 'neither-collection-nor-record',
+      'DELETE /people/{id}/photo': 'neither-collection-nor-record',
+      'POST /people/{id}/notes': 'no-list',
+      'DELETE /people/{id}/notes/{noteId}': 'no-list',
+      'POST /people/import': 'neither-collection-nor-record',
+      'POST /people/{id}/visits/latest': 'neither-collection-nor-record',
+      'POST /zones/{type}/purge': 'neither-collection-nor-record',
+    });
+  });
+
   it('that belong to no resource say why [spec: resources/left-out-operation-has-a-reason]', () => {
     const api = readPaths({
       '/people': { get: listOf(person), delete: operation, head: operation },
       '/people/{id}': { get: answers(person), post: operation },
       '/people/{personId}': { get: answers(person) },
-      '/people/{id}/activation': { post: operation },
+      '/groups/{id}/activation': { post: operation },
       '/groups': { post: operation },
       '/groups/{id}': { get: answers(person) },
       '/settings': { get: answers({ type: 'object', properties: { theme: { type: 'string' } } }), put: operation },
@@ -150,7 +188,7 @@ describe('operations', () => {
       'HEAD /people': 'method-outside-conventions',
       'POST /people/{id}': 'posts-to-a-record',
       'GET /people/{personId}': 'address-already-taken',
-      'POST /people/{id}/activation': 'neither-collection-nor-record',
+      'POST /groups/{id}/activation': 'neither-collection-nor-record',
       'POST /groups': 'no-list',
       'GET /groups/{id}': 'no-list',
       'GET /settings': 'not-a-list',
@@ -166,7 +204,7 @@ describe('operations', () => {
 
   it.each(Object.entries({ cloudflare, gitea, kubernetes, petstore, twilio }))('of %s are each assigned once or explained [spec: resources/left-out-operation-has-a-reason]', (_, document) => {
     const api = readText(document);
-    const assigned = api.resources.flatMap((resource) => Object.values(resource.operations));
+    const assigned = api.resources.flatMap((resource) => [...Object.values(resource.operations), ...resource.actions.map((action) => action.operation)]);
 
     expect(new Set([...assigned, ...api.unassigned.map((left) => left.operation)])).toEqual(new Set(api.operations));
     expect(assigned.length + api.unassigned.length).toBe(api.operations.length);
@@ -336,6 +374,7 @@ describe('paging', () => {
   it.each([
     ['page', ['page', 'per_page'], { data: people, total }, { style: 'page', parameter: 'page', sizeParameter: 'per_page', totalAt: ['total'] }],
     ['offset', ['offset', 'limit'], { data: people, meta: { type: 'object', properties: { totalCount: total } } }, { style: 'offset', parameter: 'offset', sizeParameter: 'limit', totalAt: ['meta', 'totalCount'] }],
+    ['cursor under its own name', ['cursor'], { data: people, result_info: { type: 'object', properties: { cursor: { type: 'string' } } } }, { style: 'cursor', parameter: 'cursor', nextAt: ['result_info', 'cursor'] }],
     ['cursor', ['pageToken', 'pageSize'], { data: people, nextPageToken: { type: 'string' } }, { style: 'cursor', parameter: 'pageToken', sizeParameter: 'pageSize', nextAt: ['nextPageToken'] }],
     ['bracketed', ['page[number]', 'page[size]'], { data: people }, { style: 'page', parameter: 'page[number]', sizeParameter: 'page[size]' }],
     ['no', ['limit'], { data: people }, { style: 'none', sizeParameter: 'limit' }],

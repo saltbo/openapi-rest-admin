@@ -61,7 +61,7 @@ function OpenedService({ service: { config, session, waitsForSession }, inConsol
     <Opening text={t.openingApi} />
   );
   if (inConsole) return <ConsoleFrame offersSignIn={inConsole.usesSignIn} lead={inConsole.lead ?? <span className="truncate px-1 font-semibold">{config.siteTitle}</span>}>{instead}</ConsoleFrame>;
-  return <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center p-4">{instead}</main>;
+  return <main className="mx-auto flex min-h-(--admin-height,100dvh) max-w-2xl flex-col justify-center p-4">{instead}</main>;
 }
 
 function explain(error: Error, t: Dictionary): { title: string; message: string } {

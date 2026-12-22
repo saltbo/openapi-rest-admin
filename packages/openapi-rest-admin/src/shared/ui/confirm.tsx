@@ -15,7 +15,7 @@ import { Spinner } from './spinner';
 interface ConfirmProps {
   isOpen: boolean;
   title: string;
-  description: string;
+  description: ReactNode;
   confirm: string;
   cancel?: string;
   isDestructive?: boolean;
@@ -33,7 +33,7 @@ export function Confirm(props: ConfirmProps) {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="wrap-anywhere">{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogDescription render={<div />}>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>

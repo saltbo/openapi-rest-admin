@@ -1,0 +1,17 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "resources": {
+    "/pet": {
+      "operations": {
+        "list": { "operation": "GET /pet/findByStatus", "query": { "status": "available" } },
+        "replace": "PUT /pet"
+      },
+      "actions": {
+        "changeStatus": { "operation": "POST /pet/{petId}", "title": "Change name or status" }
+      },
+      "fields": { "order": ["id", "name", "status"] }
+    },
+    "/pet/findByTags": { "hidden": true }
+  }
+}

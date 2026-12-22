@@ -218,6 +218,17 @@ describe('a rule for one resource', () => {
     expect(Object.entries(resource.schema.properties!).map(([name, schema]) => [name, (schema as Record<string, unknown>)['x-order']])).toEqual([['note', 0], ['id', 1], ['name', 2]]);
   });
 
+  it('renames an action that the conventions give, or leaves it out [spec: adapters/actions-of-the-conventions]', () => {
+    const words = { ...paths, '/groups/{id}/archive': { post: done }, '/groups/{id}/purge': { post: done }, '/groups/{id}/close': { post: done } };
+    const api = adapted({ resources: { '/groups': { actions: { archive: { title: 'Put away' }, purge: null, end: { operation: 'POST /groups/{id}/close', title: 'End' } } } } }, words);
+
+    expect(resourceAt(api, '/groups').actions.map(({ name, title }) => [name, title])).toEqual([['end', 'End'], ['archive', 'Put away']]);
+    expect(reasonsOf(api)).toMatchObject({ 'POST /groups/{id}/purge': 'left-out' });
+    expect(mistakes(() => adapted({ resources: { '/groups': { actions: { merge: null } } } }, words))).toEqual({
+      'adapter#/resources/~1groups/actions/merge': 'By the conventions this resource has no action "merge". Name one in "operation".',
+    });
+  });
+
   it('hides the resource [spec: adapters/hidden-resource]', () => {
     const api = adapted({ resources: { '/people': { hidden: true, actions: { invite: { operation: 'POST /people/{id}/invitation' } } } } });
 
@@ -338,6 +349,13 @@ describe('a mistake', () => {
       'adapter#/resources/~1reports': 'The response holds "first", "second", and nothing says that it is the list of reports.',
       'adapter#/resources/~1files': 'The document does not describe a JSON response.',
     });
+  });
+
+  it.each(['list', 'read'])('that reads through an operation which may change something is refused, as its %s [spec: adapters/reading-changes-nothing]', (role) => {
+    const paths = { '/people': { get: listOf(person), delete: listOf(person) }, '/people/{id}': { get: answers(person), delete: answers(person) } };
+    const operation = role === 'list' ? 'DELETE /people' : 'DELETE /people/{id}';
+
+    expect(() => readPaths(paths, {}, { version: 1, resources: { '/people': { operations: { [role]: operation } } } })).toThrow(`${operation} may change something`);
   });
 
   it('in the places of a response is refused with its place', () => {

@@ -1,6 +1,7 @@
 import { base, en, Faker } from '@faker-js/faker';
 import type { Schema } from 'openapi-rest-admin';
 import RandExp from 'randexp';
+import { addressOf, emailOf, hostOf, ipv4Of, ipv6Of } from './fictional';
 import { isObject } from './places';
 import { textFor } from './textFor';
 
@@ -127,7 +128,7 @@ function generateText(schema: Schema, { name, owner }: Subject, example: unknown
   const format = schema.format ?? (MOMENT.test(name) && example === undefined ? 'date-time' : undefined);
   const text = textFor(faker, name, owner) ?? (typeof example === 'string' ? example : faker.word.noun());
   const sized = text.padEnd(minLength, text || '-').slice(0, maxLength);
-  const candidates = [format && textInFormat(format), sized, faker.internet.domainName(), faker.word.noun(), example];
+  const candidates = [format && textInFormat(format), sized, hostOf(faker), faker.word.noun(), example];
   return candidates.find((candidate): candidate is string => typeof candidate === 'string' && isAllowed(schema, candidate)) ?? (pattern && textLike(schema)) ?? sized;
 }
 
@@ -159,13 +160,15 @@ function textInFormat(format: string): string | undefined {
     'date-time': () => moment().replace(/\.\d+/, ''),
     date: () => moment().slice(0, 10),
     time: () => moment().slice(11, 19),
-    email: () => faker.internet.email().toLowerCase(),
+    email: () => emailOf(faker),
+    'idn-email': () => emailOf(faker),
     uuid: () => faker.string.uuid(),
-    uri: () => faker.internet.url(),
-    url: () => faker.internet.url(),
-    hostname: () => faker.internet.domainName(),
-    ipv4: () => faker.internet.ipv4(),
-    ipv6: () => faker.internet.ipv6(),
+    uri: () => addressOf(faker),
+    url: () => addressOf(faker),
+    hostname: () => hostOf(faker),
+    'idn-hostname': () => hostOf(faker),
+    ipv4: () => ipv4Of(faker),
+    ipv6: () => ipv6Of(faker),
     byte: () => btoa(faker.word.noun()),
   };
   return Object.hasOwn(formats, format) ? formats[format]() : undefined;

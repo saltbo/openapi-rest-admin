@@ -1,0 +1,46 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "defaults": { "identifier": ["metadata", "name"], "fields": { "order": ["metadata", "spec", "status"] } },
+  "resources": {
+    "/api/v1/namespaces": {
+      "actions": { "bindings": null },
+      "fields": { "order": ["metadata", "status", "spec"] }
+    },
+    "/api/v1/nodes": {
+      "fields": { "order": ["metadata", "status", "spec"] }
+    },
+    "/api/v1/namespaces/{namespace}/pods": {
+      "actions": { "binding": null, "eviction": { "title": "Evict" } },
+      "fields": { "order": ["metadata", "status", "spec"] }
+    },
+    "/apis/apps/v1/namespaces/{namespace}/deployments": {
+      "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/deployments/{name}/scale", "title": "Scale" } },
+      "fields": { "order": ["metadata", "status", "spec"] }
+    },
+    "/apis/apps/v1/namespaces/{namespace}/statefulsets": {
+      "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/statefulsets/{name}/scale", "title": "Scale" } },
+      "fields": { "order": ["metadata", "status", "spec"] }
+    },
+    "/apis/apps/v1/namespaces/{namespace}/replicasets": {
+      "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/replicasets/{name}/scale", "title": "Scale" } },
+      "fields": { "order": ["metadata", "status", "spec"] }
+    },
+    "/api/v1/namespaces/{namespace}/replicationcontrollers": {
+      "actions": { "scale": { "operation": "PUT /api/v1/namespaces/{namespace}/replicationcontrollers/{name}/scale", "title": "Scale" } },
+      "fields": { "order": ["metadata", "status", "spec"] }
+    },
+    "/api/v1/namespaces/{namespace}/configmaps": {
+      "fields": { "order": ["metadata", "data"] }
+    },
+    "/api/v1/namespaces/{namespace}/secrets": {
+      "fields": { "order": ["metadata", "type", "data"] }
+    },
+    "/api/v1/namespaces/{namespace}/serviceaccounts": {
+      "actions": { "token": { "title": "Create token" } }
+    },
+    "/apis/batch/v1/namespaces/{namespace}/jobs": {
+      "fields": { "order": ["metadata", "status", "spec"] }
+    }
+  }
+}

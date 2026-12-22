@@ -1,0 +1,13 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "defaults": { "identifier": "id" },
+  "resources": {
+    "/stations": { "fields": { "order": ["id", "name", "country_code", "address", "timezone"] } },
+    "/trips": { "fields": { "order": ["id", "origin", "destination", "departure_time", "arrival_time", "operator", "price"] } },
+    "/bookings": {
+      "actions": { "payment": { "title": "Pay for the booking" } },
+      "fields": { "order": ["id", "trip_id", "passenger_name", "has_bicycle", "has_dog"] }
+    }
+  }
+}

@@ -66,6 +66,7 @@ The `createAdminInterface` function accepts the following configuration options:
 |--------|------|-------------|---------|
 | `openapiDocUrl` | `string` | URL to your OpenAPI/Swagger document, in JSON or YAML | required |
 | `siteTitle` | `string` | The name at the top of the admin and in the title of the page | The title of the document, and the page keeps its own title |
+| `server` | `string` | The address of the API, in place of the servers in the document. Requests go to addresses under it and to no other, whatever the document or an operation says. A path such as `/api` is read against the page | The servers of the document |
 | `basename` | `string` | Base path for routing (useful if hosted under a subpath) | `'/'` |
 | `oidcIssuer` | `string` | OIDC issuer URL for authentication | - |
 | `oidcClientId` | `string` | OIDC client ID | - |
@@ -132,7 +133,7 @@ const api = await readApi('https://petstore3.swagger.io/api/v3/openapi.json', { 
 api.resources.map((resource) => resource.id); // ['/pet']
 ```
 
-It takes the `adapter` and `fetch` options of `createAdminInterface`, and a page with the script tag calls it as `OpenAPIRestAdmin.readApi`. [api.d.ts](../packages/openapi-rest-admin/api.d.ts) describes the result.
+It takes the `adapter` and `fetch` options of `createAdminInterface`, and a page with the script tag calls it as `OpenAPIRestAdmin.readApi`. It also runs outside a browser, such as in Node, when the address of the document is complete. The result has the `resources`, with their `actions`, and the `unassigned` operations with the reason for each. [api.d.ts](../packages/openapi-rest-admin/api.d.ts) describes it.
 
 ## Return Value
 
@@ -166,9 +167,24 @@ OpenAPIRestAdmin.createAdminInterface('#app', config);
 
 The styles are part of the script. The admin lives in a [shadow root](adr/0006-the-interface-lives-in-a-shadow-root.md), so it leaves the page's styles alone and the page's styles do not reach it. It is as wide as the element it is in and at least as high as the window. When it is the whole page, remove the `margin` of `body`.
 
+A page with a header of its own sets `--admin-height` on the element, or above it, to the height that is left, so that the admin does not reach below the window. Without it the height is `100dvh`:
+
+```html
+<div id="app" style="--admin-height: calc(100dvh - 3.5rem)"></div>
+```
+
 ## Language and Theme
 
-The admin is in English or Simplified Chinese, whichever the browser prefers, and follows the system's light or dark theme. A person can choose both in the header, and the choice is kept in `localStorage`. Text that comes from the API is shown as it is.
+The admin is in English or Simplified Chinese, whichever the browser prefers, and follows the system's light or dark theme. A person can choose both in the header, and the choice is kept in `localStorage`. Text that comes from the API is shown as it is, except that descriptions in the document are formatted from Markdown and the formatting of web pages, and nothing in them runs or loads.
+
+A page that wants to match the admin calls `watchPreferences`. The listener gets the language and the theme that are shown, now and at each change, also when it was made in another admin of the page or by the system's theme. It returns a function that stops it:
+
+```javascript
+const stop = OpenAPIRestAdmin.watchPreferences(({ language, theme }) => {
+  document.documentElement.lang = language;
+  document.documentElement.dataset.theme = theme;
+});
+```
 
 ## Troubleshooting
 

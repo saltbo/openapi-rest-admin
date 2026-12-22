@@ -22,6 +22,13 @@ Feature: Services
     Then the reason is shown
     And they can still switch to another service and manage its records
 
+  @services/first-page-explains @unit
+  Scenario: The first page of a console says what the console and its services are for
+    Given a configuration with an introduction and a line for each service, in one text or in each language
+    When a person opens the console
+    Then the introduction stands under the title and each service shows its line
+    And the texts are in the language of the interface, also after a person changes it
+
   @services/single-service-without-a-console @unit
   Scenario: A console with one service is the admin of that service
     Given a configuration with one service

@@ -27,7 +27,10 @@ export function readPagination(reader: SchemaReader, operation: ApiOperation): P
   const offset = pick(OFFSET);
   if (offset) return { style: 'offset', parameter: offset, ...shared };
   const cursor = pick(CURSOR);
-  if (cursor) return { style: 'cursor', parameter: cursor, ...shared };
+  if (cursor) {
+    const next = nextAt ?? findField(reader, response, [plain(cursor)]);
+    return { style: 'cursor', parameter: cursor, ...shared, ...(next && { nextAt: next }) };
+  }
   return { style: 'none', ...shared };
 }
 

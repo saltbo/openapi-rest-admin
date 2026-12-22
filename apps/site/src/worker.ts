@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import { authors, books } from './records';
 
 type DemoRecord = { id: number };
@@ -22,6 +23,7 @@ const collection = (records: DemoRecord[]) =>
     });
 
 const app = new Hono()
+  .use(cors())
   .route('/api/authors', collection(authors))
   .route('/api/books', collection(books));
 

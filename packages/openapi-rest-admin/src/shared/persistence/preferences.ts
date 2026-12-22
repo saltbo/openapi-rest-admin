@@ -23,6 +23,14 @@ export function readPreferences(): Preferences {
 
 export function writePreferences({ language, theme }: Preferences): void {
   browserStorage('localStorage')?.setItem(KEY, JSON.stringify({ v: VERSION, language, theme }));
+  for (const listener of listeners) listener({ language, theme });
+}
+
+const listeners = new Set<(preferences: Preferences) => void>();
+
+export function onPreferences(listener: (preferences: Preferences) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 function decode(stored: string): Preferences | null {

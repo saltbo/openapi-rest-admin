@@ -31,7 +31,7 @@ export function RecordTable({ resource, page, records, label, sorts = [], sort =
   const { pageOf } = useApi();
   const columns = columnsOf(resource);
   return (
-    <div className="@container/list rounded-lg border">
+    <div className="@container/list overflow-hidden rounded-lg border">
       <Table aria-label={label}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -39,7 +39,7 @@ export function RecordTable({ resource, page, records, label, sorts = [], sort =
               <SortableHead key={name} name={name} className={widthOf(index)} choices={sorts.filter((choice) => choice.field === name)} sort={sort} onSort={onSort} />
             ))}
             {rowMenu && (
-              <TableHead className="w-10">
+              <TableHead className="sticky right-0 w-10 bg-background">
                 <span className="sr-only">{t.actions}</span>
               </TableHead>
             )}
@@ -55,7 +55,7 @@ export function RecordTable({ resource, page, records, label, sorts = [], sort =
                 {columns.map((column, place) => {
                   const value = <ValueInCell value={record[column.name]} schema={column.schema} />;
                   return (
-                    <TableCell key={column.name} className={`max-w-72 truncate **:whitespace-nowrap ${widthOf(place)}`}>
+                    <TableCell key={column.name} className={`max-w-32 truncate @sm/list:max-w-72 **:whitespace-nowrap ${widthOf(place)}`}>
                       {place > 0 ? value : to ? (
                         <Link to={to} className="font-medium text-primary underline-offset-4 hover:underline">
                           {value}
@@ -70,7 +70,7 @@ export function RecordTable({ resource, page, records, label, sorts = [], sort =
                     </TableCell>
                   );
                 })}
-                {rowMenu && <TableCell className="py-1 text-right">{rowMenu(record, name)}</TableCell>}
+                {rowMenu && <TableCell className="sticky right-0 bg-background py-1 text-right">{rowMenu(record, name)}</TableCell>}
               </TableRow>
             );
           })}

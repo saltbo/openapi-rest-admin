@@ -32,6 +32,20 @@ describe('bodies [spec: requests/body-as-declared]', () => {
     expect(request.headers).toMatchObject({ 'content-type': contentType, accept: 'application/json' });
   });
 
+  it('a response is asked for in the form that is read [spec: resources/flat-records-preferred]', async () => {
+    const content = { 'application/geo+json': { schema: {} }, 'application/ld+json': { schema: { type: 'array', items: person } } };
+    const kit = kitFor({ '/people': { get: { responses: { 200: { content } } } } });
+    await kit.client.send(kit.resource('/people').operations.list);
+
+    expect(kit.sent[0].headers.accept).toBe('application/ld+json');
+  });
+
+  it('a record is never sent as a list of changes', async () => {
+    const request = await send({ 'application/json-patch+json': { schema: {} }, 'application/merge-patch+json': { schema: person } }, { id: 1 });
+
+    expect(request.headers['content-type']).toBe('application/merge-patch+json');
+  });
+
   it('a form declares how each field is written', async () => {
     const encoding = { nested: { style: 'deepObject', explode: true }, joined: { explode: false }, open: { allowReserved: true } };
     const body = {

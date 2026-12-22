@@ -4,6 +4,7 @@ import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Confirm } from '~/shared/ui/confirm';
 import { FieldGroup } from '~/shared/ui/field';
+import { Markdown } from '~/shared/ui/markdown';
 import { Panel } from '~/shared/ui/panel';
 import { useToastManager } from '~/shared/ui/toast';
 import { type FieldText, isFieldEmpty, readFieldText, ValueField, writeFieldText } from '~/shared/ui/value-field';
@@ -57,7 +58,7 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
   if (asked.length === 0 && describesNoFields(form)) {
     const send = () => run.mutate({ body: operation.requestBody && {} });
     return (
-      <Confirm isOpen title={question} description={operation.description ?? t.runHint} confirm={t.run} isWorking={run.isPending} onConfirm={send} onCancel={onClose}>
+      <Confirm isOpen title={question} description={<Markdown text={operation.description ?? t.runHint} className="max-h-48 overflow-y-auto text-left" />} confirm={t.run} isWorking={run.isPending} onConfirm={send} onCancel={onClose}>
         {run.error && <RequestError error={run.error} onRetry={send} />}
       </Confirm>
     );

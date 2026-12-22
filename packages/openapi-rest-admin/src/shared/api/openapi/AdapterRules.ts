@@ -16,6 +16,7 @@ export interface Declaration {
 }
 
 const NOTHING: ResourceSettings = { fields: {}, operations: {}, actions: {} };
+const READING = ['GET', 'HEAD', 'QUERY'];
 const signatureOf = ({ method, path }: ApiOperation) => `${method} ${path}`;
 
 export class AdapterRules {
@@ -23,6 +24,7 @@ export class AdapterRules {
   readonly declarations: Declaration[] = [];
   private readonly problems: DocumentProblem[] = [];
   private readonly fitting = new Set<string>();
+  private readonly conventional: { at: string; name: string }[] = [];
   private readonly owners = new Map<ApiOperation, string>();
   private readonly hiddenKeys = new Set<string>();
   private readonly bySignature: Map<string, ApiOperation>;
@@ -123,6 +125,9 @@ export class AdapterRules {
     for (const { at } of shared) {
       if (!this.fitting.has(at)) this.report(at, 'No resource of this document fits this rule.');
     }
+    for (const { at, name } of this.conventional) {
+      if (!this.fitting.has(at)) this.report(at, `By the conventions this resource has no action "${name}". Name one in "operation".`);
+    }
     if (this.problems.length > 0) throw new AdapterError(this.problems);
   }
 
@@ -145,7 +150,11 @@ export class AdapterRules {
     }
   }
 
-  private readAction(id: string, address: Address, name: string, { value, at }: Placed<ActionRule>): ResourceAction[] {
+  private readAction(id: string, address: Address, name: string, { value, at }: Placed<ActionRule | null>): ResourceAction[] {
+    if (!value?.operation) {
+      this.conventional.push({ at, name });
+      return [];
+    }
     const operation = this.claim(value.operation, `${at}/operation`, id, address);
     if (!operation) return [];
     const asked = recordParametersOf(id, operation.path);
@@ -178,6 +187,7 @@ export class AdapterRules {
     const asked = recordParametersOf(id, operation.path);
     const allowed = role === 'list' || role === 'create' ? 0 : 1;
     if (asked.length > allowed) this.report(at, tooManyValues(operation, asked, id));
+    else if ((role === 'list' || role === 'read') && !READING.includes(operation.method)) this.report(at, `${signatureOf(operation)} may change something, and the admin sends this request on its own. Name an operation that only reads.`);
     else if (role === 'read' && asked.length === 0) this.report(at, `The address of ${signatureOf(operation)} does not say which record to read.`);
     else return true;
     return false;

@@ -49,6 +49,12 @@ function withoutStyle(value: string, style?: string): string {
   return style === 'matrix' ? value.slice(value.indexOf('=') + 1) : value;
 }
 
+export function isListedByPlace(resource: Resource): boolean {
+  const { list } = resource.operations;
+  const values = Object.fromEntries(parametersOf(list.path).map((name) => [name, '']));
+  return placeOfRecord(resource, { operation: list, values }).collectionValues !== undefined;
+}
+
 export function placeOfRecord({ id }: Resource, { operation, values }: Route): { collectionValues?: Record<string, string>; identifier?: string } {
   const own = parametersOf(id);
   const given = Object.entries(values);

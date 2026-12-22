@@ -23,6 +23,7 @@ import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '~/shared/ui/field';
 import { Input } from '~/shared/ui/input';
+import { Markdown } from '~/shared/ui/markdown';
 
 const describedBy = (id: string) => `${id}__hint`;
 
@@ -69,7 +70,7 @@ function FieldTemplate(props: FieldTemplateProps) {
         {children}
         {(rawDescription || readonly || problems.length > 0) && (
           <div id={describedBy(id)} className="flex flex-col gap-1">
-            {rawDescription && <FieldDescription className="line-clamp-4 whitespace-pre-line">{rawDescription.trim()}</FieldDescription>}
+            {rawDescription && <Markdown text={rawDescription} className="line-clamp-4 text-sm text-muted-foreground" />}
             {readonly && <FieldDescription>{t.identifierFixed}</FieldDescription>}
             {problems.length > 0 && <FieldError>{problems.join(' ')}</FieldError>}
           </div>
@@ -80,7 +81,7 @@ function FieldTemplate(props: FieldTemplateProps) {
 }
 
 function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
-  const { title, description, properties, fieldPathId, onAddProperty, optionalDataControl, required, schema, uiSchema, formData, disabled, readonly } = props;
+  const { title, properties, fieldPathId, onAddProperty, optionalDataControl, required, schema, uiSchema, formData, disabled, readonly } = props;
   const t = useText();
   const isRoot = fieldPathId.path.length === 0;
   const itemNumber = itemNumberOf(fieldPathId);
@@ -103,7 +104,7 @@ function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
   if (isRoot) return <FieldGroup id={fieldPathId.$id}>{content}</FieldGroup>;
   return (
     <FieldSet id={fieldPathId.$id} className="gap-4 rounded-lg border p-4">
-      <GroupTitle title={titleIn(schema, itemNumber ? t.item(itemNumber) : title)} required={required && !itemNumber} description={description} control={optionalDataControl} />
+      <GroupTitle title={titleIn(schema, itemNumber ? t.item(itemNumber) : title)} required={required && !itemNumber} description={schema.description} control={optionalDataControl} />
       {(properties.length > 0 || canAdd) && <FieldGroup>{content}</FieldGroup>}
     </FieldSet>
   );
@@ -112,7 +113,7 @@ function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
 interface GroupTitleProps {
   title?: string;
   required?: boolean;
-  description?: ObjectFieldTemplateProps['description'];
+  description?: string;
   control?: ObjectFieldTemplateProps['optionalDataControl'];
 }
 
@@ -127,7 +128,7 @@ function GroupTitle({ title, required, description, control }: GroupTitleProps) 
             {required && <RequiredMark />}
           </FieldLegend>
         )}
-        {description && <div className="line-clamp-4 text-muted-foreground">{description}</div>}
+        {description && <Markdown text={description} className="line-clamp-4 text-muted-foreground" />}
       </div>
       {control}
     </div>
@@ -135,12 +136,11 @@ function GroupTitle({ title, required, description, control }: GroupTitleProps) 
 }
 
 function ArrayFieldTemplate(props: ArrayFieldTemplateProps) {
-  const { title, schema, uiSchema, items, canAdd, onAddClick, required, optionalDataControl, disabled, readonly, fieldPathId } = props;
+  const { title, schema, items, canAdd, onAddClick, required, optionalDataControl, disabled, readonly, fieldPathId } = props;
   const t = useText();
-  const description = getUiOptions(uiSchema).description ?? schema.description;
   return (
     <FieldSet id={fieldPathId.$id} className="gap-4 rounded-lg border p-4">
-      <GroupTitle title={titleIn(schema, title)} required={required} description={description} control={optionalDataControl} />
+      <GroupTitle title={titleIn(schema, title)} required={required} description={schema.description} control={optionalDataControl} />
       {items.length > 0 && <ol className="flex flex-col gap-3">{items}</ol>}
       {canAdd && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={onAddClick} disabled={disabled || readonly}>

@@ -1,0 +1,114 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "resources": {
+    "/repos/{username}": {
+      "operations": {
+        "list": "GET /users/{username}/repos",
+        "create": "POST /user/repos",
+        "read": "GET /repos/{owner}/{repo}",
+        "update": "PATCH /repos/{owner}/{repo}",
+        "delete": "DELETE /repos/{owner}/{repo}"
+      },
+      "identifier": "name",
+      "actions": {
+        "generate": null,
+        "merges": { "title": "Merge a branch" },
+        "dispatches": { "title": "Send a repository dispatch event" }
+      },
+      "fields": { "order": ["name", "full_name", "private", "description", "language", "visibility", "default_branch", "stargazers_count", "open_issues_count", "updated_at"] }
+    },
+    "/orgs": {
+      "operations": {
+        "list": "GET /user/orgs",
+        "read": "GET /orgs/{org}",
+        "update": "PATCH /orgs/{org}",
+        "delete": "DELETE /orgs/{org}"
+      },
+      "identifier": "login",
+      "fields": { "order": ["login", "id", "description"] }
+    },
+    "/users": { "identifier": "login", "fields": { "order": ["login", "id", "type", "site_admin"] } },
+    "/orgs/{org}/members": { "identifier": "login", "fields": { "order": ["login", "id", "type", "site_admin"] } },
+    "/notifications": {
+      "operations": {
+        "read": "GET /notifications/threads/{thread_id}",
+        "update": "PATCH /notifications/threads/{thread_id}",
+        "delete": "DELETE /notifications/threads/{thread_id}"
+      },
+      "identifier": "id",
+      "fields": { "order": ["id", "reason", "unread", "subject", "repository", "updated_at"] }
+    },
+    "/orgs/{org}/teams": { "fields": { "order": ["name", "slug", "description", "privacy", "permission"] } },
+    "/gists": {
+      "actions": {
+        "star": { "operation": "PUT /gists/{gist_id}/star", "title": "Star" },
+        "unstar": { "operation": "DELETE /gists/{gist_id}/star", "title": "Unstar" }
+      },
+      "fields": { "order": ["id", "description", "public", "files", "created_at", "updated_at"] }
+    },
+    "/repos/{owner}/{repo}/issues": {
+      "operations": { "list": { "operation": "GET /repos/{owner}/{repo}/issues", "query": { "state": "all" } } },
+      "actions": {
+        "lock": { "operation": "PUT /repos/{owner}/{repo}/issues/{issue_number}/lock", "title": "Lock" },
+        "unlock": { "operation": "DELETE /repos/{owner}/{repo}/issues/{issue_number}/lock", "title": "Unlock" }
+      },
+      "fields": { "order": ["number", "title", "state", "user", "labels", "assignee", "comments", "created_at", "updated_at"] }
+    },
+    "/repos/{owner}/{repo}/pulls": {
+      "operations": { "list": { "operation": "GET /repos/{owner}/{repo}/pulls", "query": { "state": "all" } } },
+      "actions": {
+        "merge": { "operation": "PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge", "title": "Merge" },
+        "update-branch": { "operation": "PUT /repos/{owner}/{repo}/pulls/{pull_number}/update-branch", "title": "Update branch" },
+        "codespaces": { "title": "Create a codespace" },
+        "copilot-code-review": null
+      },
+      "fields": { "order": ["number", "title", "state", "draft", "user", "head", "base", "merged_at", "created_at", "updated_at"] }
+    },
+    "/repos/{owner}/{repo}/releases": {
+      "fields": { "order": ["tag_name", "name", "draft", "prerelease", "published_at", "author"] }
+    },
+    "/repos/{owner}/{repo}/releases/{release_id}/assets": {
+      "operations": {
+        "read": "GET /repos/{owner}/{repo}/releases/assets/{asset_id}",
+        "update": "PATCH /repos/{owner}/{repo}/releases/assets/{asset_id}",
+        "delete": "DELETE /repos/{owner}/{repo}/releases/assets/{asset_id}"
+      },
+      "identifier": "id",
+      "fields": { "order": ["name", "label", "state", "content_type", "size", "download_count", "created_at"] }
+    },
+    "/repos/{owner}/{repo}/labels": { "fields": { "order": ["name", "color", "description", "default"] } },
+    "/repos/{owner}/{repo}/milestones": {
+      "fields": { "order": ["number", "title", "state", "open_issues", "closed_issues", "due_on"] }
+    },
+    "/repos/{owner}/{repo}/branches": { "identifier": "name", "fields": { "order": ["name", "protected", "commit"] } },
+    "/repos/{owner}/{repo}/commits": { "identifier": "sha", "fields": { "order": ["sha", "commit", "author", "committer"] } },
+    "/repos/{owner}/{repo}/collaborators": {
+      "identifier": "login",
+      "fields": { "order": ["login", "id", "role_name", "permissions"] }
+    },
+    "/repos/{owner}/{repo}/assignees": { "identifier": "login", "fields": { "order": ["login", "id", "type"] } },
+    "/repos/{owner}/{repo}/hooks": {
+      "actions": { "pings": { "title": "Ping" }, "tests": { "title": "Test push" } },
+      "fields": { "order": ["id", "name", "active", "events", "config", "updated_at"] }
+    },
+    "/repos/{owner}/{repo}/actions/workflows": {
+      "actions": { "dispatches": { "title": "Run workflow" } },
+      "fields": { "order": ["id", "name", "state", "path", "updated_at"] }
+    },
+    "/repos/{owner}/{repo}/actions/runs": {
+      "actions": { "deployment_protection_rule": null },
+      "fields": { "order": ["id", "display_title", "event", "status", "conclusion", "head_branch", "run_number", "created_at"] }
+    },
+    "/repos/{owner}/{repo}/actions/runs/{run_id}/jobs": {
+      "operations": { "read": "GET /repos/{owner}/{repo}/actions/jobs/{job_id}" },
+      "identifier": "id",
+      "fields": { "order": ["id", "name", "status", "conclusion", "started_at", "completed_at", "runner_name"] }
+    },
+    "/repos/{owner}/{repo}/commits/{ref}/check-runs": {
+      "operations": { "read": "GET /repos/{owner}/{repo}/check-runs/{check_run_id}" },
+      "identifier": "id",
+      "fields": { "order": ["id", "name", "status", "conclusion", "started_at", "completed_at"] }
+    }
+  }
+}

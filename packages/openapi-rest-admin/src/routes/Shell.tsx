@@ -28,7 +28,7 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignI
   useDocumentTitle(siteTitle && current && titleOf(current.name), siteTitle, consoleTitle);
 
   return (
-    <div className="@container/admin flex min-h-dvh flex-col">
+    <div className="@container/admin flex min-h-(--admin-height,100dvh) flex-col">
       <Header
         lead={
           <>
@@ -47,7 +47,7 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignI
         signInFor={sharesSignIn ? undefined : connection}
       />
       <div className="flex flex-1">
-        <aside className="sticky top-12 hidden h-[calc(100dvh-3rem)] w-64 shrink-0 overflow-y-auto border-r bg-sidebar p-3 @4xl/admin:block">
+        <aside className="sticky top-12 hidden h-[calc(var(--admin-height,100dvh)-3rem)] w-64 shrink-0 overflow-y-auto border-r bg-sidebar p-3 @4xl/admin:block">
           <Navigation current={current} />
         </aside>
         <main className="min-w-0 flex-1 p-4 @4xl/admin:px-8 @4xl/admin:py-6">

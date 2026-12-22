@@ -1,0 +1,19 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "defaults": {
+    "postToRecord": "update",
+    "identifier": "id",
+    "pagination": { "style": "cursor", "parameter": "page", "sizeParameter": "limit", "nextAt": "next_page" },
+    "fields": { "order": ["id", "name", "email", "role", "model", "status", "created_at"] }
+  },
+  "resources": {
+    "/models": { "fields": { "order": ["id", "owned_by", "created"] } },
+    "/files": { "fields": { "order": ["id", "filename", "purpose", "status", "bytes", "created_at"] } },
+    "/chat/completions": { "fields": { "order": ["id", "model", "created", "metadata"] } },
+    "/organization/audit_logs": { "fields": { "order": ["id", "type", "effective_at", "actor", "project"] } },
+    "/organization/projects/{project_id}/service_accounts": { "actions": { "api_keys": { "title": "Create API key" } } },
+    "/organization/webhook_endpoints": { "actions": { "test": { "title": "Send test event" } } },
+    "/webhook_endpoints": { "actions": { "test": { "title": "Send test event" } } }
+  }
+}

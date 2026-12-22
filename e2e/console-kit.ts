@@ -154,14 +154,14 @@ export interface RunningConsole {
   stop: () => Promise<void>;
 }
 
-export async function startConsole(config: object): Promise<RunningConsole> {
+export async function startConsole(config: object | string): Promise<RunningConsole> {
   const root = await mkdtemp(join(tmpdir(), 'console-'));
   await chmod(root, 0o755);
   let running: ChildProcess;
   let port = 0;
   let output = '';
-  const start = async (given: object) => {
-    await writeFile(join(root, 'console.yaml'), JSON.stringify(given));
+  const start = async (given: object | string) => {
+    await writeFile(join(root, 'console.yaml'), typeof given === 'string' ? given : JSON.stringify(given));
     running = run(root, port);
     running.stderr!.on('data', (chunk) => (output += chunk));
     port = await new Promise<number>((resolve, reject) => {
@@ -215,7 +215,8 @@ async function recordViolations(page: Page): Promise<string[]> {
 interface Kit {
   service: (traits: ServiceTraits) => Promise<FakeService>;
   provider: (traits?: Parameters<typeof startProvider>[0]) => Promise<FakeProvider>;
-  open: (config: object) => Promise<RunningConsole>;
+  open: (config: object | string) => Promise<RunningConsole>;
+  page: (html: string) => Promise<{ address: string }>;
 }
 
 export const test = base.extend<{ kit: Kit }>({
@@ -230,6 +231,7 @@ export const test = base.extend<{ kit: Kit }>({
       service: async (traits) => keep(await startService(traits)),
       provider: async (traits) => keep(await startProvider(traits)),
       open: async (config) => keep(await startConsole(config)),
+      page: async (html) => keep(await listen((_, response) => response.writeHead(200, { 'content-type': 'text/html' }).end(html))),
     });
     await Promise.all(running.map(({ stop }) => stop()));
     expect(violations).toEqual([]);

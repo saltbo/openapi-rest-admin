@@ -112,7 +112,7 @@ export class OpenAPIDocumentParser {
 }
 
 async function fetchAdapter(source: string, load: FetchDocument): Promise<unknown> {
-  const response = await loadFile(new URL(source, document.baseURI).href, load);
+  const response = await loadFile(new URL(source, globalThis.document?.baseURI).href, load);
   if (!response.ok) throw await refusedFile(response, `Failed to fetch the adapter ${source}: ${response.status} ${response.statusText}`);
   try {
     return parseText(await response.text());
@@ -122,7 +122,7 @@ async function fetchAdapter(source: string, load: FetchDocument): Promise<unknow
 }
 
 async function fetchApi(source: string, load: FetchDocument, adapter: unknown): Promise<ApiDescription> {
-  const url = new URL(source, document.baseURI).href;
+  const url = new URL(source, globalThis.document?.baseURI).href;
   const response = await loadFile(url, load);
   if (!response.ok) throw await refusedFile(response, `Failed to fetch OpenAPI document: ${response.statusText || response.status}`);
   return describeApi(readDocumentText(await response.text()), url, adapter);

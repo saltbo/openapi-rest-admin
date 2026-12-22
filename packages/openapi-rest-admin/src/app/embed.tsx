@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter } from 'react-router';
 import type { ConsoleConfig, ConsoleOptions } from '../../console.d.ts';
 import type { RuntimeConfig } from '../../index.d.ts';
+import { watchPreferences } from '~/features/preferences';
 import { readApi } from '~/shared/api';
 import { isServiceAddress, readConsoleConfig } from '~/shared/config';
 import { type Application, createAdmin, Running } from './Admin';
@@ -16,8 +17,9 @@ interface Mounted {
 }
 
 export function createAdminInterface(selector: string, config: RuntimeConfig): Mounted {
+  const admin = createAdmin(config);
   const page = mount(selector);
-  const stop = run(page.show, createAdmin(config), config.basename);
+  const stop = run(page.show, admin, config.basename);
   return {
     unmount: () => {
       page.unmount();
@@ -92,5 +94,5 @@ async function loadConfig(address: string): Promise<string> {
   return response.text();
 }
 
-export { isServiceAddress, readApi, readConsoleConfig };
-export default { createAdminInterface, createConsoleInterface, isServiceAddress, readApi, readConsoleConfig };
+export { isServiceAddress, readApi, readConsoleConfig, watchPreferences };
+export default { createAdminInterface, createConsoleInterface, isServiceAddress, readApi, readConsoleConfig, watchPreferences };

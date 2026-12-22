@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { embedAdmin } from './admin-page';
 
 type Raw = Record<string, any>;
 
@@ -81,9 +82,7 @@ export async function useShop(page: Page, config: object = {}): Promise<Shop> {
     ],
   }));
   const served: Shop = { orders, received: [] };
-  await page.route('**/config.json', (route) =>
-    route.fulfill({ json: { openapiDocUrl: `${shop}/openapi.json`, siteTitle: 'Shop Admin', adapter, ...config } }),
-  );
+  await embedAdmin(page, { openapiDocUrl: `${shop}/openapi.json`, siteTitle: 'Shop Admin', adapter, ...config });
   await page.route(`${shop}/**`, (route) => answer(route, served));
   return served;
 }

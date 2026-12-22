@@ -1,0 +1,51 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "resources": {
+    "/v2/droplets": { "fields": { "order": ["id", "name", "status", "region", "size_slug", "memory", "vcpus", "created_at"] } },
+    "/v2/domains": { "fields": { "order": ["name", "ttl", "ip_address"] } },
+    "/v2/domains/{domain_name}/records": { "fields": { "order": ["id", "type", "name", "data", "ttl"] } },
+    "/v2/databases": {
+      "identifier": "id",
+      "actions": {
+        "resize": { "operation": "PUT /v2/databases/{database_cluster_uuid}/resize", "title": "Resize" },
+        "maintenance": { "operation": "PUT /v2/databases/{database_cluster_uuid}/maintenance", "title": "Start maintenance" },
+        "install_update": { "operation": "PUT /v2/databases/{database_cluster_uuid}/install_update", "title": "Install the pending update" },
+        "upgrade": { "operation": "PUT /v2/databases/{database_cluster_uuid}/upgrade", "title": "Upgrade the major version" }
+      },
+      "fields": { "order": ["id", "name", "engine", "version", "status", "region", "size", "num_nodes"] }
+    },
+    "/v2/kubernetes/clusters": { "fields": { "order": ["id", "name", "status", "region", "version", "created_at"] } },
+    "/v2/apps": { "fields": { "order": ["id", "region", "live_url", "tier_slug", "updated_at"] } },
+    "/v2/volumes": { "fields": { "order": ["id", "name", "size_gigabytes", "region", "droplet_ids"] } },
+    "/v2/snapshots": { "fields": { "order": ["id", "name", "resource_type", "size_gigabytes", "created_at"] } },
+    "/v2/images": { "fields": { "order": ["id", "name", "distribution", "type", "public", "created_at"] } },
+    "/v2/firewalls": {
+      "actions": {
+        "droplets": { "operation": "POST /v2/firewalls/{firewall_id}/droplets", "title": "Add droplets" },
+        "removeDroplets": { "operation": "DELETE /v2/firewalls/{firewall_id}/droplets", "title": "Remove droplets" },
+        "tags": { "operation": "POST /v2/firewalls/{firewall_id}/tags", "title": "Add tags" },
+        "rules": { "operation": "POST /v2/firewalls/{firewall_id}/rules", "title": "Add rules" }
+      },
+      "fields": { "order": ["id", "name", "status", "created_at"] }
+    },
+    "/v2/load_balancers": {
+      "identifier": "id",
+      "actions": {
+        "droplets": { "operation": "POST /v2/load_balancers/{lb_id}/droplets", "title": "Add droplets" },
+        "removeDroplets": { "operation": "DELETE /v2/load_balancers/{lb_id}/droplets", "title": "Remove droplets" },
+        "forwarding_rules": { "operation": "POST /v2/load_balancers/{lb_id}/forwarding_rules", "title": "Add forwarding rules" }
+      },
+      "fields": { "order": ["id", "name", "status", "ip", "region", "size", "algorithm"] }
+    },
+    "/v2/cdn/endpoints": { "identifier": "id" },
+    "/v2/reserved_ips": { "identifier": "ip", "fields": { "order": ["ip", "region", "droplet", "locked"] } },
+    "/v2/reserved_ipv6": { "identifier": "ip" },
+    "/v2/tags": {
+      "identifier": "name",
+      "actions": { "resources": { "operation": "POST /v2/tags/{tag_id}/resources", "title": "Tag resources" } }
+    },
+    "/v2/projects": { "fields": { "order": ["id", "name", "environment", "purpose", "is_default"] } },
+    "/v2/vpcs": { "fields": { "order": ["id", "name", "region", "ip_range", "default"] } }
+  }
+}
