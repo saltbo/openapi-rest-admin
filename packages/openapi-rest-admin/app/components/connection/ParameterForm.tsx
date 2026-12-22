@@ -1,4 +1,5 @@
 import { Button, Form, Input, InputNumber, Select } from 'antd';
+import { useId } from 'react';
 import type { ApiOperation, ApiParameter, Schema } from '../../lib/core/openapi';
 import { type ApiConnection, requiredParametersOf } from '../../lib/core/openapi-reset-client/src';
 
@@ -10,6 +11,7 @@ interface ParameterFormProps {
 }
 
 export function ParameterForm({ connection, operation, preset = {}, onGiven }: ParameterFormProps) {
+  const formName = useId();
   const parameters = requiredParametersOf(operation);
   if (parameters.length === 0) return null;
   const given = connection.parametersOf(operation);
@@ -17,6 +19,7 @@ export function ParameterForm({ connection, operation, preset = {}, onGiven }: P
 
   return (
     <Form
+      name={formName}
       layout="vertical"
       initialValues={{ values: initialValues }}
       style={{ marginBottom: 16 }}

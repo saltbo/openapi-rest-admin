@@ -1,5 +1,5 @@
 import { Alert, Button, Divider, Form, Input, Select, Space, Tag, Typography } from 'antd';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useConnectionVersion } from '../../hooks/useConnectionVersion';
 import type { SecurityScheme } from '../../lib/core/openapi';
 import type { ApiConnection, Credential } from '../../lib/core/openapi-reset-client/src';
@@ -45,6 +45,7 @@ export function ConnectionSettings({ connection }: { connection: ApiConnection }
 function ServerForm({ connection }: { connection: ApiConnection }) {
   const { servers, selected } = connection;
   const [form] = Form.useForm<{ url: string; variables?: Record<string, string> }>();
+  const formName = useId();
   const [url, setUrl] = useState(selected.url);
   const [problem, setProblem] = useState<string>();
   const variables = Object.entries(servers.find((server) => server.url === url)!.variables);
@@ -60,7 +61,7 @@ function ServerForm({ connection }: { connection: ApiConnection }) {
   };
 
   return (
-    <Form form={form} layout="vertical" initialValues={selected} onFinish={apply}>
+    <Form form={form} name={formName} layout="vertical" initialValues={selected} onFinish={apply}>
       <Form.Item name="url" label="地址">
         <Select
           onChange={setUrl}
@@ -100,6 +101,7 @@ interface CredentialEntryProps {
 
 function CredentialEntry({ connection, origin, name, scheme }: CredentialEntryProps) {
   const [form] = Form.useForm<{ value: string; username: string; password?: string }>();
+  const formName = useId();
   const isEntered = connection.hasCredential(origin, name);
   const takesSession = scheme.type === 'oauth' || scheme.type === 'bearer';
 
@@ -117,7 +119,7 @@ function CredentialEntry({ connection, origin, name, scheme }: CredentialEntryPr
   };
 
   return (
-    <Form form={form} layout="vertical" onFinish={save} aria-label={name}>
+    <Form form={form} name={formName} layout="vertical" onFinish={save} aria-label={name}>
       <Space style={{ marginBottom: 8 }}>
         <Text strong>{name}</Text>
         {isEntered && <Tag color="green">已填写</Tag>}
