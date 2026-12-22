@@ -96,6 +96,7 @@ test('the code and the configuration of an admin open the same admin elsewhere [
   await page.getByRole('tab', { name: 'Console' }).click();
   const configuration = (await page.getByRole('region', { name: 'console.yaml' }).textContent())!;
 
+  await page.route('https://cdn.jsdelivr.net/npm/openapi-rest-admin@*/dist/assets/openapi-rest-admin.js', async (route) => route.fulfill({ response: await page.request.get('/openapi-rest-admin.js') }));
   const [embedded, running] = await Promise.all([kit.page(code), kit.open(configuration)]);
   for (const address of [embedded.address, `${running.address}/s/bookstore`]) {
     await page.goto(address);

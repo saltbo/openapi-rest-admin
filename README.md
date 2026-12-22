@@ -30,7 +30,7 @@ The examples open the sample API of the site, which can only be read. Put the ad
   </head>
   <body style="margin: 0">
     <div id="app"></div>
-    <script src="https://cdn.jsdelivr.net/npm/openapi-rest-admin/dist/assets/openapi-rest-admin.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/openapi-rest-admin@0.7.0/dist/assets/openapi-rest-admin.js"></script>
     <script>
       OpenAPIRestAdmin.createAdminInterface('#app', {
         openapiDocUrl: 'https://openapi-rest-admin.saltbo.workers.dev/apis/bookstore/openapi.json',
@@ -100,20 +100,31 @@ The admin is then at http://localhost:8080/admin/.
 
 ## Run a console for several services
 
-```bash
-git clone https://github.com/saltbo/openapi-rest-admin.git
-cd openapi-rest-admin
-docker compose up --build
-```
-
-The console at http://localhost:8080 opens the two services in [example/console/console.yaml](example/console/console.yaml). To add a service, name its document and its address there and restart:
+Save the services as `console.yaml` in an empty folder, here with two sample services:
 
 ```yaml
 services:
-  - id: orders
-    name: Orders
-    openapiDocUrl: https://orders.example.com/openapi.json
-    server: https://orders.example.com/v1
+  - id: petstore
+    name: Petstore
+    openapiDocUrl: https://petstore3.swagger.io/api/v3/openapi.json
+    server: https://petstore3.swagger.io/api/v3
+    adapter:
+      version: 1
+      resources:
+        /pet:
+          operations:
+            list: { operation: GET /pet/findByStatus, query: { status: available } }
+
+  - id: bookstore
+    name: Bookstore
+    openapiDocUrl: https://openapi-rest-admin.saltbo.workers.dev/apis/bookstore/openapi.json
+    server: https://openapi-rest-admin.saltbo.workers.dev/api
+```
+
+Then start the console in that folder, and open http://localhost:8080:
+
+```bash
+docker run --rm -p 8080:8080 -v "$PWD:/config:ro" ghcr.io/saltbo/openapi-rest-admin:0.7.0
 ```
 
 [The console](docs/CONSOLE.md) covers the whole configuration, a sign-in that services share, and services that allow no requests from other sites.

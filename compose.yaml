@@ -1,7 +1,6 @@
 services:
   console:
-    build: .
-    image: openapi-rest-admin-console
+    image: ghcr.io/saltbo/openapi-rest-admin:0.7.0
     ports:
       - "8080:8080"
     volumes:

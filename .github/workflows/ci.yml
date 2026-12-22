@@ -84,7 +84,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Build the image
-        run: docker compose build
+        id: image
+        run: |
+          name=$(docker compose config --images)
+          docker build --tag "$name" .
+          echo "name=$name" >> "$GITHUB_OUTPUT"
 
       - id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
@@ -99,7 +103,7 @@ jobs:
       - name: End-to-end tests of the image
         run: pnpm test:e2e
         env:
-          E2E_IMAGE: openapi-rest-admin-console
+          E2E_IMAGE: ${{ steps.image.outputs.name }}
 
       - name: Start the example
         run: docker compose up --wait
