@@ -16,8 +16,8 @@ export const listOf = (items: Raw, extra: Raw = {}) => ({ ...answers({ type: 'ar
 
 export const at = (name: string, schema: Raw = { type: 'string' }) => ({ name, in: 'path', required: true, schema });
 
-export const readPaths = (paths: Raw, rest: Raw = {}): ApiDescription =>
-  describeApi(readDocumentObject({ openapi: '3.1.0', info: { title: 'Sample', version: '1' }, paths, ...rest }), null);
+export const readPaths = (paths: Raw, rest: Raw = {}, adapter?: unknown): ApiDescription =>
+  describeApi(readDocumentObject({ openapi: '3.1.0', info: { title: 'Sample', version: '1' }, paths, ...rest }), null, adapter);
 
 export const readText = (text: string): ApiDescription => describeApi(readDocumentText(text), null);
 

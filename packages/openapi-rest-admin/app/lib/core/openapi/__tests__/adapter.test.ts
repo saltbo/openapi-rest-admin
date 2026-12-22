@@ -1,0 +1,395 @@
+import { describe, expect, it } from 'vitest';
+import type { Adapter } from '../../../../../adapter.d.ts';
+import petstoreAdapter from '../../../../../../../example/adapters/petstore3.json';
+import { AdapterError, describeApi, readDocumentObject } from '..';
+import petstore from './fixtures/petstore3.json';
+import { answers, at, fieldNames, listOf, person, readPaths, reasonsOf, resourceAt } from './sampleApi';
+
+const done = { responses: { 204: { description: 'Done' } } };
+const text = { type: 'string' };
+const query = (name: string) => ({ name, in: 'query', schema: text });
+const people = { type: 'array', items: person };
+const envelope = (properties: object, extra: object = {}) => ({ ...answers({ type: 'object', properties }), ...extra });
+const signatures = (operations: object) =>
+  Object.fromEntries(Object.entries(operations).map(([role, { method, path }]) => [role, `${method} ${path}`]));
+
+const paths = {
+  '/people': { get: listOf(person, { parameters: [query('state'), query('from')] }), post: done },
+  '/people/{id}': { parameters: [at('id')], get: answers(person), post: done, delete: done },
+  '/people/{id}/invitation': { parameters: [at('id')], post: { ...done, summary: 'Invite', parameters: [query('note')] } },
+  '/groups': { get: listOf(person, { parameters: [query('state')] }) },
+  '/groups/{id}': { get: answers(person), post: done },
+};
+const adapted = (adapter: Omit<Adapter, 'version'>, document: object = paths) => readPaths(document, {}, { version: 1, ...adapter });
+const mistakes = (read: () => unknown) => {
+  try {
+    read();
+  } catch (error) {
+    if (error instanceof AdapterError) return Object.fromEntries(error.problems.map(({ at: place, message }) => [place, message]));
+    throw error;
+  }
+  throw new Error('The adapter was accepted');
+};
+
+describe('an adapter', () => {
+  it('gives Petstore 3 its pets, in the document and apart from it [spec: adapters/in-the-document-or-apart]', () => {
+    const { resources: rules, version } = petstoreAdapter;
+    const apart = describeApi(readDocumentObject(petstore), null, petstoreAdapter);
+    const inside = describeApi(readDocumentObject({ ...petstore, 'x-admin-version': version, 'x-admin-resources': rules }), null);
+
+    expect(JSON.stringify(inside.resources)).toBe(JSON.stringify(apart.resources));
+    expect(inside.unassigned).toEqual(apart.unassigned);
+    const pets = resourceAt(inside, '/pet');
+    expect(inside.resources).toEqual([pets]);
+    expect(signatures(pets.operations)).toEqual({
+      list: 'GET /pet/findByStatus',
+      create: 'POST /pet',
+      read: 'GET /pet/{petId}',
+      replace: 'PUT /pet',
+      delete: 'DELETE /pet/{petId}',
+    });
+    expect(pets.identifier).toEqual({ recognized: true, at: ['id'], parameter: 'petId' });
+    expect(pets.query.list).toEqual({ status: 'available' });
+  });
+
+  it('is read from a document of version 2.0', () => {
+    const document = {
+      swagger: '2.0',
+      info: { title: 'Sample', version: '1' },
+      paths: { '/people': { get: { responses: { 200: { description: 'OK', schema: people } } } } },
+      'x-admin-version': 1,
+      'x-admin-resources': { '/people': { fields: { hide: ['name'] } } },
+    };
+
+    expect(fieldNames(resourceAt(describeApi(readDocumentObject(document), null), '/people'))).toEqual(['id']);
+  });
+
+  it('wins over the document, setting by setting [spec: adapters/apart-wins-over-the-document]', () => {
+    const inDocument = {
+      'x-admin-version': 1,
+      'x-admin-defaults': { postToRecord: 'replace', query: { state: 'open' } },
+      'x-admin-resources': {
+        '/people': {
+          fields: { order: ['name'], hide: ['id'] },
+          operations: { create: null, list: { query: { state: 'all' } } },
+          actions: { invite: { operation: 'POST /people/{id}/invitation' } },
+        },
+        '/groups': { hidden: true },
+      },
+    };
+    const api = readPaths(paths, inDocument, {
+      version: 1,
+      defaults: { postToRecord: 'update' },
+      resources: { '/people': { fields: { hide: [] }, operations: { list: { query: { state: 'closed' } } } }, '/groups': { hidden: false } },
+    });
+
+    const listed = resourceAt(api, '/people');
+    expect(fieldNames(listed)).toEqual(['name', 'id']);
+    expect(Object.keys(listed.operations).sort()).toEqual(['delete', 'list', 'read', 'update']);
+    expect(listed.query.list).toEqual({ state: 'closed' });
+    expect(listed.actions.map((action) => action.name)).toEqual(['invite']);
+    expect(resourceAt(api, '/groups').query.list).toEqual({ state: 'open' });
+  });
+});
+
+describe('a rule for every resource', () => {
+  it.each(['update', 'replace'] as const)('can say that POST on a record does its %s [spec: adapters/one-rule-for-every-resource]', (postToRecord) => {
+    const api = adapted({ defaults: { postToRecord } });
+
+    for (const id of ['/people', '/groups']) {
+      expect(resourceAt(api, id).operations[postToRecord]).toMatchObject({ method: 'POST', path: `${id}/{id}` });
+    }
+  });
+
+  it('leaves a change to the method that the conventions give it', () => {
+    const api = adapted(
+      { defaults: { postToRecord: 'update' } },
+      { ...paths, '/teams': { get: listOf(person) }, '/teams/{id}': { get: answers(person), post: done, patch: done } },
+    );
+
+    expect(resourceAt(api, '/teams').operations.update?.method).toBe('PATCH');
+    expect(reasonsOf(api)).toMatchObject({ 'POST /teams/{id}': 'address-already-taken' });
+  });
+
+  it('holds where it fits, and gives way to the rule of one resource [spec: adapters/resource-wins-over-the-whole]', () => {
+    const list = envelope({ owners: people, guests: people, total: { type: 'integer' } }, { parameters: [query('from')] });
+    const api = adapted(
+      {
+        defaults: {
+          listAt: 'owners',
+          identifier: 'name',
+          pagination: { style: 'offset', parameter: 'from', totalAt: 'total' },
+          fields: { order: ['name', 'size'], hide: ['age'] },
+        },
+        resources: { '/b': { listAt: ['guests'], identifier: 'id', pagination: { style: 'none' }, fields: { order: ['id'] } } },
+      },
+      {
+        '/a': { get: list },
+        '/b': { get: list },
+        '/c': { get: listOf({ type: 'object', properties: { id: text, age: text, size: text } }) },
+      },
+    );
+
+    expect(resourceAt(api, '/a')).toMatchObject({ listAt: ['owners'], identifier: { at: ['name'] }, pagination: { style: 'offset', parameter: 'from', totalAt: ['total'] } });
+    expect(fieldNames(resourceAt(api, '/a'))).toEqual(['name', 'id']);
+    expect(resourceAt(api, '/b')).toMatchObject({ listAt: ['guests'], identifier: { at: ['id'] }, pagination: { style: 'none' } });
+    expect(fieldNames(resourceAt(api, '/b'))).toEqual(['id', 'name']);
+    expect(resourceAt(api, '/c')).toMatchObject({ listAt: [], identifier: { recognized: false }, pagination: { style: 'none' } });
+    expect(fieldNames(resourceAt(api, '/c'))).toEqual(['size', 'id']);
+  });
+
+  it('gives a query value to each operation that takes it', () => {
+    const { query: values, actions } = resourceAt(
+      adapted({
+        defaults: { query: { state: 'open', note: 'hello' } },
+        resources: { '/people': { actions: { invite: { operation: 'POST /people/{id}/invitation' } } } },
+      }),
+      '/people',
+    );
+
+    expect(values).toEqual({ list: { state: 'open' }, create: {}, read: {}, delete: {} });
+    expect(actions[0].query).toEqual({ note: 'hello' });
+  });
+});
+
+describe('a rule for one resource', () => {
+  const odd = {
+    '/search/people': {
+      get: envelope({ hits: { type: 'object', properties: { found: people, count: { type: 'integer' }, next: text } } }, { parameters: [query('from'), query('max')] }),
+    },
+    '/lookup/{key}': { get: envelope({ answer: person }) },
+    '/removals/{person}': { delete: done },
+    '/people/{id}/pets': { get: listOf(person) },
+  };
+
+  it('corrects what was not recognized [spec: adapters/corrected-resource]', () => {
+    const api = adapted(
+      {
+        resources: {
+          '/people': {
+            operations: { list: 'GET /search/people', read: 'GET /lookup/{key}', delete: 'DELETE /removals/{person}' },
+            identifier: ['name'],
+            listAt: ['hits', 'found'],
+            recordAt: 'answer',
+            pagination: { style: 'cursor', parameter: 'from', sizeParameter: 'max', totalAt: ['hits', 'count'], nextAt: ['hits', 'next'] },
+          },
+        },
+      },
+      odd,
+    );
+    const resource = resourceAt(api, '/people');
+
+    expect(resource).toMatchObject({
+      name: 'people',
+      recordAddress: '/people/{key}',
+      identifier: { recognized: true, at: ['name'], parameter: 'key' },
+      listAt: ['hits', 'found'],
+      recordAt: ['answer'],
+      pagination: { style: 'cursor', parameter: 'from', sizeParameter: 'max', totalAt: ['hits', 'count'], nextAt: ['hits', 'next'] },
+    });
+    expect(resource.children.map((child) => child.id)).toEqual(['/people/{id}/pets']);
+    expect(api.unassigned).toEqual([]);
+  });
+
+  it('finds the identifier in the address of an operation it names', () => {
+    const { '/people/{id}/pets': _, ...document } = odd;
+    const api = adapted({ resources: { '/people': { operations: { list: 'GET /search/people', delete: 'DELETE /removals/{person}' }, listAt: ['hits', 'found'] } } }, document);
+
+    expect(resourceAt(api, '/people').identifier).toEqual({ recognized: true, at: ['id'], parameter: 'person' });
+    expect(resourceAt(api, '/people').recordAddress).toBeNull();
+  });
+
+  it('gives values to a request [spec: adapters/values-sent-with-a-request]', () => {
+    const api = adapted({
+      defaults: { query: { state: 'open' } },
+      resources: { '/people': { operations: { list: { query: { state: 'all', from: 3 } } } } },
+    });
+
+    expect(resourceAt(api, '/people').query.list).toEqual({ state: 'all', from: 3 });
+    expect(resourceAt(api, '/groups').query.list).toEqual({ state: 'open' });
+  });
+
+  it('orders and hides fields [spec: adapters/fields-in-order]', () => {
+    const record = { type: 'object', required: ['id', 'secret'], properties: { id: { ...text, 'x-order': 9 }, secret: text, name: text, note: text } };
+    const resource = resourceAt(adapted({ resources: { '/people': { fields: { order: ['note', 'id'], hide: ['secret'] } } } }, { '/people': { get: listOf(record) } }), '/people');
+
+    expect(fieldNames(resource)).toEqual(['note', 'id', 'name']);
+    expect(resource.schema.required).toEqual(['id']);
+    expect(Object.entries(resource.schema.properties!).map(([name, schema]) => [name, (schema as Record<string, unknown>)['x-order']])).toEqual([['note', 0], ['id', 1], ['name', 2]]);
+  });
+
+  it('hides the resource [spec: adapters/hidden-resource]', () => {
+    const api = adapted({ resources: { '/people': { hidden: true, actions: { invite: { operation: 'POST /people/{id}/invitation' } } } } });
+
+    expect(api.resources.map((resource) => resource.id)).toEqual(['/groups']);
+    expect(reasonsOf(api)).toEqual({
+      'GET /people': 'hidden',
+      'POST /people': 'hidden',
+      'GET /people/{id}': 'hidden',
+      'POST /people/{id}': 'hidden',
+      'DELETE /people/{id}': 'hidden',
+      'POST /people/{id}/invitation': 'hidden',
+      'POST /groups/{id}': 'posts-to-a-record',
+    });
+  });
+
+  it('names actions [spec: adapters/actions]', () => {
+    const api = adapted({
+      resources: {
+        '/people': {
+          actions: { invite: { operation: 'POST /people/{id}/invitation', query: { note: 'hello' } }, touch: { operation: 'POST /people/{id}', title: 'Touch' } },
+        },
+        '/groups': { actions: { invite: { operation: 'POST /people' } } },
+      },
+    });
+
+    expect(resourceAt(api, '/people').actions).toMatchObject([
+      { name: 'invite', title: 'Invite', operation: { path: '/people/{id}/invitation' }, query: { note: 'hello' }, onRecord: true },
+      { name: 'touch', title: 'Touch', onRecord: true },
+    ]);
+    expect(resourceAt(api, '/groups').actions).toMatchObject([{ title: 'invite', onRecord: false }]);
+    expect(reasonsOf(api)).toEqual({ 'POST /groups/{id}': 'posts-to-a-record' });
+  });
+
+  it('keeps the resource in its place among the others', () => {
+    const api = adapted({ resources: { '/groups': { fields: { hide: ['name'] } } } });
+
+    expect(api.resources.map((resource) => resource.id)).toEqual(['/people', '/groups']);
+  });
+
+  it('takes an operation away', () => {
+    const api = adapted({ resources: { '/people': { operations: { read: null } } } });
+
+    expect(resourceAt(api, '/people').recordAddress).toBeNull();
+    expect(reasonsOf(api)).toMatchObject({ 'GET /people/{id}': 'left-out' });
+  });
+});
+
+describe('a mistake', () => {
+  it('in the names of an adapter is refused with its place [spec: adapters/mistake-says-where]', () => {
+    expect(
+      mistakes(() =>
+        adapted({
+          defaults: { listAt: 'data', query: { limit: 3 }, fields: { hide: ['name', 'size'] } },
+          resources: {
+            '/persons': { hidden: true },
+            '/people/': { operations: { list: 'GET /people' } },
+            '/people': {},
+            '/groups': {
+              operations: { read: 'GET /groups/{groupId}', create: { query: {} }, list: { query: { states: 'x' } }, delete: 'DELETE /group' },
+              identifier: ['meta', 'id'],
+              pagination: { style: 'page', parameter: 'page' },
+              fields: { order: ['id', 'nmae'] },
+            },
+          },
+        }),
+      ),
+    ).toEqual({
+      'adapter#/resources/~1persons': 'The document has no operation "GET /persons". Name the one that lists these records in "operations", under "list".',
+      'adapter#/resources/~1people': 'This is the same address as /people/.',
+      'adapter#/resources/~1groups/operations/read': 'The document has no operation "GET /groups/{groupId}". At this address it has GET /groups/{id}, POST /groups/{id}.',
+      'adapter#/resources/~1groups/operations/create': 'By the conventions this resource has no create operation. Name one in "operation".',
+      'adapter#/resources/~1groups/operations/list/query/states': 'GET /groups has no query parameter "states".',
+      'adapter#/resources/~1groups/operations/delete': 'The document has no operation "DELETE /group".',
+      'adapter#/resources/~1groups/identifier': 'The record has no field "meta.id".',
+      'adapter#/resources/~1groups/pagination': 'The list has no query parameter "page".',
+      'adapter#/resources/~1groups/fields/order/1': 'The record has no field "nmae".',
+      'adapter#/defaults/listAt': 'No resource of this document fits this rule.',
+      'adapter#/defaults/query/limit': 'No resource of this document fits this rule.',
+      'adapter#/defaults/fields/hide/1': 'No resource of this document fits this rule.',
+    });
+  });
+
+  it('in what an operation is for is refused with its place', () => {
+    const document = {
+      ...paths,
+      '/people/{id}/pets/{petId}': { get: answers(person), put: done },
+      '/reports': { get: envelope({ first: people, second: people, note: text }) },
+      '/files': { get: { responses: { 200: { description: 'A file' } } } },
+    };
+
+    expect(
+      mistakes(() =>
+        adapted(
+          {
+            resources: {
+              '/people': {
+                operations: { read: 'GET /reports', create: 'POST /people/{id}', replace: 'PUT /people/{id}/pets/{petId}', delete: { operation: 'DELETE /people/7' } },
+                actions: { look: { operation: 'GET /people/{id}/pets/{petId}' }, invite: { operation: 'POST /people/{id}/invitation', query: { nte: 'x' } } },
+              },
+              '/groups': { operations: { create: 'POST /people/{id}' }, recordAt: 'data' },
+              '/reports': { listAt: 'note' },
+              '/files': { recordAt: 'data' },
+            },
+          },
+          document,
+        ),
+      ),
+    ).toEqual({
+      'adapter#/resources/~1people/operations/read': 'The address of GET /reports does not say which record to read.',
+      'adapter#/resources/~1people/operations/create': 'The address of POST /people/{id} asks for "id", which /people does not give.',
+      'adapter#/resources/~1people/operations/replace': 'The address of PUT /people/{id}/pets/{petId} asks for "id" and "petId", which /people does not give.',
+      'adapter#/resources/~1people/operations/delete/operation': 'The document has no operation "DELETE /people/7".',
+      'adapter#/resources/~1people/actions/look/operation': 'The address of GET /people/{id}/pets/{petId} asks for "id" and "petId", which /people does not give.',
+      'adapter#/resources/~1people/actions/invite/query/nte': 'POST /people/{id}/invitation has no query parameter "nte".',
+      'adapter#/resources/~1groups/operations/create': 'POST /people/{id} is already named for another resource, and an operation belongs to one resource.',
+      'adapter#/resources/~1groups/recordAt': 'The response has nothing at "data".',
+      'adapter#/resources/~1reports/listAt': 'The response has no list at "note".',
+      'adapter#/resources/~1reports': 'The response holds "first", "second", and nothing says that it is the list of reports.',
+      'adapter#/resources/~1files': 'The document does not describe a JSON response.',
+    });
+  });
+
+  it('in the places of a response is refused with its place', () => {
+    const list = envelope({ data: people }, { parameters: [query('page')] });
+    const paging = { style: 'page', parameter: 'page' } as const;
+
+    expect(
+      mistakes(() =>
+        adapted(
+          {
+            resources: {
+              '/a': { pagination: { ...paging, totalAt: ['meta', 'total'] }, recordAt: [] },
+              '/b': { pagination: { ...paging, sizeParameter: 'size' }, listAt: [] },
+              '/c': { pagination: { ...paging, style: 'cursor', nextAt: 'next' } },
+            },
+          },
+          { '/a': { get: list }, '/b': { get: list }, '/c': { get: list } },
+        ),
+      ),
+    ).toEqual({
+      'adapter#/resources/~1a/pagination': 'The response has nothing at "meta.total".',
+      'adapter#/resources/~1a/recordAt': 'The document does not describe what reading one record gives.',
+      'adapter#/resources/~1b/pagination': 'The list has no query parameter "size".',
+      'adapter#/resources/~1b/listAt': 'The response has no list at the top.',
+      'adapter#/resources/~1c/pagination': 'The response has nothing at "next".',
+    });
+  });
+
+  it('in the form of an adapter is refused with its place [spec: adapters/mistake-says-where]', () => {
+    expect(
+      mistakes(() =>
+        readPaths(paths, { 'x-admin-version': 1, 'x-admin-resource': {}, 'x-admin-resources': { '/people': { hide: true } } }, {
+          version: 1,
+          defaults: { postToRecord: 'create' },
+          resources: { people: {}, '/people': { operations: { list: null, read: 'people' }, pagination: { style: 'page' }, identifier: [] } },
+        }),
+      ),
+    ).toEqual({
+      'document#/x-admin-resource': 'This name is not known here.',
+      'document#/x-admin-resources/~1people/hide': 'This name is not known here.',
+      'adapter#/defaults/postToRecord': 'This must be one of update, replace.',
+      'adapter#/resources': 'The address "people" must start with "/".',
+      'adapter#/resources/~1people/operations/list': 'This must be string or object.',
+      'adapter#/resources/~1people/operations/read': 'This must be a method and an address, such as "GET /pets".',
+      'adapter#/resources/~1people/pagination/parameter': 'This is missing.',
+      'adapter#/resources/~1people/identifier': 'This must NOT have fewer than 1 items.',
+    });
+  });
+
+  it('in the version is refused with the version that is expected [spec: adapters/other-version-is-refused]', () => {
+    expect(mistakes(() => readPaths(paths, {}, { version: 2 }))).toEqual({ 'adapter#/version': 'This must be 1.' });
+    expect(mistakes(() => readPaths(paths, { 'x-admin-defaults': {} }))).toEqual({ 'document#/x-admin-version': 'This is missing.' });
+    expect(() => readPaths(paths, {}, { version: 2 })).toThrow('The adapter does not fit:\nadapter#/version: This must be 1.');
+  });
+});

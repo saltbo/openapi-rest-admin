@@ -6,11 +6,16 @@ const YAML_SCHEMA = CORE_SCHEMA.withTags(mergeTag);
 export interface SourceDocument {
   specVersion: string;
   root: Record<string, any>;
+  source: Record<string, any>;
 }
 
 export function readDocumentText(text: string): SourceDocument {
+  return readDocumentObject(parseText(text));
+}
+
+export function parseText(text: string): unknown {
   const source = text.trim();
-  return readDocumentObject(source.startsWith('{') ? JSON.parse(source) : load(source, { schema: YAML_SCHEMA }));
+  return source.startsWith('{') ? JSON.parse(source) : load(source, { schema: YAML_SCHEMA });
 }
 
 export function readDocumentObject(document: unknown): SourceDocument {
@@ -33,5 +38,5 @@ export function readDocumentObject(document: unknown): SourceDocument {
     throw new Error('Invalid OpenAPI document: missing or invalid paths');
   }
   const versioned = root.swagger === undefined ? { ...root, openapi: specVersion } : { ...root, swagger: specVersion };
-  return { specVersion, root: upgrade(versioned, '3.1') as Record<string, any> };
+  return { specVersion, source: root, root: upgrade(versioned, '3.1') as Record<string, any> };
 }

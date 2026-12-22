@@ -10,7 +10,7 @@ import { useResource } from "../hooks/useResource";
 import { capitalizeFirst } from "~/components";
 import { Table } from "~/components/json-schema-ui/themes/antd";
 import type { Resource } from "~/lib/core";
-import { PathParamResolver } from "~/lib/core";
+import { recordPage } from "~/lib/core";
 import { useLocation, useNavigate } from "react-router";
 
 const { Title } = Typography;
@@ -83,15 +83,7 @@ export const SingleSubResourceList: React.FC<SingleSubResourceListProps> = ({
 
   const actionHandlers = {
     onDetail: (record: any) => {
-      const readOperation = subResource.operations.read;
-      if (!service || !readOperation) {
-        throw new Error(`未找到 GET 操作以获取 ${subResource.name} 的详情`);
-      }
-      const detailPath = PathParamResolver.buildPath(readOperation.path, {
-        ...PathParamResolver.extractPathParams(resourcePath, readOperation.path),
-        ...service.getRecordParams(subResource, record),
-      });
-      navigate(`/r${detailPath}`);
+      navigate(`/r${recordPage(subResource, resourcePath, record)}`);
     },
     onEdit: (record: any) => {
       handleEdit(record);

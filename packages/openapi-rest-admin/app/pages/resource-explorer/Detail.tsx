@@ -8,7 +8,7 @@ import { SubResourcesContainer } from "~/pages/resource-explorer/components/SubR
 import { ResourceLoading } from "~/pages/resource-explorer/components/ResourceLoading";
 import { capitalizeFirst } from "~/components";
 import { useResource } from "./hooks/useResource";
-import { PathParamResolver } from "~/lib/core";
+import { prepareRequest } from "~/lib/core";
 
 interface ResourceDetailProps {}
 
@@ -34,23 +34,12 @@ export const ResourceDetail: React.FC<ResourceDetailProps> = ({}) => {
       return;
     }
 
-    // 查找 GET 单个资源的操作
-    const getByIdOperation = resource.operations.read;
-    if (!getByIdOperation) {
-      throw new Error(
-        `No GET by ID operation found for resource ${resource.name}`
-      );
-    }
-
-    const pathParams = PathParamResolver.extractPathParams(
-      resourcePath,
-      getByIdOperation.path
-    );
+    const { operation, options } = prepareRequest(resource, "read", resourcePath);
 
     // 使用新的 API 客户端获取资源详情
     const response = await service
       .getClient()
-      .requestSingle(getByIdOperation, resource.schema, { pathParams });
+      .requestSingle(operation, resource.schema, options);
 
     setCurrentItem(response.data);
   };

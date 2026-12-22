@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import {
-  PathParamResolver,
+  prepareRequest,
   type OpenAPIService,
   type Resource,
 } from "~/lib/core";
@@ -35,21 +35,17 @@ export function useResourceList(
         throw new Error("Service or resource not available");
       }
 
-      const listOperation = resource.operations.list;
-      const pathParams = PathParamResolver.extractPathParams(
-        resourcePath,
-        listOperation.path
-      );
+      const { operation, options } = prepareRequest(resource, "list", resourcePath);
 
       // 构建查询参数
-      const query: Record<string, any> = {};
+      const query: Record<string, any> = { ...options.query };
       if (searchQuery) {
         query.search = searchQuery;
       }
 
       // 使用客户端获取数据
-      return service.getClient().requestList(listOperation, resource.schema, {
-        pathParams, // 传递路径参数（用于子资源）
+      return service.getClient().requestList(operation, resource.schema, {
+        ...options,
         page: currentPage,
         pageSize,
         query,

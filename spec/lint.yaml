@@ -9,7 +9,7 @@ pyramid:
   anchored: [e2e]
   reports: ["reports/*.xml", "packages/openapi-rest-admin/reports/*.xml"]
   seconds: {e2e: 15, default: 1}
-public: ["packages/openapi-rest-admin/index.d.ts"]
+public: ["packages/openapi-rest-admin/index.d.ts", "packages/openapi-rest-admin/adapter.d.ts"]
 wrangler: apps/site/wrangler.jsonc
 waivers:
   - rule: build/no-prose-comments
@@ -27,3 +27,6 @@ waivers:
       - "packages/openapi-rest-admin/app/lib/core/__tests__/SchemaRenderer.test.ts"
       - "packages/openapi-rest-admin/app/lib/core/openapi-reset-client/**"
     reason: the product's existing sources moved here unchanged; their comments leave with the interface rewrite
+  - rule: project/no-other-documents
+    paths: ["docs/ADAPTERS.md"]
+    reason: documentation the product publishes; it is the contract of the adapters that users write and keep

@@ -20,7 +20,10 @@ async function initializeOpenAPIService(
     "/openapi/apidocs.json";
 
   let service = createOpenAPIService();
-  await service.initialize(openapiDocURL);
+  await service.initialize(openapiDocURL, {
+    adapter: config.adapter,
+    hooks: config.hooks,
+  });
 
   // 初始化API客户端并设置认证令牌，确保等待完成
   if (service.apiClient) {

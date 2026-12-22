@@ -1,4 +1,5 @@
 import type { OpenAPIV3 } from 'openapi-types';
+import type { QueryValues } from '../../../../adapter.d.ts';
 
 export type Schema = OpenAPIV3.SchemaObject;
 export type SchemaSource = Schema | OpenAPIV3.ReferenceObject;
@@ -61,6 +62,14 @@ export interface RecordField {
   required: boolean;
 }
 
+export interface ResourceAction {
+  name: string;
+  title: string;
+  operation: ApiOperation;
+  query: QueryValues;
+  onRecord: boolean;
+}
+
 export interface Resource {
   id: string;
   name: string;
@@ -69,6 +78,9 @@ export interface Resource {
   missingParameters: string[];
   tags: string[];
   operations: { list: ApiOperation } & Partial<Record<OperationRole, ApiOperation>>;
+  query: Partial<Record<OperationRole, QueryValues>>;
+  actions: ResourceAction[];
+  recordAddress: string | null;
   fields: RecordField[];
   readonly schema: Schema;
   identifier: Identifier;
@@ -89,7 +101,9 @@ export type UnassignedReason =
   | 'acts-on-whole-collection'
   | 'posts-to-a-record'
   | 'neither-collection-nor-record'
-  | 'address-already-taken';
+  | 'address-already-taken'
+  | 'hidden'
+  | 'left-out';
 
 export interface UnassignedOperation {
   operation: ApiOperation;

@@ -1,4 +1,6 @@
 import type { ApiOperation } from "../../openapi";
+import type { RequestHooks } from "../../../../../adapter.d.ts";
+import { sendWithHooks } from "../../requestHooks";
 import {
   APIError,
   type BuildRequestInfo,
@@ -15,7 +17,7 @@ export class BaseOpenapiClient {
     "Content-Type": "application/json",
   };
 
-  constructor(baseURL: string) {
+  constructor(baseURL: string, private readonly hooks: RequestHooks = {}) {
     this.baseURL = baseURL.replace(/\/$/, ""); // 移除末尾斜杠
   }
 
@@ -61,7 +63,12 @@ export class BaseOpenapiClient {
 
     try {
       // 发送请求
-      const response = await fetch(requestInfo.url, requestInfo.requestInit);
+      const response = await sendWithHooks(
+        fetch,
+        new Request(requestInfo.url, requestInfo.requestInit),
+        operation,
+        this.hooks
+      );
 
       // 如果响应状态为401未授权，可能需要登录
       if (response.status === 401) {

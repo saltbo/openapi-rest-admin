@@ -1,3 +1,5 @@
+import type { Adapter, RequestHooks } from "../../../adapter.d.ts";
+
 /**
  * Configuration runtime types
  */
@@ -11,6 +13,8 @@ export interface RuntimeConfig {
   oidcResponseType?: string;
   oidcScope?: string;
   oidcAudience?: string;
+  adapter?: string | Adapter;
+  hooks?: RequestHooks;
 }
 
 /**
