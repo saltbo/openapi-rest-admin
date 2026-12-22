@@ -1,76 +1,56 @@
-import React from "react";
-import { Button, Dropdown, Avatar } from "antd";
-import type { MenuProps } from "antd";
-import { UserOutlined, LogoutOutlined, LoginOutlined } from "@ant-design/icons";
-import { useAuth } from "./AuthContext";
-import { errorMessage } from "../../lib/auth/errorMessage";
-import { useAuthError } from "../../hooks/useAuthError";
+import { LoginOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
+import { Avatar, Button, Dropdown, message } from 'antd';
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { AUTH_ERROR_MESSAGES } from '../../lib/auth/constants';
+import { errorMessage } from '../../lib/auth/errorMessage';
+import type { ApiConnection } from '../../lib/core/openapi-reset-client/src';
+import { useAuth } from './AuthContext';
 
-/**
- * 登录状态按钮组件
- */
-export function LoginButton() {
-  const { user, isAuthenticated, loading, login, logout } = useAuth();
-  
-  // 自动显示错误信息
-  useAuthError();
+export function LoginButton({ connection }: { connection: ApiConnection }) {
+  const { auth, state } = useAuth();
+  const { pathname, search, hash } = useLocation();
+  const problem = state.status === 'signed-out' ? state.error : undefined;
 
-  const handleLogin = async () => {
+  useEffect(() => {
+    if (problem) message.error(problem);
+  }, [problem]);
+
+  if (!auth.isConfigured) return null;
+
+  const signIn = async () => {
     try {
-      await login();
-    } catch (err) {
-      // 错误已经在上下文中处理，这里不需要额外处理
-      console.error('Login failed:', errorMessage(err));
+      if (!connection.origin) throw new Error(AUTH_ERROR_MESSAGES.SERVER_NOT_CHOSEN);
+      await auth.signIn({ apiOrigin: connection.origin, server: connection.selected, returnTo: `${pathname}${search}${hash}` });
+    } catch (error) {
+      message.error(errorMessage(error));
     }
   };
 
-  const handleLogout = () => {
-    logout();
+  const signOut = async () => {
+    try {
+      await auth.signOut();
+    } catch (error) {
+      message.error(errorMessage(error));
+    }
+    connection.changed();
   };
 
-  // 加载状态
-  if (loading) {
-    return <Button loading>Loading...</Button>;
-  }
-
-  // 用户已登录
-  if (isAuthenticated && user) {
-    const items: MenuProps["items"] = [
-      {
-        key: "logout",
-        icon: <LogoutOutlined />,
-        label: "Logout",
-        onClick: handleLogout,
-      },
-    ];
-
-    const userName =
-      user.profile?.name ||
-      user.profile.nickname ||
-      user.profile?.email ||
-      "User";
-    const userAvatar = user.profile?.picture;
-
+  if (state.status !== 'signed-in') {
     return (
-      <Dropdown menu={{ items }} placement="bottomRight">
-        <Button type="text" style={{ padding: "4px 8px", height: "auto" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <Avatar
-              size="small"
-              src={userAvatar}
-              icon={!userAvatar && <UserOutlined />}
-            />
-            <span>{userName}</span>
-          </div>
-        </Button>
-      </Dropdown>
+      <Button type="primary" icon={<LoginOutlined />} loading={state.status === 'starting'} onClick={signIn}>
+        Login
+      </Button>
     );
   }
 
-  // 用户未登录
+  const { name, nickname, email, picture } = state.user.profile;
   return (
-    <Button type="primary" icon={<LoginOutlined />} onClick={handleLogin}>
-      Login
-    </Button>
+    <Dropdown menu={{ items: [{ key: 'logout', icon: <LogoutOutlined />, label: 'Logout', onClick: signOut }] }} placement="bottomRight">
+      <Button type="text">
+        <Avatar size="small" src={picture} icon={!picture && <UserOutlined />} />
+        <span>{name || nickname || email || 'User'}</span>
+      </Button>
+    </Dropdown>
   );
 }

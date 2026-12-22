@@ -1,19 +1,16 @@
-import React, { useState } from "react";
-import { Card, Typography, Button, Drawer, Spin, Alert } from "antd";
+import React from "react";
+import { Card, Button, Drawer } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { useResourceDialogs } from "~/pages/resource-explorer/hooks/useResourceDialogs";
 import { useResourceList } from "~/pages/resource-explorer/hooks/useResourceList"; // TODO: 文件名拼写错误
 import { ResourceActionForm } from "~/pages/resource-explorer/components/ResourceActionForm";
 import { ResourceDeleteConfirm } from "~/pages/resource-explorer/components/ResourceDeleteConfirm";
-import { ResourceLoading } from "./ResourceLoading";
 import { useResource } from "../hooks/useResource";
 import { capitalizeFirst } from "~/components";
-import { Table } from "~/components/json-schema-ui/themes/antd";
+import { ResourceTable } from "./ResourceTable";
 import type { Resource } from "~/lib/core";
 import { PathParamResolver } from "~/lib/core";
 import { useLocation, useNavigate } from "react-router";
-
-const { Title } = Typography;
 
 interface SingleSubResourceListProps {
   subResource: Resource;
@@ -25,29 +22,13 @@ export const SingleSubResourceList: React.FC<SingleSubResourceListProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const resourcePath = location.pathname.substring(2); // 去掉前缀 "/r"
-  const [currentPage, setCurrentPage] = useState(1);
-  const [searchQuery, setSearchQuery] = useState("");
 
   // 使用 useResource hook 获取服务和路径参数
   const { service } = useResource();
 
   // 使用 useResourceList hook 获取子资源数据
-  const {
-    data: queryData,
-    isLoading: loading,
-    error: queryError,
-    refetch,
-  } = useResourceList(
-    service,
-    subResource,
-    currentPage,
-    10, // pageSize
-    searchQuery
-  );
-
-  const data = queryData?.data || [];
-  const error = queryError?.message || null;
-  const tableSchema = service?.getResourceTableSchema(subResource);
+  const list = useResourceList(service, subResource);
+  const { refetch } = list;
 
   // 使用 useResourceDialogs hook 管理对话框状态
   const {
@@ -149,50 +130,6 @@ export const SingleSubResourceList: React.FC<SingleSubResourceListProps> = ({
     },
   };
 
-  // 统一处理加载和错误状态
-  if (loading || error || !tableSchema) {
-    // 确定错误信息
-    let errorMessage = "";
-    let errorTitle = "";
-    let showRetry = false;
-    let retryHandler = undefined;
-
-    if (loading) {
-      // 加载状态
-    } else if (error) {
-      errorMessage = error;
-      errorTitle = "数据加载失败";
-      showRetry = true;
-      retryHandler = () => refetch();
-    } else if (!tableSchema) {
-      errorMessage = `无法找到资源 "${subResource.name}" 的表格定义`;
-      errorTitle = "无法加载表格";
-      showRetry = false;
-    }
-
-    return (
-      <Card
-        title={<CardTitle showAddButton={!loading && !error} />}
-        bordered={false}
-        style={cardStyles.card}
-        headStyle={cardStyles.head}
-        bodyStyle={{
-          padding: error || !tableSchema ? "24px" : "0",
-        }}
-      >
-        <ResourceLoading
-          loading={loading}
-          error={errorMessage || undefined}
-          loadingText="正在加载数据..."
-          errorTitle={errorTitle}
-          onRetry={retryHandler}
-          showRetry={showRetry}
-          minHeight="200px"
-        />
-      </Card>
-    );
-  }
-
   return (
     <>
       <Card
@@ -204,12 +141,9 @@ export const SingleSubResourceList: React.FC<SingleSubResourceListProps> = ({
           padding: "0",
         }}
       >
-        <Table
-          schema={tableSchema}
-          data={data}
-          loading={loading}
-          actionHandlers={actionHandlers}
-        />
+        {service && (
+          <ResourceTable service={service} resource={subResource} list={list} actionHandlers={actionHandlers} />
+        )}
       </Card>
 
       {/* 编辑表单抽屉 */}

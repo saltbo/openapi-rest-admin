@@ -89,6 +89,7 @@ The `createAdminInterface` function accepts the following configuration options:
 | `oidcResponseType` | `string` | OIDC response type | - |
 | `oidcScope` | `string` | OIDC scope | - |
 | `oidcAudience` | `string` | OIDC audience | - |
+| `fetch` | `typeof fetch` | Carries the requests for the document and the API, in place of the browser's own `fetch` | `window.fetch` |
 
 ## Examples
 
@@ -127,6 +128,12 @@ OpenAPIRestAdmin.createAdminInterface('#app', {
 });
 </script>
 ```
+
+## Servers and Credentials
+
+The button "服务器与凭据" opens a panel where a person chooses one of the servers in the document, fills in its variables, and enters the credentials the document asks for: an API key, a name and password, or an access token. Client certificates and signed requests are not supported.
+
+Credentials are kept in memory, so a reload asks for them again, and they are sent only to the address they were entered for. A session signed in through OIDC is sent to the server that was chosen when the person signed in, and a reload resumes it when the identity provider can be asked in a hidden frame. [ADR 0003](adr/0003-credentials-stay-in-memory-and-with-one-origin.md) gives the reasons and the limits.
 
 ## Return Value
 
@@ -169,7 +176,7 @@ You can also host the built files on a CDN and reference them directly:
 
 ### CORS Issues
 
-If you encounter CORS issues when loading your OpenAPI document, make sure your API server includes the appropriate CORS headers, or consider using a proxy.
+If you encounter CORS issues when loading your OpenAPI document, make sure your API server includes the appropriate CORS headers, or consider using a proxy. The API also has to allow the headers its credentials use, and to expose the `Link` header if it pages by it.
 
 ### Container Not Found
 

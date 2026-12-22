@@ -6,7 +6,8 @@ const OFFSET = ['offset', 'skip', 'pageoffset'];
 const CURSOR = ['cursor', 'pagecursor', 'pagetoken', 'nexttoken', 'continuationtoken', 'continue', 'after', 'pageafter', 'startingafter'];
 const SIZE = ['pagesize', 'perpage', 'limit', 'pagelimit', 'size', 'maxresults', 'maxitems'];
 const TOTAL = ['total', 'totalcount', 'totalitems', 'totalelements', 'totalresults'];
-const NEXT = ['nextcursor', 'nextpagetoken', 'nexttoken', 'continuationtoken', 'continue', 'endcursor'];
+const NEXT = ['nextcursor', 'nextpagetoken', 'nexttoken', 'continuationtoken', 'continue', 'endcursor', 'next', 'nexturl', 'nexturi', 'nextlink', 'nextpageurl', 'nextpageuri', 'nextpagelink'];
+const MORE = ['hasmore', 'hasnext', 'hasnextpage'];
 
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -16,18 +17,22 @@ export function readPagination(reader: SchemaReader, operation: ApiOperation): P
   const response = operation.response!.schema;
   const sizeParameter = pick(SIZE);
   const totalAt = findField(reader, response, TOTAL);
-  const shared = { ...(sizeParameter && { sizeParameter }), ...(totalAt && { totalAt }) };
+  const nextAt = findField(reader, response, NEXT);
+  const moreAt = findField(reader, response, MORE);
+  const shared = { ...(sizeParameter && { sizeParameter }), ...(totalAt && { totalAt }), ...(nextAt && { nextAt }), ...(moreAt && { moreAt }) };
 
   const page = pick(PAGE);
-  if (page) return { style: 'page', parameter: page, ...shared };
+  if (page) return { style: 'page', parameter: page, ...shared, ...(countsFromZero(operation, page) && { startsAtZero: true }) };
   const offset = pick(OFFSET);
   if (offset) return { style: 'offset', parameter: offset, ...shared };
   const cursor = pick(CURSOR);
-  if (cursor) {
-    const nextAt = findField(reader, response, NEXT);
-    return { style: 'cursor', parameter: cursor, ...shared, ...(nextAt && { nextAt }) };
-  }
+  if (cursor) return { style: 'cursor', parameter: cursor, ...shared };
   return { style: 'none', ...shared };
+}
+
+function countsFromZero(operation: ApiOperation, page: string): boolean {
+  const { schema } = operation.parameters.find((parameter) => parameter.in === 'query' && parameter.name === page)!;
+  return (schema.default ?? schema.minimum) === 0;
 }
 
 function findField(reader: SchemaReader, source: SchemaSource, names: string[]): string[] | undefined {

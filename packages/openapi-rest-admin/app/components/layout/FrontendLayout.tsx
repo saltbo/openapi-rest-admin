@@ -17,6 +17,7 @@ import {
   ApiOutlined,
 } from "@ant-design/icons";
 import { LoginButton } from "../auth/LoginButton";
+import { ConnectionButton } from "../connection/ConnectionButton";
 import { capitalizeFirst, ErrorPage, GeneralErrorPage } from "../shared";
 import { useOpenAPIService } from "~/hooks/useOpenAPIService";
 import ResourceLoading from "~/pages/resource-explorer/components/ResourceLoading";
@@ -66,9 +67,10 @@ export const FrontendLayout: React.FC<FrontendLayoutProps> = ({ children }) => {
         </div>
 
         {/* 登录按钮区域 */}
-        <div>
-          <LoginButton />
-        </div>
+        <Space>
+          <ConnectionButton connection={service.getConnection()} />
+          <LoginButton connection={service.getConnection()} />
+        </Space>
       </Header>
 
       {/* 主内容区域 */}

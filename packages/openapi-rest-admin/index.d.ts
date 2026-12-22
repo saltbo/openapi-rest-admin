@@ -21,6 +21,8 @@ export interface RuntimeConfig {
   oidcResponseType?: string;
   oidcScope?: string;
   oidcAudience?: string;
+  /** Carries the requests for the document and the API, in place of the browser's own fetch. */
+  fetch?: typeof fetch;
   [key: string]: any;
 }
 

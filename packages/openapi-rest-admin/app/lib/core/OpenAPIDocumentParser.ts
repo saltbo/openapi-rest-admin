@@ -30,12 +30,16 @@ export interface ResourceLocation {
 export class OpenAPIDocumentParser {
   private described: ApiDescription | null = null;
 
-  async parseDocument(source: string | object): Promise<void> {
+  async parseDocument(source: string | object, fetchDocument: (url: string) => Promise<Response> = (url) => fetch(url)): Promise<void> {
     try {
-      this.described = typeof source === 'string' ? await fetchApi(source) : describeApi(readDocumentObject(structuredClone(source)), null);
+      this.described = typeof source === 'string' ? await fetchApi(source, fetchDocument) : describeApi(readDocumentObject(structuredClone(source)), null);
     } catch (error) {
       throw new Error(`Failed to parse OpenAPI document: ${(error as Error).message}`, { cause: error });
     }
+  }
+
+  getApi(): ApiDescription {
+    return this.api;
   }
 
   getDocumentInfo() {
@@ -97,10 +101,10 @@ export class OpenAPIDocumentParser {
   }
 }
 
-async function fetchApi(source: string): Promise<ApiDescription> {
+async function fetchApi(source: string, fetchDocument: (url: string) => Promise<Response>): Promise<ApiDescription> {
   const url = new URL(source, document.baseURI).href;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Failed to fetch OpenAPI document: ${response.statusText}`);
+  const response = await fetchDocument(url);
+  if (!response.ok) throw new Error(`Failed to fetch OpenAPI document: ${response.statusText || response.status}`);
   return describeApi(readDocumentText(await response.text()), url);
 }
 

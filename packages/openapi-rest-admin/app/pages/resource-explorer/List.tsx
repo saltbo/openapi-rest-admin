@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { useNavigate } from "react-router";
 import {
   Card,
@@ -24,14 +24,14 @@ import {
 import { JsonViewer } from "~/components/shared/JsonViewer";
 import { ResourceBreadcrumb } from "~/components/shared/ResourceBreadcrumb";
 import { ResourceLoading } from "~/pages/resource-explorer/components/ResourceLoading";
-import { Table } from "~/components/json-schema-ui/themes/antd";
+import { ResourceTable } from "./components/ResourceTable";
 import { useResourceDialogs } from "./hooks/useResourceDialogs";
 import { capitalizeFirst } from "~/components";
 import ResourceActionForm from "./components/ResourceActionForm";
 import ResourceDeleteConfirm from "./components/ResourceDeleteConfirm";
 import { useResource } from "./hooks/useResource";
 import { PathParamResolver, type ResourceDataItem } from "~/lib/core";
-import { useResourceList } from "./hooks/useResourceList";
+import { searchParameterOf, useResourceList } from "./hooks/useResourceList";
 
 const { Title, Paragraph } = Typography;
 const { Search } = Input;
@@ -44,21 +44,11 @@ interface ResourceListProps {}
 
 export const ResourceList: React.FC<ResourceListProps> = ({}) => {
   const navigate = useNavigate();
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [searchQuery, setSearchQuery] = useState("");
-  const { service, resource, resourcePath } = useResource();
+  const { service, resource, resourcePath, isLoading } = useResource();
 
   // 获取资源数据
-  const {
-    data: resourceData,
-    isLoading,
-    error,
-    refetch,
-  } = useResourceList(service, resource, currentPage, pageSize, searchQuery);
-
-  // 获取表格 schema
-  const tableSchema = resource && service?.getResourceTableSchema(resource);
+  const list = useResourceList(service, resource);
+  const { refetch } = list;
 
   // 使用自定义 Hook 管理对话框状态
   const {
@@ -76,12 +66,6 @@ export const ResourceList: React.FC<ResourceListProps> = ({}) => {
     closeDeleteConfirm,
   } = useResourceDialogs(refetch);
 
-  // 搜索处理
-  const handleSearch = (value: string) => {
-    setSearchQuery(value);
-    setCurrentPage(1);
-  };
-
   const actionHandlers = {
     onDetail: (record: ResourceDataItem) => {
       const readOperation = resource?.operations.read;
@@ -98,40 +82,14 @@ export const ResourceList: React.FC<ResourceListProps> = ({}) => {
     onDelete: handleDelete,
   };
 
-  // 统一处理加载和错误状态
-  if (!resource || error || !tableSchema) {
-
-    // 确定错误信息和标题
-    let errorMessage = "";
-    let errorTitle = "";
-    let showRetry = false;
-    let retryHandler = undefined;
-
-    if (isLoading) {
-      // 服务未初始化，显示加载状态
-    } else if (!resource) {
-      errorMessage = "资源不存在，请检查URL是否正确或返回上一页";
-      errorTitle = "资源不存在";
-      showRetry = false;
-    } else if (error) {
-      errorMessage = `无法加载资源数据: ${error.message}`;
-      errorTitle = "数据加载失败";
-      showRetry = true;
-      retryHandler = () => refetch();
-    } else if (!tableSchema) {
-      errorMessage = `找不到资源 "${resource.name}" 的表格定义`;
-      errorTitle = "表格配置缺失";
-      showRetry = false;
-    }
-
+  if (!service || !resource) {
     return (
       <ResourceLoading
         loading={isLoading}
-        error={errorMessage || undefined}
+        error="资源不存在，请检查URL是否正确或返回上一页"
         loadingText="正在初始化服务..."
-        errorTitle={errorTitle}
-        onRetry={retryHandler}
-        showRetry={showRetry}
+        errorTitle="资源不存在"
+        showRetry={false}
         minHeight="400px"
       />
     );
@@ -161,18 +119,20 @@ export const ResourceList: React.FC<ResourceListProps> = ({}) => {
           }}
         >
           <Space>
-            <Search
-              placeholder="搜索数据..."
-              allowClear
-              style={{ width: 300 }}
-              onSearch={handleSearch}
-              enterButton={<SearchOutlined />}
-            />
+            {searchParameterOf(resource) && (
+              <Search
+                placeholder="搜索数据..."
+                allowClear
+                style={{ width: 300 }}
+                onSearch={list.search}
+                enterButton={<SearchOutlined />}
+              />
+            )}
             <Button icon={<FilterOutlined />}>筛选</Button>
             <Button
               icon={<ReloadOutlined />}
               onClick={() => refetch()}
-              loading={isLoading}
+              loading={list.isLoading}
             >
               刷新
             </Button>
@@ -184,23 +144,7 @@ export const ResourceList: React.FC<ResourceListProps> = ({}) => {
           </Space>
         </div>
 
-        <Table
-          schema={tableSchema}
-          data={resourceData?.data || []}
-          actionHandlers={actionHandlers}
-          loading={isLoading}
-          pagination={{
-            current: currentPage,
-            pageSize: pageSize,
-            total: resourceData?.pagination?.total || 0,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            onChange: (page, size) => {
-              setCurrentPage(page);
-              setPageSize(size || 10);
-            },
-          }}
-        />
+        <ResourceTable service={service} resource={resource} list={list} actionHandlers={actionHandlers} />
       </Card>
 
       {/* 资源操作表单 */}

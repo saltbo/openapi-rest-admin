@@ -28,6 +28,7 @@ export async function useIdentityProvider(page: Page, answer: 'accepts' | 'refus
           issuer,
           authorization_endpoint: `${issuer}/authorize`,
           token_endpoint: `${issuer}/token`,
+          end_session_endpoint: `${issuer}/logout`,
           jwks_uri: `${issuer}/jwks`,
         },
       });

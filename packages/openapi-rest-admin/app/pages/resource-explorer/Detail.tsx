@@ -1,116 +1,54 @@
-import React, { useState, useEffect } from "react";
-import { useLocation, useNavigate, useParams } from "react-router";
-import { Modal, Spin, Alert } from "antd";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
+import { RequestError } from "~/components/connection/RequestError";
 import { ResourceBreadcrumb } from "~/components/shared/ResourceBreadcrumb";
 import { ResourceHeader } from "~/pages/resource-explorer/components/ResourceHeader";
 import { ResourceInfoCard } from "~/pages/resource-explorer/components/ResourceInfoCard";
 import { SubResourcesContainer } from "~/pages/resource-explorer/components/SubResourcesContainer";
 import { ResourceLoading } from "~/pages/resource-explorer/components/ResourceLoading";
-import { capitalizeFirst } from "~/components";
 import { useResource } from "./hooks/useResource";
 import { PathParamResolver } from "~/lib/core";
 
 interface ResourceDetailProps {}
 
-// 定义资源数据的类型
-type ResourceData = Record<string, any>;
-
 export const ResourceDetail: React.FC<ResourceDetailProps> = ({}) => {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [currentItem, setCurrentItem] = useState<ResourceData | null>(null);
   const { service, resource, resourcePath, isLoading } = useResource();
+  const operation = resource?.operations.read;
 
-  // 刷新数据的回调函数
-  const refreshData = () => {
-    if (service && resource && !isLoading) {
-      loadData();
-    }
-  };
+  const { data: currentItem, error, isPending, refetch } = useQuery({
+    queryKey: ["resourceDetail", resource?.id, resourcePath, service?.getConnection().version],
+    staleTime: 0,
+    enabled: Boolean(service && resource && operation),
+    queryFn: () =>
+      service!
+        .getClient()
+        .read(resource!, operation!, PathParamResolver.extractPathParams(resourcePath, operation!.path))
+        .then((record) => record ?? null),
+  });
 
-  // 加载数据
-  const loadData = async () => {
-    if (!service || !resource || isLoading) {
-      return;
-    }
-
-    // 查找 GET 单个资源的操作
-    const getByIdOperation = resource.operations.read;
-    if (!getByIdOperation) {
-      throw new Error(
-        `No GET by ID operation found for resource ${resource.name}`
-      );
-    }
-
-    const pathParams = PathParamResolver.extractPathParams(
-      resourcePath,
-      getByIdOperation.path
-    );
-
-    // 使用新的 API 客户端获取资源详情
-    const response = await service
-      .getClient()
-      .requestSingle(getByIdOperation, resource.schema, { pathParams });
-
-    setCurrentItem(response.data);
-  };
-
-  // 当依赖项变化时重新加载数据
-  useEffect(() => {
-    try {
-      setLoading(true);
-      setError(null);
-      loadData();
-    } catch (error) {
-      console.error("Failed to load resource detail:", error);
-      setError(error instanceof Error ? error.message : "Unknown error");
-    } finally {
-      setLoading(false);
-    }
-  }, [isLoading, service, resource]);
-
-  // 统一处理加载和错误状态
-  if (isLoading || !resource || loading || error) {
-    // 确定错误信息和标题
-    let errorMessage = "";
-    let errorTitle = "";
-    let showRetry = false;
-    let retryHandler = undefined;
-    let loadingText = "正在初始化服务...";
-
-    if (isLoading) {
-      // 服务未初始化，显示加载状态
-      loadingText = "正在初始化服务...";
-    } else if (loading) {
-      loadingText = "正在加载资源详情...";
-    } else if (!resource) {
-      errorMessage = "资源不存在，请检查URL是否正确或返回上一页";
-      errorTitle = "资源不存在";
-      showRetry = false;
-    } else if (error) {
-      errorMessage = error;
-      errorTitle = "资源详情加载失败";
-      showRetry = true;
-      retryHandler = () => {
-        setError(null);
-        loadData();
-      };
-    }
-
+  if (!service || !resource) {
     return (
       <ResourceLoading
         loading={isLoading}
-        error={errorMessage || undefined}
-        loadingText={loadingText}
-        errorTitle={errorTitle}
-        onRetry={retryHandler}
-        showRetry={showRetry}
-        style={{
-          minHeight: "100vh",
-          background: "linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)",
-        }}
+        error="资源不存在，请检查URL是否正确或返回上一页"
+        loadingText="正在初始化服务..."
+        errorTitle="资源不存在"
+        showRetry={false}
       />
     );
+  }
+
+  if (error) {
+    return (
+      <>
+        <ResourceBreadcrumb style={{ marginBottom: "16px" }} />
+        <RequestError error={error} connection={service.getConnection()} onRetry={() => void refetch()} />
+      </>
+    );
+  }
+
+  if (isPending) {
+    return <ResourceLoading loading loadingText="正在加载资源详情..." />;
   }
 
   return (
@@ -154,7 +92,7 @@ export const ResourceDetail: React.FC<ResourceDetailProps> = ({}) => {
             service={service!}
             resource={resource}
             resourceData={currentItem}
-            onDataChange={refreshData}
+            onDataChange={() => void refetch()}
           />
         )}
 

@@ -1,0 +1,54 @@
+Feature: Requests
+  The admin calls an API the way its document describes, and reports truthfully what the API answers.
+
+  @requests/form-encoded-api @e2e
+  Scenario: An API that takes forms can be paged and added to
+    Given an API that takes forms and pages its lists by cursor
+    When an administrator goes to the next page of a list and adds a record
+    Then the next page follows the last record of the first
+    And the new record arrives as a form
+
+  @requests/refusal-shown-as-given @e2e
+  Scenario: A refused request shows the status and reason the API gave
+    Given an API that refuses a request
+    When an administrator opens the resource
+    Then they see the status and the reason of the refusal
+
+  @requests/body-as-declared @unit
+  Scenario: A record is sent in the encoding its operation declares
+    Given operations that take JSON, a form, or a form in parts
+    When the admin sends a record to each
+    Then each receives it in its own encoding
+
+  @requests/values-as-declared @unit
+  Scenario: A value with several parts is written as the document says
+    Given parameters that each declare how a list or an object is written
+    When the admin sends them
+    Then each is written in its declared style
+
+  @requests/required-values-are-asked-for @unit
+  Scenario: A value the API requires is asked for before the request
+    Given an operation with a required value that nobody has given
+    When the admin is about to call it
+    Then no request is sent and the missing value is named
+    And once it is given, it is sent with the request
+
+  @requests/choice-of-server @unit
+  Scenario: Requests go to the chosen server
+    Given an API with several servers, one of which has parts to fill in
+    When a person chooses that server and fills it in
+    Then requests go to it
+    And an operation with servers of its own still goes to those
+
+  @requests/reasons-in-any-shape @unit
+  Scenario: The reason of a refusal is found in the shapes APIs give it
+    Given APIs that each describe a refusal in their own way
+    When a request is refused
+    Then the status is the one the API gave
+    And the reason is the text the API gave, with the fields it names
+
+  @requests/supplied-transport @unit
+  Scenario: The page that embeds the admin can carry its requests
+    Given a page that supplies its own way to send requests
+    When the admin reads the document and the API
+    Then every request goes through what the page supplied

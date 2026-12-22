@@ -12,6 +12,8 @@ import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import validator from '@rjsf/validator-ajv8';
 import { OpenAPIService, PathParamResolver, SchemaRenderer } from '~/lib/core';
 import type { Resource, ResourceDataItem } from '~/lib/core';
+import { RequestError } from '~/components/connection/RequestError';
+import { MissingParametersError } from '~/lib/core/openapi-reset-client/src';
 import { ResourceLoading } from './ResourceLoading';
 import { useLocation } from 'react-router-dom';
 
@@ -93,12 +95,6 @@ export const ResourceActionForm: React.FC<ResourceActionFormProps> = ({
     onSuccess?.();
   };
 
-  // 通用的错误处理函数
-  const handleMutationError = (error: unknown, actionText: string) => {
-    console.error(`${actionText} error:`, error);
-    message.error(`${actionText}失败: ${error instanceof Error ? error.message : '未知错误'}`);
-  };
-
   // 创建资源mutation
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -111,11 +107,9 @@ export const ResourceActionForm: React.FC<ResourceActionFormProps> = ({
 
       const client = service.getClient();
       const pathParams = PathParamResolver.extractPathParams(resourcePath, createOperation.path);
-      const response = await client.request(createOperation, resource.schema, {pathParams, body: data});
-      return response;
+      return client.send(createOperation, { path: pathParams, body: data });
     },
     onSuccess: () => handleMutationSuccess('添加'),
-    onError: (error) => handleMutationError(error, '添加'),
   });
 
   // 更新资源mutation
@@ -132,13 +126,12 @@ export const ResourceActionForm: React.FC<ResourceActionFormProps> = ({
         ...PathParamResolver.extractPathParams(resourcePath, updateOperation.path),
         ...service.getRecordParams(resource, initialData),
       };
-      const response = await client.request(updateOperation, resource.schema, { pathParams, body: data});
-      return response;
+      return client.send(updateOperation, { path: pathParams, body: data });
     },
     onSuccess: () => handleMutationSuccess('更新'),
-    onError: (error) => handleMutationError(error, '更新'),
   });
 
+  const mutation = action === 'create' ? createMutation : updateMutation;
   const submitting = createMutation.isPending || updateMutation.isPending;
 
   // 根据操作类型设置默认标题和图标
@@ -164,29 +157,8 @@ export const ResourceActionForm: React.FC<ResourceActionFormProps> = ({
   const actionConfig = getActionConfig();
 
   // 处理表单提交
-  const handleSubmit = async (data: { formData?: any }) => {
-    try {
-      if (!data.formData) return;
-      
-      // 处理特殊字段类型的值
-      const processedData = { ...data.formData };
-      
-      // 对于编辑操作，合并原始数据
-      const finalData = action === 'edit' && initialData 
-        ? { ...initialData, ...processedData }
-        : processedData;
-
-      // 根据操作类型调用相应的mutation
-      if (action === 'create') {
-        await createMutation.mutateAsync(finalData);
-      } else {
-        await updateMutation.mutateAsync(finalData);
-      }
-      
-    } catch (error) {
-      // 错误处理已在mutation中处理
-      console.error('Form submit error:', error);
-    }
+  const handleSubmit = ({ formData: submitted }: { formData?: any }) => {
+    if (submitted) mutation.mutate(submitted);
   };
 
   // 统一处理加载和错误状态
@@ -251,6 +223,14 @@ export const ResourceActionForm: React.FC<ResourceActionFormProps> = ({
           </Col>
         </Row>
         
+        {mutation.error && (
+          <RequestError
+            error={mutation.error}
+            connection={service.getConnection()}
+            onRetry={mutation.error instanceof MissingParametersError ? () => mutation.mutate(mutation.variables) : undefined}
+          />
+        )}
+
         <Form
           schema={schema}
           uiSchema={uiSchema}

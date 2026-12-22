@@ -1,9 +1,11 @@
-import React, { useCallback } from 'react';
+import React from 'react';
 import { Modal, Typography, Space, Tag, Descriptions, message } from 'antd';
 import { ExclamationCircleOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { OpenAPIService, PathParamResolver, type ResourceDataItem, type Resource } from '~/lib/core';
 import { useLocation } from 'react-router-dom';
+import { RequestError } from '~/components/connection/RequestError';
+import { MissingParametersError } from '~/lib/core/openapi-reset-client/src';
 
 const { Text, Paragraph } = Typography;
 
@@ -44,16 +46,12 @@ export const ResourceDeleteConfirm: React.FC<ResourceDeleteConfirmProps> = ({
 
       // 使用RESTful API客户端执行删除
       const client = service.getClient();
-      return await client.request(deleteOperation, resource.schema, { pathParams });
+      return await client.send(deleteOperation, { path: pathParams });
     },
     onSuccess: () => {
       message.success('删除成功');
       queryClient.invalidateQueries({ queryKey: ['resourceListData', resource.id] });
       onSuccess?.();
-    },
-    onError: (error) => {
-      console.error('Delete error:', error);
-      message.error(`删除失败: ${error instanceof Error ? error.message : '未知错误'}`);
     },
   });
 
@@ -87,14 +85,7 @@ export const ResourceDeleteConfirm: React.FC<ResourceDeleteConfirmProps> = ({
 
   const displayFields = getDisplayFields();
 
-  const handleConfirm = async () => {
-    try {
-      await deleteMutation.mutateAsync();
-    } catch (error) {
-      // 错误处理已在mutation中处理
-      console.error('Delete confirm error:', error);
-    }
-  };
+  const handleConfirm = () => deleteMutation.mutate();
 
   return (
     <Modal
@@ -158,6 +149,14 @@ export const ResourceDeleteConfirm: React.FC<ResourceDeleteConfirmProps> = ({
           ))}
         </Descriptions>
       </div>
+
+      {deleteMutation.error && (
+        <RequestError
+          error={deleteMutation.error}
+          connection={service.getConnection()}
+          onRetry={deleteMutation.error instanceof MissingParametersError ? handleConfirm : undefined}
+        />
+      )}
 
       <Paragraph type="warning" style={{ margin: 0 }}>
         <ExclamationCircleOutlined style={{ marginRight: '4px' }} />

@@ -5,6 +5,7 @@ import { SchemaReader } from './SchemaReader';
 import type { ApiModel, DocumentProblem, ResourceMap } from './types';
 
 export { matchPath } from './addresses';
+export { fillServer } from './servers';
 export { readDocumentObject, readDocumentText } from './readDocument';
 export type * from './types';
 
