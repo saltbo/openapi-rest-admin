@@ -144,3 +144,9 @@ Feature: Simulated data
     When a visitor gives one
     Then the site says that this list does not follow it
     And deleting everything that matches it is refused, and every record stays
+
+  @simulation/starts-again @unit
+  Scenario: Simulated data that could not be prepared is prepared again
+    Given simulated data whose document could not be loaded
+    When a visitor tries again
+    Then they see the data

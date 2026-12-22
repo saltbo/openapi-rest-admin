@@ -22,12 +22,17 @@ export function simulatedFetch({ openapiDocUrl, adapter, server, onNotApplied, l
     if (!response.ok) loaded.delete(address);
     return response.clone();
   };
+  const start = async () => {
+    const [module, api] = await Promise.all([import('./simulate'), readApi(openapiDocUrl, { adapter, fetch: (address) => load(String(address)) })]);
+    return module.simulate({ ...api, serverChoices: [{ url: new URL(server, location.origin).href }] }, onNotApplied);
+  };
   let answer: Promise<ReturnType<typeof simulate>> | undefined;
   return async (input) => {
     if (!(input instanceof Request)) return load(String(input));
-    answer ??= Promise.all([import('./simulate'), readApi(openapiDocUrl, { adapter, fetch: (address) => load(String(address)) })]).then(([module, api]) =>
-      module.simulate({ ...api, serverChoices: [{ url: new URL(server, location.origin).href }] }, onNotApplied),
-    );
+    answer ??= start().catch((error) => {
+      answer = undefined;
+      throw error;
+    });
     return (await answer)(input);
   };
 }

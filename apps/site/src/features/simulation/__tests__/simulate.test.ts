@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { answers, at, book, collection, open, query, takes } from './sampleApi';
+import { simulatedFetch } from '..';
+import { answers, at, book, collection, HOME, open, query, takes } from './sampleApi';
 
 const titles = (records: { title: string }[]) => records.map(({ title }) => title);
 
@@ -753,4 +754,14 @@ describe('ordering', () => {
 
     expect(titles((await call('GET', '/books')).body).slice(0, 3)).toEqual(['Mid', 'Abe', 'Zed']);
   });
+});
+
+it('starts again after its document could not be loaded [spec: simulation/starts-again]', async () => {
+  vi.stubGlobal('location', { origin: 'https://example.com' });
+  const document = { openapi: '3.1.0', info: { title: 'Books', version: '1' }, servers: [{ url: HOME }], paths: collection('/books') };
+  const load = vi.fn(async () => Response.json(document)).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  const send = simulatedFetch({ openapiDocUrl: 'https://example.com/openapi.json', adapter: undefined, server: HOME, onNotApplied: () => undefined, load });
+
+  await expect(send(new Request(`${HOME}/books`))).rejects.toThrow();
+  expect((await send(new Request(`${HOME}/books`))).status).toBe(200);
 });
