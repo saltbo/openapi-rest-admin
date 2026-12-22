@@ -4,6 +4,7 @@ export type Credential = { value: string } | { username: string; password: strin
 
 export interface SessionSource {
   tokenFor(origin: string): string | undefined;
+  onSignedOut?(listener: () => void): void;
 }
 
 type Holding = 'entered' | 'session' | 'browser';

@@ -1,4 +1,11 @@
-.react-router
-build
-node_modules
-README.md
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps
+apps/*
+!apps/console
+!packages
+**/node_modules
+**/dist
+**/reports

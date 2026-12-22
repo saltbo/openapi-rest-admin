@@ -67,3 +67,36 @@ Feature: Credentials
     Given an API that takes its key as a query parameter and links to the next page with the key in the link
     When a person goes to the next page
     Then the address of the page does not hold the key
+
+  @credentials/kept-to-the-service-they-were-entered-for @e2e
+  Scenario: Credentials entered for one service never reach another
+    Given a console with several services, and credentials entered for one of them
+    When a person uses the other services
+    Then none of their requests carries those credentials
+    And they are still in place when the person comes back
+
+  @credentials/shared-sign-in-only-for-declared-services @e2e
+  Scenario: The shared sign-in reaches only the services that declare it
+    Given a console with a shared sign-in, and services of which some declare it
+    When a person signs in and uses all of the services
+    Then the declared services receive their token
+    And the others never do
+
+  @credentials/requests-stay-with-their-service @unit
+  Scenario: A document cannot send the credentials of a service elsewhere
+    Given a service with a configured address
+    When its document, its adapter, or a link in a response names another address
+    Then nothing is sent there, and the person is told why
+
+  @credentials/session-outlives-its-first-token @e2e
+  Scenario: A session goes on when its first token ends
+    Given an identity provider that gives tokens for a short time
+    When a person keeps using a service after the first token has ended
+    Then its requests carry a new token
+    And they were not asked to sign in again
+
+  @credentials/abandoned-sign-in-leaves-nothing @unit
+  Scenario: A sign-in that was not finished leaves nothing in the browser
+    Given a sign-in that was abandoned, or a session that the identity provider did not resume in time
+    When a person opens the admin again, or goes on using it
+    Then nothing of that attempt is left in the browser's storage

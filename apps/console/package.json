@@ -1,0 +1,19 @@
+{
+  "name": "console",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && vite build --ssr src/server/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc && tsc -p src/server"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@types/node": "^24.19.5",
+    "hono": "^5.0.3",
+    "openapi-rest-admin": "workspace:*",
+    "typescript": "^5.8.3",
+    "vite": "^8.4.3",
+    "vitest": "^3.2.4"
+  }
+}

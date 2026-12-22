@@ -1,7 +1,7 @@
 module.exports = {
   forbidden: [
     {
-      name: 'site-uses-the-public-entry',
+      name: 'apps-use-the-public-entry',
       severity: 'error',
       from: { path: '^apps/' },
       to: {
@@ -10,7 +10,7 @@ module.exports = {
       },
     },
     {
-      name: 'site-imports-resolve',
+      name: 'app-imports-resolve',
       severity: 'error',
       from: { path: '^apps/' },
       to: { couldNotResolve: true },

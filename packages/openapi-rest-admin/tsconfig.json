@@ -5,6 +5,7 @@
     "vite.plugins.ts",
     "vitest.setup.ts",
     "adapter.d.ts",
+    "console.d.ts",
     "index.d.ts"
   ],
   "compilerOptions": {

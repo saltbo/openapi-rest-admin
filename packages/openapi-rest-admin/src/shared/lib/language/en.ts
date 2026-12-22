@@ -66,6 +66,7 @@ export const en = {
   pageNotFound: 'Nothing is at this address',
   pageNotFoundHint: 'The document has no resource here. Search for it, or start from the list of resources.',
   allResources: 'All resources',
+  noPageHint: 'The link may be out of date.',
   pageBroke: 'This page could not be shown',
 
   valuesNeeded: (name: string) => `Which ${name}?`,
@@ -200,15 +201,34 @@ export const en = {
 
   signIn: 'Sign in',
   signOut: 'Sign out',
+  signingIn: 'Signing in',
   signInFailed: 'The sign-in did not work',
   sessionExpired: 'Your session has expired. Sign in again.',
   chooseServerToSignIn: 'Choose a server before signing in.',
+  signInNeedsStorage: 'This browser keeps no data for this site, and signing in needs it. Allow it in the settings of the browser.',
+
+  services: 'Services',
+  allServices: 'All services',
+  searchServices: 'Search services',
+  serviceCount: (count: number) => plural(count, 'service', 'services'),
+  noServiceFound: (query: string) => `No service matches "${query}"`,
+  noServiceMatches: 'No service matches.',
+  noServiceFoundHint: 'Search covers names, groups, and addresses.',
+  switchService: (name: string) => `${name}. Switch to another service`,
+  usesSignIn: 'Uses your sign-in',
+  serviceUnknown: (id: string) => `There is no service "${id}"`,
+  serviceUnknownHint: 'It may have been removed from the configuration.',
+  openingConsole: 'Reading the configuration',
+  configurationNotOpened: 'The configuration could not be read',
+  configurationRefused: 'The configuration has mistakes',
 
   parametersNeeded: 'The API needs these values',
   apply: 'Apply',
   requestIncomplete: 'The request did not complete',
   errors: {
+    'address-elsewhere': (about: string) => `${about} is not an address of this service, so nothing was sent.`,
     'address-incomplete': (about: string) => `The API address ${about} is not complete. Choose a server and fill in its variables.`,
+    'file-refused': (about: string) => `The answer was ${about}`,
     'list-missing': (about: string) =>
       `The document says that the response has a list${about && ` at "${about}"`}, and it has none.`,
     'next-page-elsewhere': (about: string) => `The next page is at ${about}, which is not the API's own address, so it was not opened.`,

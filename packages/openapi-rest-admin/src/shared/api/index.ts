@@ -1,6 +1,7 @@
 export { ApiProvider, missingValuesOf, useApi } from './ApiContext';
 export { type ApiSource, type OpenedApi, openApi } from './ApiSource';
 export * from './client';
+export { forwardedFetch } from './forwardedFetch';
 export { type ListOptions, listOptionsOf, type SortChoice } from './listOptions';
 export { OpenAPIDocumentParser, type ResourceLocation } from './OpenAPIDocumentParser';
 export {
@@ -8,6 +9,9 @@ export {
   type ApiDescription,
   type ApiOperation,
   type ApiParameter,
+  describeErrors,
+  type DocumentProblem,
+  parseText,
   type OperationRole,
   type RecordField,
   recordParametersOf,

@@ -25,10 +25,10 @@ export const json = (body: unknown, init: ResponseInit = {}) =>
 export const describe = (document: Raw, adapter?: object): ApiDescription =>
   describeApi(readDocumentObject({ openapi: '3.1.0', info: { title: 'Sample', version: '1' }, servers: [{ url: HOME }], ...document }), null, adapter);
 
-export function connect(api: ApiDescription, answers: (() => Response)[] = [], tokens: Record<string, string> = {}, hooks?: RequestHooks) {
+export function connect(api: ApiDescription, answers: (() => Response)[] = [], tokens: Record<string, string> = {}, hooks?: RequestHooks, server?: string) {
   const sent: SentRequest[] = [];
   const remaining = [...answers];
-  const connection = new ApiConnection(api, { tokenFor: (origin) => tokens[origin] });
+  const connection = new ApiConnection(api, { tokenFor: (origin) => tokens[origin] }, server);
   const client = new ApiClient(connection, async (request) => {
     sent.push(await record(request));
     return (remaining.shift() ?? (() => json([])))();

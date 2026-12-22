@@ -1,8 +1,9 @@
 import type { RequestHooks } from '../../../../adapter.d.ts';
 import type { ApiOperation, ApiParameter, Resource } from '../openapi';
 import { sendWithHooks } from '../requestHooks';
-import type { ApiConnection } from './ApiConnection';
+import { addressWithoutQuery, type ApiConnection } from './ApiConnection';
 import { ApiError, MissingParametersError, readRefusal } from './ApiError';
+import { isWithin } from './isWithin';
 import { type PagePosition, pageSizeOf, readPage, type ResourcePage, valueAt, writePosition } from './paging';
 import { isMissing, type Values, writeBody, writeHeader, writePath, writeQuery } from './serialize';
 
@@ -89,7 +90,10 @@ export class ApiClient {
       redirect: isPersonal ? 'manual' : 'follow',
     });
     const response = await sendWithHooks(
-      (changed) => this.reach(isPersonal ? confine(changed, url.origin) : changed),
+      (changed) => {
+        this.connection.requireOwnAddress(changed.url);
+        return this.reach(isPersonal ? confine(changed, url.origin) : changed);
+      },
       original,
       operation,
       this.hooks,
@@ -111,13 +115,19 @@ export class ApiClient {
       const names = operation.parameters.filter((parameter) => parameter.in === 'query').map((parameter) => parameter.name);
       const givenQuery = Object.fromEntries(Object.entries(given).filter(([name]) => names.includes(name)));
       const search = writeQuery(operation, { ...preset, ...givenQuery, ...query });
-      return new URL(search ? `${address}${address.includes('?') ? '&' : '?'}${search}` : address);
+      const target = new URL(search ? `${address}${address.includes('?') ? '&' : '?'}${search}` : address);
+      if (!isWithin(target.href, base)) {
+        const about = addressWithoutQuery(target.href);
+        throw new ApiError(`${about} is not at ${base}, the address of the API, so nothing was sent.`, { kind: 'address-elsewhere', about });
+      }
+      return target;
     }
     const next = new URL(url, address);
-    if (next.origin !== new URL(base).origin) {
-      throw new ApiError(`The next page is at ${next.origin}, which is not the API's own address, so it was not opened.`, {
+    if (!isWithin(next.href, base)) {
+      const about = addressWithoutQuery(next.href);
+      throw new ApiError(`The next page is at ${about}, which is not the API's own address, so it was not opened.`, {
         kind: 'next-page-elsewhere',
-        about: next.origin,
+        about,
       });
     }
     return next;

@@ -1,40 +1,51 @@
 import { MenuIcon } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { ConnectionButton } from '~/features/connection';
 import { Navigation } from '~/features/navigation';
-import { PreferencesMenu } from '~/features/preferences';
-import { SessionButton } from '~/features/session';
 import { useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { titleOf } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
 import { Panel } from '~/shared/ui/panel';
+import { Header } from './Header';
+import { useDocumentTitle } from './useDocumentTitle';
 
-export function Shell({ siteTitle }: { siteTitle?: string }) {
+interface ShellProps {
+  siteTitle?: string;
+  consoleTitle?: string;
+  lead?: ReactNode;
+  sharesSignIn: boolean;
+  offersSignIn?: boolean;
+}
+
+export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignIn }: ShellProps) {
   const t = useText();
-  const { parser, base, addressOf } = useApi();
-  const { pathname, search, hash } = useLocation();
+  const { parser, connection, base, addressOf } = useApi();
+  const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const title = siteTitle ?? parser.getDocumentInfo().title;
   const current = useMemo(() => parser.locate(addressOf(pathname))?.resource ?? null, [parser, pathname, addressOf]);
-  useDocumentTitle(siteTitle, current && titleOf(current.name));
+  useDocumentTitle(siteTitle && current && titleOf(current.name), siteTitle, consoleTitle);
 
   return (
     <div className="@container/admin flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 flex h-12 items-center gap-1 border-b bg-background px-3 @4xl/admin:px-4">
-        <Button variant="ghost" size="icon" className="@4xl/admin:hidden" aria-label={t.menu} onClick={() => setIsMenuOpen(true)}>
-          <MenuIcon />
-        </Button>
-        <Link to={base || '/'} className="min-w-0 truncate rounded-md px-1 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring">
-          {title}
-        </Link>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          <ConnectionButton isCompact />
-          <PreferencesMenu />
-          <SessionButton returnTo={`${pathname}${search}${hash}`} />
-        </div>
-      </header>
+      <Header
+        lead={
+          <>
+            <Button variant="ghost" size="icon" className="@4xl/admin:hidden" aria-label={t.menu} onClick={() => setIsMenuOpen(true)}>
+              <MenuIcon />
+            </Button>
+            {lead ?? (
+              <Link to={base || '/'} className="min-w-0 truncate rounded-md px-1 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring">
+                {siteTitle ?? parser.getDocumentInfo().title}
+              </Link>
+            )}
+          </>
+        }
+        tools={<ConnectionButton isCompact />}
+        offersSignIn={offersSignIn}
+        signInFor={sharesSignIn ? undefined : connection}
+      />
       <div className="flex flex-1">
         <aside className="sticky top-12 hidden h-[calc(100dvh-3rem)] w-64 shrink-0 overflow-y-auto border-r bg-sidebar p-3 @4xl/admin:block">
           <Navigation current={current} />
@@ -48,15 +59,4 @@ export function Shell({ siteTitle }: { siteTitle?: string }) {
       </Panel>
     </div>
   );
-}
-
-function useDocumentTitle(siteTitle: string | undefined, page: string | null) {
-  useEffect(() => {
-    if (!siteTitle) return;
-    const before = document.title;
-    document.title = page ? `${page} · ${siteTitle}` : siteTitle;
-    return () => {
-      document.title = before;
-    };
-  }, [siteTitle, page]);
 }

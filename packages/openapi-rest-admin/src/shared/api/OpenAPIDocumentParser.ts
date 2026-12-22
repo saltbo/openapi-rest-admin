@@ -10,6 +10,7 @@ import {
   readDocumentText,
   type UnassignedOperation,
 } from './openapi';
+import { ApiError, addressWithoutQuery, readRefusal } from './client';
 
 export interface ResourceStatistics {
   totalResources: number;
@@ -111,8 +112,8 @@ export class OpenAPIDocumentParser {
 }
 
 async function fetchAdapter(source: string, load: FetchDocument): Promise<unknown> {
-  const response = await load(new URL(source, document.baseURI).href);
-  if (!response.ok) throw new Error(`Failed to fetch the adapter ${source}: ${response.status} ${response.statusText}`);
+  const response = await loadFile(new URL(source, document.baseURI).href, load);
+  if (!response.ok) throw await refusedFile(response, `Failed to fetch the adapter ${source}: ${response.status} ${response.statusText}`);
   try {
     return parseText(await response.text());
   } catch (error) {
@@ -122,9 +123,25 @@ async function fetchAdapter(source: string, load: FetchDocument): Promise<unknow
 
 async function fetchApi(source: string, load: FetchDocument, adapter: unknown): Promise<ApiDescription> {
   const url = new URL(source, document.baseURI).href;
-  const response = await load(url);
-  if (!response.ok) throw new Error(`Failed to fetch OpenAPI document: ${response.statusText || response.status}`);
+  const response = await loadFile(url, load);
+  if (!response.ok) throw await refusedFile(response, `Failed to fetch OpenAPI document: ${response.statusText || response.status}`);
   return describeApi(readDocumentText(await response.text()), url, adapter);
+}
+
+async function loadFile(url: string, load: FetchDocument): Promise<Response> {
+  try {
+    return await load(url);
+  } catch (cause) {
+    if (cause instanceof ApiError) throw cause;
+    const about = addressWithoutQuery(url);
+    throw new ApiError(`${about} could not be reached. The network may be down, or the API may not allow requests from this page.`, { kind: 'unreachable', about });
+  }
+}
+
+async function refusedFile(response: Response, message: string): Promise<ApiError> {
+  const { status, statusText, message: reason } = await readRefusal(response);
+  const about = [`${status} ${statusText}`.trim(), ...(reason !== statusText && !reason.startsWith('HTTP ') ? [reason] : [])].join('. ');
+  return new ApiError(message, { kind: 'file-refused', about, status, statusText });
 }
 
 function countBy(values: string[]): Record<string, number> {

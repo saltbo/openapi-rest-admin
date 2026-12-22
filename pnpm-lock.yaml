@@ -30,6 +30,30 @@ importers:
         specifier: ^5.8.3
         version: 5.8.3
 
+  apps/console:
+    devDependencies:
+      '@hono/node-server':
+        specifier: ^2.1.13
+        version: 2.1.13(hono@5.0.3)
+      '@types/node':
+        specifier: ^24.19.5
+        version: 24.19.5
+      hono:
+        specifier: ^5.0.3
+        version: 5.0.3
+      openapi-rest-admin:
+        specifier: workspace:*
+        version: link:../../packages/openapi-rest-admin
+      typescript:
+        specifier: ^5.8.3
+        version: 5.8.3
+      vite:
+        specifier: ^8.4.3
+        version: 8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.4.2)(tsx@4.20.3)
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.4(@types/node@24.19.5)(@vitest/ui@3.2.4)(jiti@2.4.2)(jsdom@26.1.0)(lightningcss@1.33.0)(tsx@4.20.3)
+
   apps/site:
     dependencies:
       '@faker-js/faker':
@@ -870,6 +894,12 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@hono/node-server@2.1.13':
+    resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      hono: ^4 || ^5.0.0-0
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -4138,6 +4168,10 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
+  '@hono/node-server@2.1.13(hono@5.0.3)':
+    dependencies:
+      hono: 5.0.3
+
   '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.5':
@@ -4596,7 +4630,7 @@ snapshots:
 
   '@testing-library/dom@10.4.2':
     dependencies:
-      '@babel/code-frame': 7.27.1
+      '@babel/code-frame': 7.29.20
       '@babel/runtime': 7.27.6
       '@types/aria-query': 5.0.4
       aria-query: 5.3.0

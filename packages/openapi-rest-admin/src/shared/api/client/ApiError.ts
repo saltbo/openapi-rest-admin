@@ -10,7 +10,9 @@ export interface ErrorDetail {
 }
 
 export type ApiErrorKind =
+  | 'address-elsewhere'
   | 'address-incomplete'
+  | 'file-refused'
   | 'list-missing'
   | 'next-page-elsewhere'
   | 'redirected'

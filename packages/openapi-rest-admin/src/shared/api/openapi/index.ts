@@ -10,6 +10,7 @@ export { isPagingParameter } from './pagination';
 export { fillServer } from './servers';
 export { parseText, readDocumentObject, readDocumentText } from './readDocument';
 export { AdapterError } from './adapter';
+export { describeErrors } from './describeErrors';
 export type * from './types';
 
 export interface ApiDescription extends ApiModel, ResourceMap {

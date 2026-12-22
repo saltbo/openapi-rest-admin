@@ -1,8 +1,10 @@
 import type { Adapter, RequestHooks } from './adapter';
 import type { Api, ReadApiOptions } from './api';
+import type { ConsoleConfig, ConsoleOptions, ConsoleService } from './console';
 
 export type * from './adapter';
 export type * from './api';
+export type * from './console';
 
 export interface RuntimeConfig {
   /** The address of the OpenAPI document. */
@@ -28,14 +30,31 @@ export interface RuntimeConfig {
 /** Shows the admin inside the first element that the selector finds, in place of what the element holds. */
 export declare function createAdminInterface(selector: string, config: RuntimeConfig): { unmount: () => void };
 
+/** Shows a console over several services. The configuration is given as an object, or as the address of a JSON or YAML file. With a single service the console is that service's admin. */
+export declare function createConsoleInterface(selector: string, config: string | ConsoleConfig, options?: ConsoleOptions): { unmount: () => void };
+
+/** Checks the configuration of a console, given as an object or as the text of a JSON or YAML file. Throws an error that names every mistake. */
+export declare function readConsoleConfig(source: unknown): ConsoleConfig;
+
+/** Whether a complete address is at the server of a service, or under it. */
+export declare function isServiceAddress(service: ConsoleService, address: string): boolean;
+
 /** Reads the document into the resources the admin would show, without an interface. The first argument is the address of the document. */
 export declare function readApi(openapiDocUrl: string, options?: ReadApiOptions): Promise<Api>;
 
+interface OpenAPIRestAdmin {
+  createAdminInterface: typeof createAdminInterface;
+  createConsoleInterface: typeof createConsoleInterface;
+  isServiceAddress: typeof isServiceAddress;
+  readApi: typeof readApi;
+  readConsoleConfig: typeof readConsoleConfig;
+}
+
 declare global {
   interface Window {
-    OpenAPIRestAdmin: { createAdminInterface: typeof createAdminInterface; readApi: typeof readApi };
+    OpenAPIRestAdmin: OpenAPIRestAdmin;
   }
 }
 
-declare const _default: { createAdminInterface: typeof createAdminInterface; readApi: typeof readApi };
+declare const _default: OpenAPIRestAdmin;
 export default _default;

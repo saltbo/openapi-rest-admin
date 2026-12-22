@@ -14,3 +14,10 @@ Feature: Interface
     When they open the admin again
     Then it has both
     And a stored choice that cannot be read is reported and left as it is
+
+  @interface/without-browser-storage @unit
+  Scenario: The admin works in a browser that blocks storage
+    Given a browser that lets the page store nothing
+    When a person opens the admin
+    Then it shows the API
+    And signing in says that it needs the storage

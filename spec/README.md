@@ -7,7 +7,7 @@ OpenAPI REST Admin generates an admin for an API from its OpenAPI document. It i
 It is used in two forms:
 
 - **Embedded.** A service carries the admin inside itself, as the admin of that one service.
-- **Console.** One deployment covers several backend services, and people enter each service's admin from the same place.
+- **Console.** One deployment covers several backend services, and people enter each service's admin from the same place. [The console](../docs/CONSOLE.md) says how to run it.
 
 ### Which APIs it supports
 
@@ -17,8 +17,9 @@ It reads OpenAPI 2.0, 3.0, 3.1, and 3.2, in JSON or YAML, as long as the documen
 
 - It is not a reader for API documentation, as Swagger UI and Scalar are.
 - It is not a hosted service. Whoever uses it runs it.
-- It has no account system. People sign in through the identity provider of the service they administer.
+- It has no account system. People sign in through the identity provider of the services they administer.
 - It does not keep API credentials on anyone's behalf.
+- Services are added to a console in its configuration, not in its interface.
 
 ## Conventions
 

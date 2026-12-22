@@ -36,6 +36,18 @@ Embed it in one service as that service's admin, or deploy it once as a console 
 
 [docs/STANDALONE_USAGE.md](docs/STANDALONE_USAGE.md) covers npm, every option, and signing in through OIDC. A Go service can mount the admin with the handler in [integrations/go](integrations/go).
 
+## Run a console for several services
+
+List the services in a file, and run the image that this repository builds:
+
+```bash
+git clone https://github.com/saltbo/openapi-rest-admin.git
+cd openapi-rest-admin
+docker compose up --build
+```
+
+The console at http://localhost:8080 shows the services in [example/console/console.yaml](example/console/console.yaml). [docs/CONSOLE.md](docs/CONSOLE.md) covers the configuration, a shared sign-in, and services that do not allow cross-origin requests.
+
 ## Run it from source
 
 You need Node.js 22.19 or later and pnpm.
@@ -73,7 +85,7 @@ OpenAPI 2.0, 3.0, 3.1, and 3.2 documents, in JSON or YAML. [The conventions](spe
 
 ### Common Issues
 
-1. **CORS Errors**: Ensure your API allows cross-origin requests
+1. **CORS Errors**: Ensure your API allows cross-origin requests, or let a [console](docs/CONSOLE.md#forwarding) forward them
 2. **Invalid Schema**: Check that your OpenAPI spec is valid JSON/YAML
 3. **No Resources Found**: Compare your spec with [the conventions](spec/README.md#conventions), and describe the differences in an [adapter](docs/ADAPTERS.md)
 4. **Config Loading Failed**: Check browser console for errors
