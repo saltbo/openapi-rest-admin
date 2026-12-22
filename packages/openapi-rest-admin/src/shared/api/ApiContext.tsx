@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from 'react';
 import type { OpenedApi } from './ApiSource';
+import { OpenedRecords } from './OpenedRecords';
 import { PathParamResolver } from './PathParamResolver';
 
 interface AdminApi extends OpenedApi {
@@ -8,6 +9,7 @@ interface AdminApi extends OpenedApi {
   pageOf(address: string): string;
   addressOf(pathname: string): string;
   knownValues: Map<string, string>;
+  openedRecords: OpenedRecords;
 }
 
 const ApiContext = createContext<Omit<AdminApi, 'version'> | null>(null);
@@ -20,6 +22,7 @@ export function ApiProvider({ api, base = '', children }: { api: OpenedApi; base
       pageOf: (address: string) => `${base}/r${address.replace(/[{}]/g, encodeURIComponent)}`,
       addressOf: (pathname: string) => pathname.slice(`${base}/r`.length),
       knownValues: new Map<string, string>(),
+      openedRecords: new OpenedRecords(),
     }),
     [api, base],
   );

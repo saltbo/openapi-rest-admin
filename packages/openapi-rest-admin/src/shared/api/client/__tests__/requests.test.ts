@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { openApi } from '../..';
-import { answers, listOf, person, readText, resourceAt } from '../../openapi/__tests__/sampleApi';
+import { hasList, openApi } from '../..';
+import { answers, listOf, person, readText, listedAt } from '../../openapi/__tests__/sampleApi';
 import stripe from '../../openapi/__tests__/fixtures/stripe.json?raw';
 import twilio from '../../openapi/__tests__/fixtures/twilio.json?raw';
 import { fillServer, readServers } from '../../openapi/servers';
@@ -326,7 +326,7 @@ describe('answers', () => {
     const supplied = vi.fn(async (target: string | URL | Request) => json(addressOf(target).endsWith('/openapi.json') ? document : [{ id: 1 }]));
 
     const { parser, client } = await openApi({ openapiDocUrl: '/openapi.json', fetch: supplied }, { tokenFor: () => undefined });
-    const [people] = parser.getTopLevelResources();
+    const [people] = parser.getTopLevelResources().filter(hasList);
     const page = await client.list(people, { pageSize: 10 });
 
     expect(page.records).toEqual([{ id: 1 }]);
@@ -335,5 +335,5 @@ describe('answers', () => {
 });
 
 it('Stripe is still one resource with its cursor', () => {
-  expect(resourceAt(readText(stripe), '/v1/customers').pagination).toEqual({ style: 'cursor', parameter: 'starting_after', sizeParameter: 'limit', moreAt: ['has_more'] });
+  expect(listedAt(readText(stripe), '/v1/customers').pagination).toEqual({ style: 'cursor', parameter: 'starting_after', sizeParameter: 'limit', moreAt: ['has_more'] });
 });

@@ -1,7 +1,7 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 export interface PanelAddress {
-  kind: 'new' | 'edit' | 'view' | 'action';
+  kind: 'new' | 'edit' | 'view' | 'delete' | 'action';
   action?: string;
   record?: string;
 }
@@ -36,6 +36,6 @@ function readPanel(params: URLSearchParams): PanelAddress | null {
   const kind = params.get(PANEL);
   const record = params.get(RECORD) ?? undefined;
   if (kind?.startsWith(ACTION)) return { kind: 'action', action: kind.slice(ACTION.length), record };
-  if (kind === 'new' || kind === 'edit' || kind === 'view') return { kind, record };
+  if (kind === 'new' || kind === 'edit' || kind === 'view' || kind === 'delete') return { kind, record };
   return null;
 }

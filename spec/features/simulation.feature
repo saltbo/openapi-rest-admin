@@ -83,3 +83,17 @@ Feature: Simulated data
     Given an API that needs a key
     When a visitor opens its simulated data and the settings of the connection
     Then no credentials are asked for
+
+  @simulation/records-without-a-list @unit
+  Scenario: Simulated records without a list are opened by their identifier
+    Given an API that does not list its records
+    When a visitor opens one by an identifier that exists, and one by another
+    Then the first is shown
+    And the second is missing, with the identifiers that exist
+
+  @simulation/single-object @unit
+  Scenario: A simulated single object keeps its changes
+    Given an API with an object that exists once, for everyone or for each record
+    When a visitor changes, deletes, or creates it
+    Then it reads as they left it
+    And the objects of other records stay as they were

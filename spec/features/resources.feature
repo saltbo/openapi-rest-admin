@@ -29,11 +29,32 @@ Feature: Resources
     And the admin asks the API for that form
 
   @resources/unclear-list-is-not-guessed @unit
-  Scenario: A response that does not show which part is the list makes no resource
+  Scenario: The admin does not guess which part of a response is the list
     Given a response with several lists, none of them named for the resource
     When the admin reads the document
-    Then the response makes no resource
-    And the reason names the lists it could not choose between
+    Then the response is shown whole, as a single object
+    And a response that comes in pages makes no resource, and the reason names the lists it could not choose between
+
+  @resources/records-without-a-list @unit
+  Scenario: Records that can only be opened one at a time are a resource
+    Given an API that reads a record by its identifier and has no list of such records
+    When the admin reads the document
+    Then the records are a resource without a list
+    And the operations that add, change, and delete them belong to it
+
+  @resources/single-object @unit
+  Scenario: Something that exists once is a resource
+    Given an API with settings that exist once, for everyone or for each record of a collection
+    When the admin reads the document
+    Then each is a resource with its fields, named by what it is
+    And the operations that change or delete it belong to it
+
+  @resources/post-to-a-single-object @unit
+  Scenario: Sending values to a single object changes it only when the document shows so
+    Given single objects that take values, some of them the fields they have and some of them others
+    When the admin reads the document
+    Then values that match its fields change the object
+    And an operation that could as well start something else stays out with its reason
 
   @resources/operations-by-purpose @unit
   Scenario: A resource knows how to read, create, change, and delete its records

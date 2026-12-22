@@ -50,9 +50,10 @@ function withoutStyle(value: string, style?: string): string {
 }
 
 export function isListedByPlace(resource: Resource): boolean {
-  const { list } = resource.operations;
-  const values = Object.fromEntries(parametersOf(list.path).map((name) => [name, '']));
-  return placeOfRecord(resource, { operation: list, values }).collectionValues !== undefined;
+  const { list, read } = resource.operations;
+  const operation = (list ?? read)!;
+  const values = Object.fromEntries(parametersOf(operation.path).map((name) => [name, '']));
+  return placeOfRecord(resource, { operation, values }).collectionValues !== undefined;
 }
 
 export function placeOfRecord({ id }: Resource, { operation, values }: Route): { collectionValues?: Record<string, string>; identifier?: string } {

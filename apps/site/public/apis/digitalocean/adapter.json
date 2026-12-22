@@ -2,6 +2,14 @@
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
   "resources": {
+    "/v2/spaces/keys": {
+      "identifier": "access_key",
+      "operations": {
+        "replace": "PUT /v2/spaces/keys/{access_key}",
+        "update": "PATCH /v2/spaces/keys/{access_key}",
+        "delete": "DELETE /v2/spaces/keys/{access_key}"
+      }
+    },
     "/v2/droplets": { "fields": { "order": ["id", "name", "status", "region", "size_slug", "memory", "vcpus", "created_at"] } },
     "/v2/domains": { "fields": { "order": ["name", "ttl", "ip_address"] } },
     "/v2/domains/{domain_name}/records": { "fields": { "order": ["id", "type", "name", "data", "ttl"] } },

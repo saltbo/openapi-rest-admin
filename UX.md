@@ -7,14 +7,20 @@ The interaction rules of the admin. They hold for every API it opens, so none of
 - **Only what the document declares.** Search, sorting, filters, page sizes, forms, and buttons appear when an operation or a parameter stands behind them. What the API cannot do has no disabled control, and nothing is searched or sorted in the browser over one page as if it were the whole list.
 - **An operation outside create, read, update, and delete is a button with its own title**, on the record or on the list that it acts on. It comes before Edit and Delete, and on a row it is in the row's menu. Up to three stand side by side. With more, the first two do and the others are in a menu, so that the heading stays one line on a wide screen.
 - **Descriptions from the document are shown formatted**, as Markdown and the formatting of web pages. Nothing in one runs or loads, and only web and mail addresses are links.
+- **An API that does not list its records is no dead end.** The page of such a resource asks for the value that stands for a record, and offers New when the API creates them. Nothing is asked of the API before that.
 - **What the admin leaves out is listed** at the end of the first page, with the reason, so that nobody takes a missing resource for an empty one.
 
 ## Where things are
 
-- **Resources that stand on their own are in the navigation, grouped by tag.** A resource under a record is reached from that record or by search. A tag with a single resource of the same name is shown as that resource. In a large document the groups start closed.
+- **Resources that stand on their own are in the navigation, grouped by tag.** A resource under a record or an object is reached from there or by search. A tag with a single resource of the same name is shown as that resource. In a large document the groups start closed.
+- **Collections come before single objects in a group.** More than three objects beside collections go into a closed section, "Settings and details", so that what people work with most stays in sight.
+- **A resource is named by what it is**, never by its method. Its address stands below the name where two share one.
 - **Search in the navigation finds every resource**, by name, address, and tag, including those under a record.
 - **The header holds what applies to the whole admin**: server and credentials, or the server alone where the page takes care of credentials, language and theme, and the session. Signing in appears only when an identity provider is configured.
 - **A record has a page of its own** when an operation reads it, with its fields in full and its related resources below. When none does, a panel shows what the list gave.
+- **A single object is its own page**, with its fields and the buttons that the API has operations for. When the API answers that it does not exist, the page offers to create it, if the API can.
+- **Related resources stay readable at any number.** A few lists are tabs with their first records, and a few others are links. More of them become one list with a search, grouped by tag and closed while it is long.
+- **Large values open on demand.** Objects more than three levels deep start closed, and a long list inside a record shows its first items.
 - **Editing, creating, and running an action happen in a panel** over the page they start from, on the right and as wide as the screen on a phone. Only a question is a dialog in the middle.
 
 ## Several services
@@ -33,17 +39,20 @@ In a console the service comes first in the address. The resource, the record, s
 
 - A list shows 10 records until a person chooses another size. One that the API gives all at once is shown in pages too, and is asked for once.
 - The first column identifies the record and opens it, also when the identifier is inside an object of the record. Then come the fields that name it and those that tell its state, and an adapter's order wins over this one. On a narrow screen the later columns go, and the record shows them.
+- The page of a resource without a list offers the records that were opened or added before, from the memory of this page. A reload forgets them.
 - An empty list says which case it is: there are no records, none match, or the page after the last was opened. The last two offer the way out.
 
 ## Forms
 
 - A form asks for what the request takes, not for what the response shows. Identifiers are asked for when the request takes them.
 - An edit sends only what changed when the API has an operation for it whose fields the document names. Where the admin replaces the record instead, fields that the form does not show are sent back as they were read.
+- A value that the API shows in another form than it takes, such as people where it takes names, is not filled in. The form names every such value before anything is sent, and says when leaving it empty loses it.
 - A value that is refused is marked at its field, by the admin before sending or by the API after it, and everything entered stays.
 - Leaving a form with changes asks first.
 
 ## Changes
 
-- Deleting always asks, and the question names the record.
+- Deleting always asks, and the question names the record or the object. When the API takes values for deleting, a form asks for them.
+- A record that was added where nothing lists it is opened. When its identifier is not known, the panel shows what the API answered.
 - An action that asks for no values runs after a question. One that asks for values runs from its form. When the API answers it with content, the panel shows the answer.
 - The page waits for the API and then loads what it shows again. A short message confirms success. What the API gave only when a record was added, such as a secret, stays in the panel until the person is done with it, because nothing shows it again. A failure stays where it happened, with the status and reason the API gave and a way to try again.

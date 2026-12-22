@@ -5,7 +5,6 @@ import { ConnectionButton } from '~/features/connection';
 import { Navigation } from '~/features/navigation';
 import { useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
-import { titleOf } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
 import { Panel } from '~/shared/ui/panel';
 import { Header } from './Header';
@@ -25,7 +24,7 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignI
   const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const current = useMemo(() => parser.locate(addressOf(pathname))?.resource ?? null, [parser, pathname, addressOf]);
-  useDocumentTitle(siteTitle && current && titleOf(current.name), siteTitle, consoleTitle);
+  useDocumentTitle(siteTitle && current && current.title, siteTitle, consoleTitle);
 
   return (
     <div className="@container/admin flex min-h-(--admin-height,100dvh) flex-col">

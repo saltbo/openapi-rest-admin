@@ -109,3 +109,22 @@ Feature: Adapters
     Given a document that leaves out a way to authenticate, or describes one that people cannot use as it stands
     When an adapter adds the way, replaces it, or leaves it out
     Then the admin asks for the credentials as the adapter says
+
+  @adapters/title-of-a-resource @unit
+  Scenario: An adapter gives a resource another name
+    Given a resource whose document names it badly
+    When an adapter gives it a title
+    Then the admin shows the resource under that title
+
+  @adapters/resource-without-a-list @unit
+  Scenario: An adapter names records or an object that the conventions do not find
+    Given an API whose records, or whose single object, are read in an unconventional place
+    When an adapter names the operation that reads them, or says that there is no list
+    Then they are a resource without a list
+
+  @adapters/addresses-left-out @unit
+  Scenario: An adapter leaves out addresses by their pattern
+    Given an API that offers the same data at many addresses
+    When an adapter leaves out the addresses that match a pattern
+    Then none of them is in the admin
+    And their operations say that the adapter leaves them out

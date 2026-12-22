@@ -7,10 +7,16 @@ export function prepareRequest(resource: Resource, use: OperationRole | Resource
   if (!operation) throw new Error(`Resource '${resource.id}' has no ${use} operation`);
   const pageAddresses = isUnder(operation.path, resource.id) ? [operation.path] : [resource.id, resource.recordAddress ?? resource.id];
   const path: Record<string, string> = Object.assign({}, ...pageAddresses.map((address) => PathParamResolver.extractPathParams(page, address)));
-  if (record) {
-    for (const parameter of recordParametersOf(resource.id, operation.path)) path[parameter] = identifierOf(resource, record);
+  const opened = openedRecordOf(resource, page);
+  if (opened !== undefined || record) {
+    for (const parameter of recordParametersOf(resource.id, operation.path)) path[parameter] = opened ?? identifierOf(resource, record);
   }
   return { operation, options: { path, preset: query } };
+}
+
+export function openedRecordOf({ id, recordAddress }: Resource, page: string): string | undefined {
+  if (!recordAddress) return undefined;
+  return PathParamResolver.extractPathParams(page, recordAddress)[recordParametersOf(id, recordAddress)[0]];
 }
 
 export function recordPage(resource: Resource, page: string, record: any): string {

@@ -99,7 +99,7 @@ describe('OpenAPIDocumentParser', () => {
       methodCounts: { GET: 5, POST: 1, DELETE: 1 },
       tagCounts: { people: 3 },
     });
-    expect(parser.getUnassignedOperations()).toMatchObject([{ reason: 'neither-collection-nor-record' }]);
+    expect(parser.getUnassignedOperations()).toMatchObject([{ reason: 'stands-alone' }]);
     expect(parser.getProblems()).toEqual([]);
   });
 });
@@ -130,7 +130,7 @@ describe('readApi', () => {
     const api = await readApi('https://docs.example.com/openapi.json', { adapter: '/adapter.json', fetch: supplied });
 
     expect(api.resources.map(({ id }) => id)).toEqual(['/people']);
-    expect(api.resources[0].operations.list.response?.example).toEqual(example);
+    expect(api.resources[0].operations.list?.response?.example).toEqual(example);
     expect(api.resources[0].operations.create?.path).toBe('/people');
     expect(supplied).toHaveBeenCalledTimes(2);
   });

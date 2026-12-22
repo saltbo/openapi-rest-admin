@@ -17,7 +17,8 @@ export function fit(value: unknown, schema: Schema | undefined): unknown {
 }
 
 function fitObject(value: unknown, { properties = {}, additionalProperties }: Schema): unknown {
-  const fields = typeof value === 'string' ? readObject(value) : value;
+  const isSwitch = typeof value === 'boolean' && (properties.enabled as Schema | undefined)?.type === 'boolean';
+  const fields = isSwitch ? { enabled: value } : typeof value === 'string' ? readObject(value) : value;
   if (!isObject(fields)) return undefined;
   const others = isObject(additionalProperties) ? (additionalProperties as Schema) : undefined;
   return Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, fit(field, (properties[name] as Schema | undefined) ?? others)]));

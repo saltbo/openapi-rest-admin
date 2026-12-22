@@ -45,3 +45,9 @@ function isSimple(schema: Schema): boolean {
   if (type === 'array') return isSimple((schema.items ?? {}) as Schema) && Boolean((schema.items as Schema | undefined)?.type);
   return type !== undefined && ['string', 'integer', 'number', 'boolean'].includes(type as string);
 }
+
+export function shownFields({ fields, hiddenFields }: Resource, record: Record<string, unknown>) {
+  const known = [...fields.map((field) => field.name), ...hiddenFields];
+  const others = Object.keys(record).filter((name) => !known.includes(name));
+  return [...fields.filter(({ name }) => name in record), ...others.map((name) => ({ name, schema: {}, required: false }))];
+}

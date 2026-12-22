@@ -2,7 +2,7 @@ import type { Operation, Resource, Schema } from 'openapi-rest-admin';
 import pluralize from 'pluralize';
 import { fit } from './fit';
 import { type Fields, isObject, place, schemaAt, valueAt } from './places';
-import { generate, generateIdentifier, startSeries } from './generate';
+import { generate, generateIdentifier, generateMap, startSeries } from './generate';
 
 const FIRST_RECORDS = 24;
 const NAMES_OF_THE_PARENT = ['id', 'name'];
@@ -10,6 +10,7 @@ const NAMES_OF_THE_PARENT = ['id', 'name'];
 export class Collection {
   records: Fields[] = [];
   private made = 0;
+  private readonly opened = new Map<string, Fields | null>();
   private readonly fields: [string, Schema][];
 
   constructor(
@@ -21,11 +22,18 @@ export class Collection {
     for (const example of this.listedExamples()) {
       this.add(this.identifierOf(example) === undefined ? this.withIdentifierOf(example, this.generateRecord()) : example);
     }
-    for (let attempt = 0; attempt < 2 * FIRST_RECORDS && this.records.length < FIRST_RECORDS; attempt += 1) this.add(this.generateRecord());
+    for (let attempt = 0; resource.kind === 'records' && attempt < 2 * FIRST_RECORDS && this.records.length < FIRST_RECORDS; attempt += 1) this.add(this.generateRecord());
   }
 
   find(identifier: string | undefined): Fields | undefined {
-    return identifier === undefined ? undefined : this.records.find((record) => this.identifierOf(record) === identifier);
+    if (identifier === undefined) return undefined;
+    if (this.resource.identifier.recognized) return this.records.find((record) => this.identifierOf(record) === identifier);
+    if (!this.opened.has(identifier)) this.opened.set(identifier, this.generateRecord());
+    return this.opened.get(identifier) ?? undefined;
+  }
+
+  get someIdentifiers(): string[] {
+    return this.records.slice(0, 3).flatMap((record) => this.identifierOf(record) ?? []);
   }
 
   identifierOf(record: Fields): string | undefined {
@@ -55,17 +63,27 @@ export class Collection {
     return identified;
   }
 
+  createAt(identifier: string, body: Fields, operation: Operation): Fields {
+    this.opened.set(identifier, {});
+    return this.change(identifier, body, operation)!;
+  }
+
   change(identifier: string | undefined, body: Fields, operation: Operation): Fields | undefined {
     const { given, accepted } = this.unwrap(body, operation);
     const current = this.find(identifier)!;
     const changed = { ...current };
     for (const [name, schema] of this.fields) {
       const fitted = schema.readOnly ? undefined : fit(given[name], schema);
-      if (fitted !== undefined) changed[name] = fitted;
+      if (fitted !== undefined) changed[name] = isObject(fitted) && typeof given[name] === 'boolean' ? { ...(changed[name] as Fields), ...fitted } : fitted;
       else if (given[name] === undefined && operation === this.resource.operations.replace && accepted.includes(name)) delete changed[name];
     }
+    if (this.fields.length === 0) Object.assign(changed, given);
     const addressed = this.withAddress(changed);
     const identified = this.identifierOf(addressed) === undefined ? this.withIdentifierOf(addressed, current) : addressed;
+    if (!this.resource.identifier.recognized) {
+      this.opened.set(identifier!, identified);
+      return identified;
+    }
     const other = this.find(this.identifierOf(identified));
     if (other && other !== current) return undefined;
     this.records[this.records.indexOf(current)] = identified;
@@ -73,7 +91,13 @@ export class Collection {
   }
 
   delete(identifier: string | undefined): void {
-    this.records = this.records.filter((record) => record !== this.find(identifier));
+    if (this.resource.identifier.recognized) this.records = this.records.filter((record) => record !== this.find(identifier));
+    else this.opened.set(identifier!, null);
+  }
+
+  reset(identifier: string): void {
+    this.opened.delete(identifier);
+    this.made = 0;
   }
 
   addMatching(values: Fields): void {
@@ -87,7 +111,7 @@ export class Collection {
 
   private listedExamples(): Fields[] {
     const { operations, listAt } = this.resource;
-    const listed = valueAt(operations.list.response?.example, listAt);
+    const listed = valueAt(operations.list?.response?.example, listAt);
     return Array.isArray(listed) ? listed.filter(isObject) : [];
   }
 
@@ -125,7 +149,8 @@ export class Collection {
     const { schema, identifier, name } = this.resource;
     const example = this.recordExample();
     const isExample = this.made === 1 && this.listedExamples().length === 0;
-    const record = this.withAddress(generate(schema, { name, owner: name, example, isExample }) as Fields);
+    const generated = generate(schema, { name, owner: name, example, isExample }) as Fields;
+    const record = this.withAddress(this.fields.length === 0 && Object.keys(generated).length === 0 ? generateMap(schema) : generated);
     if (!identifier.recognized) return record;
     const given = valueAt(example, identifier.at) ?? schemaAt(schema, identifier.at)?.example;
     if (isExample && given !== undefined) return record;

@@ -64,7 +64,7 @@ export interface Action {
 /** An operation that the admin leaves out, with the reason. */
 export interface UnassignedOperation {
   operation: Operation;
-  /** A word for the kind of reason, such as "no-list". */
+  /** A word for the kind of reason, such as "plain-value". */
   reason: string;
   message: string;
 }
@@ -72,18 +72,23 @@ export interface UnassignedOperation {
 export interface Resource {
   /** The address of the resource, which is unique in the document. */
   id: string;
+  /** "records" when the address stands for many records, and "object" when it stands for a single one. */
+  kind: 'records' | 'object';
   name: string;
-  operations: { list: Operation } & Partial<Record<Role, Operation>>;
+  /** What the admin calls the resource. */
+  title: string;
+  /** Without "list", a record is opened by its identifier. */
+  operations: Partial<Record<Role, Operation>>;
   actions: Action[];
   /** The query values that the adapter gives to each operation. */
   query: Partial<Record<Role, QueryValues>>;
-  /** The fields of a record. */
+  /** The fields of a record, or of the single object. */
   readonly schema: Schema;
   /** The place in a record of the value that stands for it in its address, when it is recognized. */
   identifier: { recognized: true; at: string[] } | { recognized: false; message: string };
   /** Where the records are in the response of the list. An empty array is the whole response. */
   listAt: string[];
-  /** Where the record is in the response that reads one, when the document describes that response. */
+  /** Where the record or the single object is in the response that reads it, when the document describes that response. */
   recordAt: string[] | null;
   pagination: Paging;
 }

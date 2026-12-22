@@ -2,33 +2,39 @@
  "version": "1.0.9",
  "isAdapted": true,
  "identifiers": {
-  "/pet": "id"
+  "/pet": "id",
+  "/store/inventory": null,
+  "/store/order": "id",
+  "/user": "username"
  },
  "fields": {
-  "/pet": 6
+  "/pet": 6,
+  "/store/inventory": 0,
+  "/store/order": 6,
+  "/user": 8
  },
  "covered": {
   "GET /pet/findByStatus": "list of /pet",
   "PUT /pet": "replace of /pet",
-  "POST /pet": "create of /pet",
   "GET /pet/{petId}": "read of /pet",
   "DELETE /pet/{petId}": "delete of /pet",
+  "POST /pet": "create of /pet",
   "POST /pet/{petId}": "changeStatus of /pet",
-  "POST /pet/{petId}/uploadImage": "uploadImage of /pet"
+  "POST /pet/{petId}/uploadImage": "uploadImage of /pet",
+  "GET /store/inventory": "read of /store/inventory",
+  "GET /store/order/{orderId}": "read of /store/order",
+  "DELETE /store/order/{orderId}": "delete of /store/order",
+  "POST /store/order": "create of /store/order",
+  "GET /user/{username}": "read of /user",
+  "PUT /user/{username}": "replace of /user",
+  "DELETE /user/{username}": "delete of /user",
+  "POST /user": "create of /user"
  },
  "leftOut": {
   "GET /pet/findByTags": "hidden",
-  "GET /store/inventory": "not-a-list",
-  "GET /store/order/{orderId}": "no-list",
-  "DELETE /store/order/{orderId}": "no-list",
-  "POST /store/order": "no-list",
-  "POST /user": "no-list",
   "GET /user/logout": "response-not-described",
-  "POST /user/createWithArray": "neither-collection-nor-record",
-  "POST /user/createWithList": "neither-collection-nor-record",
-  "GET /user/{username}": "no-list",
-  "PUT /user/{username}": "no-list",
-  "DELETE /user/{username}": "no-list",
-  "GET /user/login": "not-a-list"
+  "POST /user/createWithArray": "stands-alone",
+  "POST /user/createWithList": "stands-alone",
+  "GET /user/login": "plain-value"
  }
 }

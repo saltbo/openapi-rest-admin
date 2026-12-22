@@ -380,6 +380,80 @@ it('manages the records an adapter describes [spec: simulation/kept-as-entered]'
   expect((await call('POST', `${base}/pet/${pet.id}?name=Pancake`)).status).toBe(501);
 });
 
+describe('records without a list [spec: simulation/records-without-a-list]', () => {
+  const { '/books': books, '/books/{id}': byId } = collection('/books');
+  const paths = { '/books': { post: books.post }, '/books/{id}': byId };
+
+  it('are opened, added, changed, and deleted by their identifier', async () => {
+    const { call } = await open(paths);
+
+    const { body: added } = await call('POST', '/books', { title: 'Dune' });
+    expect((await call('GET', `/books/${added.id}`)).body.title).toBe('Dune');
+    expect((await call('PATCH', `/books/${added.id}`, { title: 'Emma' })).body.title).toBe('Emma');
+    expect((await call('DELETE', `/books/${added.id}`)).status).toBe(204);
+    expect((await call('GET', `/books/${added.id}`)).status).toBe(404);
+  });
+
+  it('are named when the identifier belongs to none', async () => {
+    const { call } = await open(paths);
+
+    const { status, body } = await call('GET', '/books/none');
+    expect(status).toBe(404);
+    const [, known] = /It has (\w+)/.exec(body.message)!;
+    expect((await call('GET', `/books/${known}`)).status).toBe(200);
+  });
+
+  it('are there for any value when no field stands for them', async () => {
+    const { call } = await open({ '/summaries/{dimension}': { parameters: [at('dimension')], get: answers({ type: 'object', properties: { total: { type: 'integer' } } }), delete: { responses: { 204: { description: 'Gone' } } } } });
+
+    const { body } = await call('GET', '/summaries/country');
+    expect(body).toEqual({ total: expect.any(Number) });
+    expect((await call('GET', '/summaries/country')).body).toEqual(body);
+    await call('DELETE', '/summaries/country');
+    expect((await call('GET', '/summaries/country')).status).toBe(404);
+  });
+});
+
+describe('a single object [spec: simulation/single-object]', () => {
+  const settings = { type: 'object', properties: { theme: { type: 'string' }, size: { type: 'integer' }, alerts: { type: 'object', properties: { enabled: { type: 'boolean' }, url: { type: 'string', example: '/alerts' } } } } };
+  const sent = { type: 'object', properties: { theme: { type: 'string' }, size: { type: 'integer' }, alerts: { type: 'boolean' } } };
+  const gone = { responses: { 204: { description: 'Gone' } } };
+  const read = answers({ type: 'object', properties: { settings } });
+  const change = { ...takes(sent), ...read };
+
+  it('keeps what was saved, apart for each record it belongs to', async () => {
+    const { call } = await open({ ...collection('/books'), '/books/{id}/settings': { parameters: [at('id')], get: read, put: change } });
+    const { body: other } = await call('GET', '/books/2/settings');
+
+    await call('PUT', '/books/1/settings', { theme: 'dark', size: '3', alerts: true });
+    expect((await call('GET', '/books/1/settings')).body).toEqual({ settings: { theme: 'dark', size: 3, alerts: { enabled: true, url: '/alerts' } } });
+    expect((await call('GET', '/books/2/settings')).body).toEqual(other);
+  });
+
+  it('is gone once it is deleted, until it is created again', async () => {
+    const { call } = await open({ '/settings': { get: read, put: change, delete: gone } });
+
+    expect((await call('DELETE', '/settings')).status).toBe(204);
+    expect((await call('GET', '/settings')).status).toBe(404);
+    expect((await call('PUT', '/settings', { theme: 'dark' })).body).toEqual({ settings: { theme: 'dark' } });
+    expect((await call('GET', '/settings')).status).toBe(200);
+  });
+
+  it('is as it was at first once it is deleted, when nothing creates it', async () => {
+    const { call } = await open({ '/settings': { get: read, delete: gone } });
+    const { body } = await call('GET', '/settings');
+
+    await call('DELETE', '/settings');
+    expect((await call('GET', '/settings')).body).toEqual(body);
+  });
+
+  it('holds a few values when the document names no fields', async () => {
+    const { call } = await open({ '/inventory': { get: answers({ type: 'object', additionalProperties: { type: 'integer' } }) } });
+
+    expect(Object.values((await call('GET', '/inventory')).body)).toEqual(Array(3).fill(expect.any(Number)));
+  });
+});
+
 it('refuses what it does not simulate [spec: simulation/refuses-the-rest]', async () => {
   const { call } = await open({ ...collection('/books'), '/books/{id}/print': { parameters: [at('id')], post: { responses: { 202: { description: 'Accepted' } } } } });
 

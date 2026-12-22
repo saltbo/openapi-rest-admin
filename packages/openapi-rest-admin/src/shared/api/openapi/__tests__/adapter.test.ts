@@ -52,7 +52,7 @@ describe('an adapter', () => {
     expect(JSON.stringify(inside.resources)).toBe(JSON.stringify(apart.resources));
     expect(inside.unassigned).toEqual(apart.unassigned);
     const pets = resourceAt(inside, '/pet');
-    expect(inside.resources).toEqual([pets]);
+    expect(inside.resources.map(({ id }) => id)).toEqual(['/pet', '/store/inventory', '/store/order', '/user']);
     expect(signatures(pets.operations)).toEqual({
       list: 'GET /pet/findByStatus',
       create: 'POST /pet',
@@ -280,6 +280,63 @@ describe('a rule for one resource', () => {
     expect(api.resources.map((resource) => resource.id)).toEqual(['/people', '/groups']);
   });
 
+  it('gives it a title [spec: adapters/title-of-a-resource]', () => {
+    expect(resourceAt(adapted({ resources: { '/people': { title: 'Staff' } } }), '/people').title).toBe('Staff');
+  });
+
+  it('leaves out addresses by their form [spec: adapters/addresses-left-out]', () => {
+    const watched = { ...paths, '/watch/people': { get: listOf(person) }, '/watch/groups/{id}': { get: answers(person) } };
+    const api = adapted({ leaveOut: ['/watch/*'] }, watched);
+
+    expect(api.resources.map(({ id }) => id)).toEqual(['/people', '/groups']);
+    expect(reasonsOf(api)).toMatchObject({ 'GET /watch/people': 'left-out', 'GET /watch/groups/{id}': 'left-out' });
+    expect(mistakes(() => adapted({ leaveOut: ['*/watched'] }, watched))).toEqual({ 'adapter#/leaveOut/0': 'The document has no address that fits "*/watched".' });
+  });
+
+  it('takes the list away, so that its records are opened by their identifier [spec: adapters/resource-without-a-list]', () => {
+    const resource = resourceAt(adapted({ resources: { '/people': { operations: { list: null } } } }), '/people');
+
+    expect(resource).toMatchObject({ kind: 'records', operations: { read: { path: '/people/{id}' } } });
+    expect(resource.operations.list).toBeUndefined();
+  });
+
+  it('makes a single object of an operation that reads one [spec: adapters/resource-without-a-list]', () => {
+    const document = { ...paths, '/account/current': { get: envelope({ theme: text, account: person }) }, '/account/save': { put: done } };
+    const rules = { operations: { list: null, read: 'GET /account/current', replace: 'PUT /account/save' }, recordAt: 'account' };
+    const api = adapted({ resources: { '/account': rules } }, document);
+
+    expect(resourceAt(api, '/account')).toMatchObject({ kind: 'object', recordAt: ['account'], operations: { read: { path: '/account/current' }, replace: { path: '/account/save' } } });
+    expect(fieldNames(resourceAt(api, '/account'))).toEqual(['id', 'name']);
+    expect(mistakes(() => adapted({ resources: { '/account': { ...rules, listAt: 'account' } } }, document))).toEqual({ 'adapter#/resources/~1account/listAt': 'This resource has no list.' });
+  });
+
+  it('starts an action with an operation that an object keeps [spec: adapters/actions]', () => {
+    const scale = '/people/{id}/scale';
+    const api = adapted({ resources: { '/people': { actions: { scale: { operation: `PUT ${scale}`, title: 'Scale' } } } } }, { ...paths, [scale]: { get: envelope({ size: text }), put: done } });
+
+    expect(resourceAt(api, '/people').actions.map(({ name }) => name)).toContain('scale');
+    expect(resourceAt(api, scale)).toMatchObject({ kind: 'object', parent: { id: '/people' }, operations: { replace: { method: 'PUT' } } });
+  });
+
+  it('does not take a list that is not recognized for the list of a resource it names', () => {
+    const api = adapted({ resources: { '/things': { title: 'Things' } } }, { '/things': { get: envelope({ theme: text }) }, '/things/{id}': { get: answers(person) } });
+
+    expect(Object.keys(resourceAt(api, '/things').operations)).toEqual(['read']);
+    expect(reasonsOf(api)).toHaveProperty('GET /things');
+  });
+
+  it('makes no resource of what an action reads', () => {
+    const api = adapted({ resources: { '/people': { actions: { export: { operation: 'GET /people/{id}/export' } } } } }, { ...paths, '/people/{id}/export': { get: envelope({ size: text }) } });
+
+    expect(api.resources.map(({ id }) => id)).not.toContain('/people/{id}/export');
+  });
+
+  it('refuses an identifier for a single object [spec: adapters/mistake-says-where]', () => {
+    const rules = { resources: { '/settings': { identifier: 'theme' } } };
+
+    expect(Object.keys(mistakes(() => adapted(rules, { '/settings': { get: envelope({ theme: text }) } })))).toEqual(['adapter#/resources/~1settings/identifier']);
+  });
+
   it('takes an operation away', () => {
     const api = adapted({ resources: { '/people': { operations: { read: null } } } });
 
@@ -308,7 +365,7 @@ describe('a mistake', () => {
         }),
       ),
     ).toEqual({
-      'adapter#/resources/~1persons': 'The document has no operation "GET /persons". Name the one that lists these records in "operations", under "list".',
+      'adapter#/resources/~1persons': 'The document has no operation at "/persons", so there is nothing to hide.',
       'adapter#/resources/~1people': 'This is the same address as /people/.',
       'adapter#/resources/~1groups/operations/read': 'The document has no operation "GET /groups/{groupId}". At this address it has GET /groups/{id}, POST /groups/{id}.',
       'adapter#/resources/~1groups/operations/create': 'By the conventions this resource has no create operation. Name one in "operation".',
@@ -424,7 +481,7 @@ describe('a mistake', () => {
         readPaths(paths, { 'x-admin-version': 1, 'x-admin-resource': {}, 'x-admin-resources': { '/people': { hide: true } } }, {
           version: 1,
           defaults: { postToRecord: 'create' },
-          resources: { people: {}, '/people': { operations: { list: null, read: 'people' }, pagination: { style: 'page' }, identifier: [] } },
+          resources: { people: {}, '/people': { operations: { list: 3, read: 'people' }, pagination: { style: 'page' }, identifier: [] } },
         }),
       ),
     ).toEqual({
@@ -432,7 +489,7 @@ describe('a mistake', () => {
       'document#/x-admin-resources/~1people/hide': 'This name is not known here.',
       'adapter#/defaults/postToRecord': 'This must be one of update, replace.',
       'adapter#/resources': 'The address "people" must start with "/".',
-      'adapter#/resources/~1people/operations/list': 'This must be string or object.',
+      'adapter#/resources/~1people/operations/list': 'This must be string or object or null.',
       'adapter#/resources/~1people/operations/read': 'This must be a method and an address, such as "GET /pets".',
       'adapter#/resources/~1people/pagination/parameter': 'This is missing.',
       'adapter#/resources/~1people/identifier': 'This must NOT have fewer than 1 items.',

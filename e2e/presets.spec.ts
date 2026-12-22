@@ -9,12 +9,12 @@ const resources = (page: Page) => page.getByRole('navigation', { name: 'Resource
 test('the first page says what is covered, and from which documents [spec: presets/facts-of-each]', async ({ page }) => {
   await page.goto('/');
   const petstore = page.getByRole('listitem').filter({ hasText: 'Petstore 3' });
-  await expect(petstore).toContainText(/1 resource · \d+% of operations covered · version 1\.0\.27 · with an adapter · real API checked without an account: read, added, changed, and deleted/);
+  await expect(petstore).toContainText(/4 resources · \d+% of operations covered · version 1\.0\.27 · with an adapter · real API checked without an account: read, added, changed, and deleted/);
 
   for (const file of readdirSync(matrix)) {
     const { version, identifiers, covered, leftOut } = JSON.parse(readFileSync(new URL(file, matrix), 'utf8'));
     const [resources, share] = [numberOf(identifiers), Math.floor((100 * numberOf(covered)) / (numberOf(covered) + numberOf(leftOut)))];
-    const facts = `${resources} ${resources === 1 ? 'resource' : 'resources'} · ${share}% of operations covered · version ${version} ·`;
+    const facts = `${resources.toLocaleString('en')} ${resources === 1 ? 'resource' : 'resources'} · ${share}% of operations covered · version ${version} ·`;
     const link = page.locator(`a[href="/s/${file.replace('.json', '')}"]`);
     await expect(page.getByRole('listitem').filter({ has: link })).toContainText(facts);
   }

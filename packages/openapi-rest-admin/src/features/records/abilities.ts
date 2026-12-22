@@ -17,5 +17,6 @@ export function can(resource: Resource, role: OperationRole): boolean {
 
 export const canEdit = (resource: Resource) => can(resource, editRoleOf(resource));
 
-export const recordActionsOf = (resource: Resource): ResourceAction[] =>
-  resource.identifier.recognized ? resource.actions.filter((action) => action.onRecord) : [];
+export const recordActionsOf = (resource: Resource): ResourceAction[] => (resource.identifier.recognized ? actionsOnRecord(resource) : []);
+
+export const actionsOnRecord = (resource: Resource): ResourceAction[] => resource.actions.filter((action) => action.onRecord);

@@ -1,4 +1,4 @@
-import { type ApiParameter, isPagingParameter, type Resource, type Schema, type SecurityScheme } from './openapi';
+import { type ApiParameter, isPagingParameter, type ApiOperation, type Pagination, type Schema, type SecurityScheme } from './openapi';
 
 export interface SortChoice {
   key: string;
@@ -22,15 +22,24 @@ const WITH_DIRECTION = /^(.+?)[ _:.-](asc|desc)(ending)?$/i;
 
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-export function listOptionsOf(resource: Resource, schemes: Record<string, SecurityScheme> = {}): ListOptions {
-  const keys = Object.values(schemes).flatMap((scheme) => (scheme.type === 'apiKey' && scheme.in === 'query' ? [scheme.parameter] : []));
-  const { parameter: position, sizeParameter } = { parameter: undefined, ...resource.pagination };
-  const parameters = resource.operations.list.parameters.filter(
+export function listOptionsOf({ parameters: offered }: ApiOperation, pagination: Pagination, schemes: Record<string, SecurityScheme> = {}): ListOptions {
+  const keys = keysOf(schemes);
+  const { parameter: position, sizeParameter } = { parameter: undefined, ...pagination };
+  const parameters = offered.filter(
     ({ name, in: place }) => place === 'query' && name !== position && name !== sizeParameter && !isPagingParameter(name) && !keys.includes(name),
   );
   const search = SEARCH.map((name) => parameters.find((candidate) => plain(candidate.name) === name && isText(candidate.schema))).find(Boolean);
   const { sorts, used } = readSorts(parameters);
   return { search, sorts, filters: parameters.filter((parameter) => parameter !== search && !used.includes(parameter)) };
+}
+
+export function readOptionsOf({ parameters }: ApiOperation, schemes: Record<string, SecurityScheme> = {}): ListOptions {
+  const keys = keysOf(schemes);
+  return { sorts: [], filters: parameters.filter(({ name, in: place }) => place === 'query' && !keys.includes(name)) };
+}
+
+function keysOf(schemes: Record<string, SecurityScheme>): string[] {
+  return Object.values(schemes).flatMap((scheme) => (scheme.type === 'apiKey' && scheme.in === 'query' ? [scheme.parameter] : []));
 }
 
 function readSorts(parameters: ApiParameter[]): { sorts: SortChoice[]; used: ApiParameter[] } {

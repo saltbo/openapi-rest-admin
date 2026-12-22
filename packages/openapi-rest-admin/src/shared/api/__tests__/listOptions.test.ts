@@ -3,10 +3,10 @@ import { listOptionsOf } from '../listOptions';
 import { listOf, person, readPaths, resourceAt } from '../openapi/__tests__/sampleApi';
 
 const query = (name: string, schema: object = { type: 'string' }) => ({ name, in: 'query', schema });
-const optionsOf = (...parameters: object[]) =>
-  listOptionsOf(resourceAt(readPaths({ '/people': { get: listOf(person, { parameters }) } }), '/people'), {
-    key: { type: 'apiKey', in: 'query', parameter: 'api_key' },
-  });
+const optionsOf = (...parameters: object[]) => {
+  const { operations, pagination } = resourceAt(readPaths({ '/people': { get: listOf(person, { parameters }) } }), '/people');
+  return listOptionsOf(operations.list!, pagination, { key: { type: 'apiKey', in: 'query', parameter: 'api_key' } });
+};
 const names = (...parameters: object[]) => optionsOf(...parameters).filters.map(({ name }) => name);
 
 describe('the ways to narrow a list [spec: browsing/only-declared-ways-to-narrow]', () => {

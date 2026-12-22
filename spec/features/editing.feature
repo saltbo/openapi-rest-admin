@@ -49,3 +49,38 @@ Feature: Editing
     When a person adds a record
     Then they see the secret, and can take it with them
     And they are asked before it goes away
+
+  @editing/record-without-a-list @e2e
+  Scenario: Records that the API does not list can be managed
+    Given an API that adds, reads, changes, and deletes users and does not list them
+    When a person adds a user
+    Then the new user is opened
+    And they can change and delete the user
+
+  @editing/single-object @e2e
+  Scenario: A single object is read and changed on its own page
+    Given a record with a single object under it, and an object that can only be read
+    When a person opens the first from its record, and changes a value
+    Then the page shows the new value
+    And the other object offers no change
+
+  @editing/object-deleted-and-created @e2e
+  Scenario: A single object can be deleted and created again
+    Given a protected branch of a repository
+    When a person deletes the protection
+    Then the page says that there is none, and offers to create it
+    And once it is created the page shows it
+
+  @editing/values-in-another-form @unit
+  Scenario: A form names the values it could not fill in
+    Given an object that the API shows in another form than it takes
+    When a person edits it
+    Then switches are filled in from what the object shows
+    And every value that could not be filled in is named
+
+  @editing/deleting-takes-values @unit
+  Scenario: Deleting asks for the values that the API takes for it
+    Given an API that takes a reason when a record is deleted
+    When a person deletes a record
+    Then they are asked for the reason, and it is sent
+    And the record is gone from the page

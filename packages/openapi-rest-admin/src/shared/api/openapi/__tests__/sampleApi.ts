@@ -1,4 +1,4 @@
-import { describeApi, readDocumentObject, readDocumentText, type ApiDescription, type Resource } from '..';
+import { describeApi, hasList, type ListedResource, readDocumentObject, readDocumentText, type ApiDescription, type Resource } from '..';
 
 type Raw = Record<string, any>;
 
@@ -24,6 +24,12 @@ export const readText = (text: string): ApiDescription => describeApi(readDocume
 export function resourceAt(api: ApiDescription, id: string): Resource {
   const resource = api.resources.find((candidate) => candidate.id === id);
   if (!resource) throw new Error(`No resource at ${id}; found ${api.resources.map((candidate) => candidate.id).join(', ')}`);
+  return resource;
+}
+
+export function listedAt(api: ApiDescription, id: string): ListedResource {
+  const resource = resourceAt(api, id);
+  if (!hasList(resource)) throw new Error(`The resource at ${id} has no list`);
   return resource;
 }
 

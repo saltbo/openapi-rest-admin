@@ -2,23 +2,25 @@
  "version": "0.7.5",
  "isAdapted": true,
  "identifiers": {
-  "/planets": "id"
+  "/planets": "id",
+  "/me": null
  },
  "fields": {
-  "/planets": 15
+  "/planets": 15,
+  "/me": 2
  },
  "covered": {
   "GET /planets": "list of /planets",
-  "POST /planets": "create of /planets",
   "GET /planets/{planetId}": "read of /planets",
   "PUT /planets/{planetId}": "replace of /planets",
   "DELETE /planets/{planetId}": "delete of /planets",
-  "POST /planets/{planetId}/image": "image of /planets"
+  "POST /planets": "create of /planets",
+  "POST /planets/{planetId}/image": "image of /planets",
+  "GET /me": "read of /me"
  },
  "leftOut": {
-  "POST /celestial-bodies": "neither-collection-nor-record",
-  "POST /user/signup": "neither-collection-nor-record",
-  "POST /auth/token": "neither-collection-nor-record",
-  "GET /me": "not-a-list"
+  "POST /celestial-bodies": "stands-alone",
+  "POST /user/signup": "stands-alone",
+  "POST /auth/token": "stands-alone"
  }
 }

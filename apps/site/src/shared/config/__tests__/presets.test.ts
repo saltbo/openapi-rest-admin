@@ -19,9 +19,9 @@ describe.each(presets)('$id [spec: presets/opens-on-records]', ({ id, server }) 
 
   it('lists records', async () => {
     const url = new URL(server, 'https://site.example').href.replace(/\/$/, '');
-    const { listAt, operations, query } = api.resources.find((resource) => !resource.operations.list.path.includes('{') && resource.identifier.recognized)!;
+    const { listAt, operations, query } = api.resources.find((resource) => resource.operations.list && !resource.operations.list.path.includes('{') && resource.identifier.recognized)!;
 
-    const response = await simulate({ ...api, serverChoices: [{ url }] })(new Request(`${url}${operations.list.path}?${new URLSearchParams(query.list as Record<string, string>)}`));
+    const response = await simulate({ ...api, serverChoices: [{ url }] })(new Request(`${url}${operations.list!.path}?${new URLSearchParams(query.list as Record<string, string>)}`));
 
     const records = listAt.reduce((inner, field) => inner[field], await response.json());
     expect(records.length).toBeGreaterThan(0);

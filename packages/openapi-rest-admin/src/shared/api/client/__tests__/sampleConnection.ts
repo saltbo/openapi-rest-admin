@@ -1,6 +1,6 @@
 import type { RequestHooks } from '../../../../../adapter.d.ts';
 import { type ApiDescription, describeApi, readDocumentObject } from '../../openapi';
-import { resourceAt } from '../../openapi/__tests__/sampleApi';
+import { listedAt } from '../../openapi/__tests__/sampleApi';
 import { ApiClient, ApiConnection } from '..';
 
 type Raw = Record<string, any>;
@@ -36,5 +36,5 @@ export function connect(api: ApiDescription, answers: (() => Response)[] = [], t
     sent.push(await record(request));
     return (remaining.shift() ?? (() => json([])))();
   }, hooks);
-  return { api, connection, client, sent, resource: (id: string) => resourceAt(api, id) };
+  return { api, connection, client, sent, resource: (id: string) => listedAt(api, id) };
 }

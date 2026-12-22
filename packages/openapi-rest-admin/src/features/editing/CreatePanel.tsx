@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { prepareRequest, recordPage, type Resource, useApi } from '~/shared/api';
+import { hasList, prepareRequest, recordPageOf, type Resource, useApi, valueAt } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
-import { titleOf } from '~/shared/lib/names';
 import { Panel } from '~/shared/ui/panel';
 import { useToastManager } from '~/shared/ui/toast';
+import { AnswerPanel, isEmptyAnswer } from './AnswerPanel';
 import { BodyForm } from './BodyForm';
 import { FormFooter } from './FormFooter';
 import { describeForm, describesNoFields } from './formSchema';
@@ -16,19 +16,28 @@ import { type GivenValue, valuesGivenOnce } from './valuesGivenOnce';
 
 interface CreatePanelProps {
   resource: Resource;
+  role?: 'create' | 'replace' | 'update';
   page: string;
   onClose: () => void;
 }
 
-export function CreatePanel({ resource, page, onClose }: CreatePanelProps) {
+export function CreatePanel({ resource, role = 'create', page, onClose }: CreatePanelProps) {
   const t = useText();
   const navigate = useNavigate();
   const toasts = useToastManager();
   const { client, pageOf } = useApi();
   const hasChanges = useRef(false);
-  const operation = resource.operations.create!;
+  const operation = resource.operations[role]!;
   const form = useMemo(() => describeForm(operation, resource), [operation, resource]);
   const [given, setGiven] = useState<GivenValue[]>([]);
+  const [answer, setAnswer] = useState<unknown>();
+  const createdAt = useRef<string>(undefined);
+  const isObject = resource.kind === 'object';
+  const isUnlisted = !isObject && !hasList(resource);
+  const finish = () => {
+    if (createdAt.current) void navigate(createdAt.current, { replace: true });
+    else onClose();
+  };
   const readAgain = async (address: string) => {
     try {
       const { operation: read, options } = prepareRequest(resource, 'read', address);
@@ -37,27 +46,30 @@ export function CreatePanel({ resource, page, onClose }: CreatePanelProps) {
       return { answer: undefined };
     }
   };
-  const create = useChange({ resource, page }, 'create', async ({ body }, { body: sent }) => {
-    const address = addressOfCreated(resource, page, body);
+  const create = useChange({ resource, page }, role, async ({ body }, { body: sent }) => {
+    const address = isObject ? page : addressOfCreated(resource, page, { answer: body, sent });
     const once = valuesGivenOnce(resource, { sent, answer: body, ...(address && { readAgain: await readAgain(address) }) });
     hasChanges.current = false;
     toasts.add({
       type: 'success',
-      title: t.created,
-      ...(address && { actionProps: { children: t.open, onClick: () => void navigate(pageOf(address)) } }),
+      title: isObject ? t.objectCreated : t.created,
+      ...(address && !isObject && !isUnlisted && { actionProps: { children: t.open, onClick: () => void navigate(pageOf(address)) } }),
     });
+    if (address && isUnlisted) createdAt.current = pageOf(address);
     if (once.length > 0) setGiven(once);
-    else onClose();
+    else if (isUnlisted && !address && !isEmptyAnswer(body)) setAnswer(body);
+    else finish();
   });
 
   const close = () => {
     if (!create.isPending) onClose();
   };
 
-  if (given.length > 0) return <GivenOnce title={t.created} values={given} onClose={onClose} />;
+  if (given.length > 0) return <GivenOnce title={t.created} values={given} onClose={finish} />;
+  if (answer !== undefined) return <AnswerPanel title={t.created} answer={answer} onClose={onClose} />;
 
   return (
-    <Panel title={t.newRecordOf(titleOf(resource.name))} description={operation.summary} isOpen onClose={close}>
+    <Panel title={isObject ? t.createObject(resource.title) : t.newRecordOf(resource.title)} description={operation.summary} isOpen onClose={close}>
       <SendProblem error={create.error} onRetry={() => create.mutate(create.variables!)} />
       {describesNoFields(form) && <p className="text-muted-foreground">{t.noFields}</p>}
       <BodyForm
@@ -73,10 +85,9 @@ export function CreatePanel({ resource, page, onClose }: CreatePanelProps) {
   );
 }
 
-function addressOfCreated(resource: Resource, page: string, body: unknown): string | null {
+function addressOfCreated(resource: Resource, page: string, { answer, sent }: { answer: unknown; sent: unknown }): string | null {
   const { identifier, recordAddress, recordAt } = resource;
   if (!recordAddress || !identifier.recognized) return null;
-  const record = (recordAt ?? []).reduce<any>((node, field) => node?.[field], body);
-  const value = identifier.at.reduce<any>((node, field) => node?.[field], record);
-  return value === undefined || value === null ? null : recordPage(resource, page, record);
+  const value = valueAt(valueAt(answer, recordAt ?? []), identifier.at) ?? valueAt(sent, identifier.at);
+  return value === undefined || value === null ? null : recordPageOf(resource, page, String(value));
 }
