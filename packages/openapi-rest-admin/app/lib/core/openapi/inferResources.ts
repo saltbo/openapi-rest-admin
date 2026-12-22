@@ -4,7 +4,7 @@ import { AdapterRules, type Declaration } from './AdapterRules';
 import { type Address, collectionKeyOf, endsInParameter, parseAddress, recordParametersOf } from './addresses';
 import { identifyRecords } from './identifier';
 import { findList, findRecord, isListOf } from './listShape';
-import { readPagination } from './pagination';
+import { countsFromZero, findMore, readPagination } from './pagination';
 import type { SchemaReader } from './SchemaReader';
 import type { ApiOperation, ApiParameter, Identifier, OperationRole, Pagination, Resource, ResourceMap, Schema, SchemaSource, UnassignedReason } from './types';
 
@@ -219,7 +219,14 @@ function paginationByRule(reader: SchemaReader, list: ApiOperation, rule: Pagina
   for (const [, at] of places) {
     if (!schemaAt(reader, list.response!.schema, at)) return `The response has nothing at ${quoted(at)}.`;
   }
-  return { ...parameters, ...Object.fromEntries(places) } as Pagination;
+  const moreAt = findMore(reader, list);
+  return {
+    ...parameters,
+    ...Object.fromEntries(places),
+    ...(moreAt && { moreAt }),
+    ...(rule.style === 'page' && countsFromZero(list, rule.parameter!) && { startsAtZero: true }),
+    isDeclared: true,
+  } as Pagination;
 }
 
 function arrange(schema: Schema, shown: string[], ordered: boolean): Schema {

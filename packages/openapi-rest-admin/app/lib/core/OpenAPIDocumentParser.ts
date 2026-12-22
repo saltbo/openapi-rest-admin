@@ -29,18 +29,24 @@ export interface ResourceLocation {
   showsRecord: boolean;
 }
 
+type FetchDocument = (url: string) => Promise<Response>;
+
 export class OpenAPIDocumentParser {
   private described: ApiDescription | null = null;
 
-  async parseDocument(source: string | object, adapter?: string | object): Promise<void> {
-    const rules = typeof adapter === 'string' ? await fetchAdapter(adapter) : adapter;
+  async parseDocument(source: string | object, adapter?: string | object, load: FetchDocument = (url) => fetch(url)): Promise<void> {
+    const rules = typeof adapter === 'string' ? await fetchAdapter(adapter, load) : adapter;
     try {
       this.described =
-        typeof source === 'string' ? await fetchApi(source, rules) : describeApi(readDocumentObject(structuredClone(source)), null, rules);
+        typeof source === 'string' ? await fetchApi(source, load, rules) : describeApi(readDocumentObject(structuredClone(source)), null, rules);
     } catch (error) {
       if (error instanceof AdapterError) throw error;
       throw new Error(`Failed to parse OpenAPI document: ${(error as Error).message}`, { cause: error });
     }
+  }
+
+  getApi(): ApiDescription {
+    return this.api;
   }
 
   getDocumentInfo() {
@@ -104,8 +110,8 @@ export class OpenAPIDocumentParser {
   }
 }
 
-async function fetchAdapter(source: string): Promise<unknown> {
-  const response = await fetch(new URL(source, document.baseURI).href);
+async function fetchAdapter(source: string, load: FetchDocument): Promise<unknown> {
+  const response = await load(new URL(source, document.baseURI).href);
   if (!response.ok) throw new Error(`Failed to fetch the adapter ${source}: ${response.status} ${response.statusText}`);
   try {
     return parseText(await response.text());
@@ -114,10 +120,10 @@ async function fetchAdapter(source: string): Promise<unknown> {
   }
 }
 
-async function fetchApi(source: string, adapter: unknown): Promise<ApiDescription> {
+async function fetchApi(source: string, load: FetchDocument, adapter: unknown): Promise<ApiDescription> {
   const url = new URL(source, document.baseURI).href;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Failed to fetch OpenAPI document: ${response.statusText}`);
+  const response = await load(url);
+  if (!response.ok) throw new Error(`Failed to fetch OpenAPI document: ${response.statusText || response.status}`);
   return describeApi(readDocumentText(await response.text()), url, adapter);
 }
 

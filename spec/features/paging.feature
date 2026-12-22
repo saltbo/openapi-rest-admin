@@ -1,0 +1,27 @@
+Feature: Paging
+  The admin moves through a list the way the API pages it.
+
+  @paging/by-number-and-offset @unit
+  Scenario: A list with a total can be opened at any page
+    Given lists that are paged by number and by offset, and give a total
+    When a page is asked for
+    Then the request names that page the way the document declares
+
+  @paging/by-link @unit
+  Scenario: The link a response gives leads to the next page
+    Given a list whose responses link to the next page
+    When the next page is asked for
+    Then the request goes to that link
+    And the page without such a link is the last
+
+  @paging/by-cursor @unit
+  Scenario: The cursor a response gives leads to the next page
+    Given a list whose responses give a cursor or an address for the next page
+    When the next page is asked for
+    Then the request carries that cursor or goes to that address
+
+  @paging/after-the-last-record @unit
+  Scenario: A list that only says there is more continues after its last record
+    Given a list paged by cursor whose responses say only whether there is more
+    When the next page is asked for
+    Then the request asks for the records after the last one shown

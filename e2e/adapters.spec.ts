@@ -14,7 +14,7 @@ test('an adapter makes the pets of Petstore 3 manageable [spec: adapters/collect
   await page.locator('#root_id').fill('3');
   await page.locator('#root_name').fill('Waffles');
   await page.locator('#root_status').click();
-  await page.getByTitle('available').click();
+  await page.locator('.ant-select-item').getByText('available').click();
   await page.getByRole('button', { name: '保存' }).click();
   await row('Waffles').getByRole('button', { name: '编辑' }).click();
   await page.locator('#root_name').fill('Pancake');

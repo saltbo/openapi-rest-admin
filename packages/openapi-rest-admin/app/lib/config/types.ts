@@ -13,6 +13,7 @@ export interface RuntimeConfig {
   oidcResponseType?: string;
   oidcScope?: string;
   oidcAudience?: string;
+  fetch?: typeof fetch;
   adapter?: string | Adapter;
   hooks?: RequestHooks;
 }

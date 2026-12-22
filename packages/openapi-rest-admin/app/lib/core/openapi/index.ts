@@ -6,6 +6,7 @@ import { SchemaReader } from './SchemaReader';
 import type { ApiModel, DocumentProblem, ResourceMap } from './types';
 
 export { isUnder, matchPath, recordParametersOf } from './addresses';
+export { fillServer } from './servers';
 export { parseText, readDocumentObject, readDocumentText } from './readDocument';
 export { AdapterError } from './adapter';
 export type * from './types';

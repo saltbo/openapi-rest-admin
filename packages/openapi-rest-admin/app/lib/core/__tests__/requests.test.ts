@@ -39,16 +39,16 @@ describe('a request', () => {
   const options = (...given: Parameters<typeof prepareRequest>) => prepareRequest(...given).options;
 
   it('carries the values of the adapter and of the address', () => {
-    expect(options(people, 'list', '/people')).toEqual({ pathParams: {}, query: { state: 'open' } });
-    expect(options(people, 'read', '/people/a%2Fb')).toEqual({ pathParams: { id: 'a/b' }, query: {} });
-    expect(options(pets, 'list', '/people/7')).toEqual({ pathParams: { personId: '7' }, query: {} });
-    expect(options(pets, 'read', '/people/7/pets/3')).toEqual({ pathParams: { ownerId: '7', petId: '3' }, query: {} });
+    expect(options(people, 'list', '/people')).toEqual({ path: {}, preset: { state: 'open' } });
+    expect(options(people, 'read', '/people/a%2Fb')).toEqual({ path: { id: 'a/b' }, preset: {} });
+    expect(options(pets, 'list', '/people/7')).toEqual({ path: { personId: '7' }, preset: {} });
+    expect(options(pets, 'read', '/people/7/pets/3')).toEqual({ path: { ownerId: '7', petId: '3' }, preset: {} });
   });
 
   it('names the record as its operation asks for it', () => {
-    expect(options(people, 'replace', '/people', { id: 7 }).pathParams).toEqual({ id: '7' });
-    expect(options(people, 'delete', '/people', { id: 7 }).pathParams).toEqual({ key: '7' });
-    expect(options(people, people.actions[0], '/people', { id: 7 })).toEqual({ pathParams: { id: '7' }, query: {} });
+    expect(options(people, 'replace', '/people', { id: 7 }).path).toEqual({ id: '7' });
+    expect(options(people, 'delete', '/people', { id: 7 }).path).toEqual({ key: '7' });
+    expect(options(people, people.actions[0], '/people', { id: 7 })).toEqual({ path: { id: '7' }, preset: {} });
   });
 
   it('is refused when the resource has no such operation or the record no identifier', () => {
@@ -112,18 +112,19 @@ describe('an adapter', () => {
 
 describe('the code of a page', () => {
   const start = async (hooks: RequestHooks) => {
-    respond(new Response(JSON.stringify(document)));
+    const supplied = vi.fn(async (_: string | URL | Request) => new Response(JSON.stringify(document)));
     const service = createOpenAPIService();
-    await service.initialize('/openapi.json', { adapter: adapter as never, hooks });
+    await service.initialize('/openapi.json', { session: { tokenFor: () => undefined }, adapter: adapter as never, hooks, fetch: supplied });
     const people = service.getTopLevelResources()[0];
-    return (body: object) => {
+    const replace = (body: object) => {
       const { operation, options } = prepareRequest(people, 'replace', '/people', { id: 7 });
-      return service.getClient().requestSingle(operation, people.schema, { ...options, body });
+      return service.getClient().send(operation, { ...options, body });
     };
+    return { replace, supplied };
   };
 
   it('changes the request and the response [spec: adapters/requests-changed-by-code]', async () => {
-    const replace = await start({
+    const { replace, supplied } = await start({
       beforeRequest: async (request, operation) => {
         const headers = new Headers(request.headers);
         headers.set('X-Signature', `${operation.method} ${operation.path} ${await request.clone().text()}`);
@@ -131,22 +132,21 @@ describe('the code of a page', () => {
       },
       afterResponse: async (response, operation) => Response.json({ ...(await response.json()).payload, name: operation.path }),
     });
-    respond(Response.json({ payload: { id: 7 } }));
+    supplied.mockResolvedValue(Response.json({ payload: { id: 7 } }));
 
-    expect((await replace({ name: 'Ada' })).data).toEqual({ id: 7, name: '/people/{id}' });
-    const [sent] = vi.mocked(fetch).mock.calls[0] as unknown as [Request];
+    expect((await replace({ name: 'Ada' })).body).toEqual({ id: 7, name: '/people/{id}' });
+    const [sent] = supplied.mock.calls[1] as [Request];
     expect(sent.url).toBe('https://api.example.com/people/7');
     expect(sent.headers.get('X-Signature')).toBe('PUT /people/{id} {"name":"Ada"}');
     expect(await sent.json()).toEqual({ name: 'Ada' });
   });
 
   it('must give back what is sent and what is read', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const forgetsRequest = await start({ beforeRequest: (() => undefined) as never });
-    await expect(forgetsRequest({ name: 'Ada' })).rejects.toThrow('hooks.beforeRequest must return a Request');
+    await expect(forgetsRequest.replace({ name: 'Ada' })).rejects.toThrow('hooks.beforeRequest must return a Request');
 
     const forgetsResponse = await start({ afterResponse: (() => undefined) as never });
-    respond(Response.json({ id: 7 }));
-    await expect(forgetsResponse({ name: 'Ada' })).rejects.toThrow('hooks.afterResponse must return a Response');
+    forgetsResponse.supplied.mockResolvedValue(Response.json({ id: 7 }));
+    await expect(forgetsResponse.replace({ name: 'Ada' })).rejects.toThrow('hooks.afterResponse must return a Response');
   });
 });

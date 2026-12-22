@@ -4,7 +4,7 @@
  * 统一导出 OpenAPI 相关的核心服务类
  */
 
-import { OpenapiRestClient } from "./openapi-reset-client/src";
+import { ApiClient, ApiConnection, type SessionSource } from "./openapi-reset-client/src";
 import { OpenAPIDocumentParser, type ResourceLocation } from "./OpenAPIDocumentParser";
 import type { Resource } from "./openapi";
 import type { Adapter, RequestHooks } from "../../../adapter.d.ts";
@@ -31,7 +31,8 @@ export type {
 export class OpenAPIService {
   private parser: OpenAPIDocumentParser;
   private renderer: SchemaRenderer;
-  public apiClient: OpenapiRestClient | null = null;
+  private client: ApiClient | null = null;
+  private apiConnection: ApiConnection | null = null;
 
   constructor() {
     this.parser = new OpenAPIDocumentParser();
@@ -55,12 +56,17 @@ export class OpenAPIService {
   /**
    * 获取客户端实例
    */
-  getClient(): OpenapiRestClient {
-    if (!this.apiClient) {
-      throw new Error("API client is not initialized. Call initialize() first.");
-    }
+  getClient(): ApiClient {
+    if (!this.client) throw new Error("API client is not initialized. Call initialize() first.");
+    return this.client;
+  }
 
-    return this.apiClient;
+  /**
+   * 获取连接：选中的服务器与已填写的凭据
+   */
+  getConnection(): ApiConnection {
+    if (!this.apiConnection) throw new Error("API connection is not initialized. Call initialize() first.");
+    return this.apiConnection;
   }
 
   /**
@@ -68,16 +74,17 @@ export class OpenAPIService {
    */
   async initialize(
     apiDocumentUrl: string,
-    { adapter, hooks }: { adapter?: string | Adapter; hooks?: RequestHooks } = {}
+    {
+      session,
+      fetch: send = globalThis.fetch,
+      adapter,
+      hooks,
+    }: { session: SessionSource; fetch?: typeof fetch; adapter?: string | Adapter; hooks?: RequestHooks }
   ): Promise<void> {
-    await this.parser.parseDocument(apiDocumentUrl, adapter);
-
-    // 初始化API客户端
-    const servers = this.parser.getServers();
-    if (servers.length === 0) {
-      throw new Error("No servers defined in OpenAPI document");
-    }
-    this.apiClient = new OpenapiRestClient(servers[0] || "", hooks);
+    const request = (target: string | Request) => send.call(globalThis, target);
+    await this.parser.parseDocument(apiDocumentUrl, adapter, request);
+    this.apiConnection = new ApiConnection(this.parser.getApi(), session);
+    this.client = new ApiClient(this.apiConnection, request, hooks);
   }
 
   /**
@@ -129,7 +136,9 @@ export class OpenAPIService {
       excludeFields = [],
       ...rest
     } = options;
-    const resourceSchema = resource.schema;
+    const { create, replace, update } = resource.operations;
+    const operation = action === "edit" ? replace ?? update : create;
+    const resourceSchema = operation?.requestBody?.form ?? resource.schema;
     if (!resourceSchema) {
       throw new Error(
         `Resource '${resource.name}' does not have a schema defined`
@@ -155,7 +164,10 @@ export class OpenAPIService {
     // 处理初始数据（如日期字段格式化）
     let formData = formSchemaResult.formData || {};
     if (action === "edit" && initialData) {
-      const processedData = { ...initialData };
+      const accepted = resourceSchema.properties;
+      const processedData = Object.fromEntries(
+        Object.entries<any>(initialData).filter(([name]) => !accepted || name in accepted)
+      );
       Object.keys(processedData).forEach((key) => {
         const value = processedData[key];
         if (value && typeof value === "string") {

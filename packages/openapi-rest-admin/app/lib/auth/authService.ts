@@ -1,225 +1,139 @@
-import { UserManager, User, WebStorageStateStore } from 'oidc-client-ts';
+import { InMemoryWebStorage, type User, UserManager, WebStorageStateStore } from 'oidc-client-ts';
 import type { RuntimeConfig } from '../config/types';
+import type { ServerSelection, SessionSource } from '../core/openapi-reset-client/src';
+import { AUTH_ERROR_MESSAGES, AUTH_PATHS } from './constants';
 import { errorMessage } from './errorMessage';
 
-// 事件类型
-export type AuthEventType = 'login' | 'logout' | 'expiring' | 'expired' | 'error';
+export type AuthState =
+  | { status: 'starting' }
+  | { status: 'signed-out'; error?: string }
+  | { status: 'signed-in'; user: User };
 
-/**
- * OIDC认证服务
- */
-export class AuthService {
-  private userManager: UserManager | null = null;
-  private user: User | null = null;
-  private config: RuntimeConfig;
-  private listeners: Map<AuthEventType, Set<() => void>> = new Map();
+export interface SignInTarget {
+  apiOrigin: string;
+  server: ServerSelection;
+  returnTo: string;
+}
+
+export class AuthService implements SessionSource {
+  private current: AuthState = { status: 'starting' };
+  private readonly manager: UserManager | null;
+  private readonly sessionHint: string;
+  private readonly answeredAt: string | null;
+  private readonly listeners = new Set<() => void>();
+  private apiOrigin: string | null = null;
+  private target: SignInTarget | null = null;
+  private started = false;
 
   constructor(config: RuntimeConfig) {
-    this.config = config;
-    this.initUserManager();
-  }
-
-  /**
-   * 初始化OIDC用户管理器
-   */
-  private initUserManager() {
-    const { 
-      oidcIssuer, 
-      oidcClientId, 
-      oidcRedirectUri, 
-      oidcResponseType, 
-      oidcScope,
-      oidcAudience 
-    } = this.config;
-
-    // 检查必要的OIDC配置是否存在
-    if (!oidcIssuer || !oidcClientId) {
-      console.warn('OIDC configuration is incomplete. Authentication will not work.');
-      return;
-    }
-
-    // 确保重定向URI包含完整的origin
-    let fullRedirectUri = oidcRedirectUri || '/auth/callback';
-    if (fullRedirectUri.startsWith('/')) {
-      fullRedirectUri = `${window.location.origin}${fullRedirectUri}`;
-    }
-
-    this.userManager = new UserManager({
-      authority: oidcIssuer,
-      client_id: oidcClientId,
-      redirect_uri: fullRedirectUri,
-      response_type: oidcResponseType || 'code',
-      scope: oidcScope || 'openid profile email offline_access',
-      automaticSilentRenew: true,
-      userStore: new WebStorageStateStore({ store: window.localStorage }),
-      ...(oidcAudience && { 
-        extraQueryParams: { audience: oidcAudience },
-        extraTokenParams: { audience: oidcAudience }
-      }),
-    });
-
-    // 添加事件监听器
-    this.userManager.events.addUserLoaded(user => {
-      this.user = user;
-      this.notifyListeners('login');
-    });
-
-    this.userManager.events.addUserUnloaded(() => {
-      this.user = null;
-      this.notifyListeners('logout');
-    });
-
-    this.userManager.events.addAccessTokenExpiring(() => {
-      this.notifyListeners('expiring');
-    });
-
-    this.userManager.events.addAccessTokenExpired(() => {
-      this.notifyListeners('expired');
-    });
-
-    this.userManager.events.addSilentRenewError(() => {
-      this.notifyListeners('error');
+    const { oidcIssuer, oidcClientId, oidcRedirectUri, oidcResponseType, oidcScope, oidcAudience } = config;
+    const redirectUri = new URL(oidcRedirectUri || AUTH_PATHS.CALLBACK, window.location.origin);
+    this.sessionHint = `openapi-rest-admin:session:${oidcIssuer}:${oidcClientId}`;
+    this.answeredAt = oidcIssuer && oidcClientId ? takeAnswerFromAddress(redirectUri) : null;
+    this.manager =
+      oidcIssuer && oidcClientId
+        ? new UserManager({
+            authority: oidcIssuer,
+            client_id: oidcClientId,
+            redirect_uri: redirectUri.href,
+            response_type: oidcResponseType || 'code',
+            scope: oidcScope || 'openid profile email offline_access',
+            automaticSilentRenew: true,
+            userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
+            stateStore: new WebStorageStateStore({ store: window.sessionStorage }),
+            ...(oidcAudience && {
+              extraQueryParams: { audience: oidcAudience },
+              extraTokenParams: { audience: oidcAudience },
+            }),
+          })
+        : null;
+    this.manager?.events.addUserLoaded((user) => this.change({ status: 'signed-in', user }));
+    this.manager?.events.addAccessTokenExpired(() => {
+      this.change({ status: 'signed-out', error: AUTH_ERROR_MESSAGES.SESSION_EXPIRED });
     });
   }
 
-  /**
-   * 加载当前用户
-   */
-  async loadUser(): Promise<User | null> {
-    if (!this.userManager) {
-      return null;
+  get isConfigured(): boolean {
+    return this.manager !== null;
+  }
+
+  get state(): AuthState {
+    return this.current;
+  }
+
+  get returnedFrom(): SignInTarget | null {
+    return this.target;
+  }
+
+  tokenFor(origin: string): string | undefined {
+    if (this.current.status !== 'signed-in' || this.apiOrigin !== origin || this.current.user.expired) return undefined;
+    return this.current.user.access_token;
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  async start(): Promise<void> {
+    if (this.started) return;
+    this.started = true;
+    if (this.answeredAt) return this.finishSignIn(this.answeredAt);
+    const rememberedOrigin = window.sessionStorage.getItem(this.sessionHint);
+    if (this.manager && rememberedOrigin) return this.resume(rememberedOrigin);
+    this.change({ status: 'signed-out' });
+  }
+
+  async signIn(target: SignInTarget): Promise<void> {
+    if (!this.manager) throw new Error(AUTH_ERROR_MESSAGES.SERVICE_NOT_INITIALIZED);
+    await this.manager.signinRedirect({ state: target });
+  }
+
+  async signOut(): Promise<void> {
+    if (!this.manager) return;
+    window.sessionStorage.removeItem(this.sessionHint);
+    this.apiOrigin = null;
+    await this.manager.removeUser();
+    this.change({ status: 'signed-out' });
+    if (await this.manager.metadataService.getEndSessionEndpoint()) {
+      await this.manager.signoutRedirect({ extraQueryParams: { client_id: this.manager.settings.client_id } });
     }
-    
+  }
+
+  private async finishSignIn(address: string): Promise<void> {
     try {
-      this.user = await this.userManager.getUser();
-      return this.user;
+      const user = await this.manager!.signinCallback(address);
+      if (!user) return;
+      this.target = user.state as SignInTarget;
+      this.apiOrigin = this.target.apiOrigin;
+      window.sessionStorage.setItem(this.sessionHint, this.apiOrigin);
+      this.change({ status: 'signed-in', user });
     } catch (error) {
-      console.error('Failed to load user:', errorMessage(error));
-      return null;
+      console.error('Sign-in failed:', errorMessage(error));
+      this.change({ status: 'signed-out', error: errorMessage(error) });
     }
   }
 
-  /**
-   * 获取当前用户
-   */
-  getUser(): User | null {
-    return this.user;
-  }
-
-  /**
-   * 获取访问令牌
-   */
-  getAccessToken(): string | null {
-    return this.user?.access_token || null;
-  }
-
-  /**
-   * 开始登录流程
-   */
-  login(): Promise<void> {
-    if (!this.userManager) {
-      return Promise.reject(new Error('OIDC not configured'));
-    }
-    
-    return this.userManager.signinRedirect();
-  }
-
-  /**
-   * 处理登录回调
-   */
-  async handleLoginCallback(): Promise<User | null> {
-    if (!this.userManager) {
-      throw new Error('OIDC not configured');
-    }
-    
+  private async resume(apiOrigin: string): Promise<void> {
+    this.apiOrigin = apiOrigin;
     try {
-      this.user = await this.userManager.signinRedirectCallback();
-      if (this.user) {
-        this.notifyListeners('login');
-      }
-      return this.user;
-    } catch (error) {
-      console.error('Error handling login callback:', errorMessage(error));
-      throw error;
+      await this.manager!.signinSilent();
+    } catch {
+      window.sessionStorage.removeItem(this.sessionHint);
+      this.apiOrigin = null;
+      this.change({ status: 'signed-out' });
     }
   }
 
-  /**
-   * 登出
-   */
-  logout(): Promise<void> {
-    if (!this.userManager) {
-      return Promise.reject(new Error('OIDC not configured'));
-    }
-    
-    return this.userManager.signoutRedirect();
-  }
-
-  /**
-   * 检查是否已认证
-   */
-  isAuthenticated(): boolean {
-    return !!this.user && !this.isTokenExpired();
-  }
-
-  /**
-   * 检查令牌是否已过期
-   */
-  isTokenExpired(): boolean {
-    if (!this.user || !this.user.expires_at) {
-      return true;
-    }
-    
-    const now = Math.round(Date.now() / 1000);
-    return this.user.expires_at < now;
-  }
-
-  /**
-   * 添加事件监听器
-   */
-  addEventListener(event: AuthEventType, callback: () => void): void {
-    if (!this.listeners.has(event)) {
-      this.listeners.set(event, new Set());
-    }
-    
-    this.listeners.get(event)?.add(callback);
-  }
-
-  /**
-   * 移除事件监听器
-   */
-  removeEventListener(event: AuthEventType, callback: () => void): void {
-    if (this.listeners.has(event)) {
-      this.listeners.get(event)?.delete(callback);
-    }
-  }
-
-  /**
-   * 通知监听器
-   */
-  private notifyListeners(event: AuthEventType): void {
-    if (this.listeners.has(event)) {
-      this.listeners.get(event)?.forEach(callback => callback());
-    }
+  private change(state: AuthState): void {
+    this.current = state;
+    for (const listener of this.listeners) listener();
   }
 }
 
-// 创建单例实例
-let authServiceInstance: AuthService | null = null;
-
-/**
- * 初始化认证服务
- */
-export function initAuthService(config: RuntimeConfig): AuthService {
-  if (!authServiceInstance) {
-    authServiceInstance = new AuthService(config);
-  }
-  return authServiceInstance;
-}
-
-/**
- * 获取认证服务实例
- */
-export function getAuthService(): AuthService | null {
-  return authServiceInstance;
+function takeAnswerFromAddress(redirectUri: URL): string | null {
+  const { href, pathname, searchParams } = new URL(window.location.href);
+  if (pathname !== redirectUri.pathname || !searchParams.has('state')) return null;
+  window.history.replaceState(null, '', pathname);
+  return href;
 }

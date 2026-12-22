@@ -6,11 +6,11 @@ export function prepareRequest(resource: Resource, use: OperationRole | Resource
     typeof use === 'string' ? { operation: resource.operations[use], query: resource.query[use] ?? {} } : use;
   if (!operation) throw new Error(`Resource '${resource.id}' has no ${use} operation`);
   const pageAddress = isUnder(operation.path, resource.id) ? operation.path : (resource.recordAddress ?? resource.id);
-  const pathParams = PathParamResolver.extractPathParams(page, pageAddress);
+  const path = PathParamResolver.extractPathParams(page, pageAddress);
   if (record) {
-    for (const parameter of recordParametersOf(resource.id, operation.path)) pathParams[parameter] = identifierOf(resource, record);
+    for (const parameter of recordParametersOf(resource.id, operation.path)) path[parameter] = identifierOf(resource, record);
   }
-  return { operation, options: { pathParams, query } };
+  return { operation, options: { path, preset: query } };
 }
 
 export function recordPage(resource: Resource, page: string, record: any): string {

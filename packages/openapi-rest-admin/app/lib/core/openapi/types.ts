@@ -15,12 +15,50 @@ export interface ApiParameter {
   required: boolean;
   description?: string;
   schema: Schema;
+  style?: ParameterStyle;
+  explode?: boolean;
+  allowReserved?: boolean;
+  mediaType?: string;
 }
+
+export type ParameterStyle = 'matrix' | 'label' | 'simple' | 'form' | 'spaceDelimited' | 'pipeDelimited' | 'deepObject';
 
 export interface ApiBody {
   mediaType: string;
   schema: SchemaSource;
 }
+
+export interface FieldEncoding {
+  contentType?: string;
+  style?: ParameterStyle;
+  explode?: boolean;
+  allowReserved?: boolean;
+}
+
+export interface ApiRequestBody extends ApiBody {
+  required: boolean;
+  encoding: Record<string, FieldEncoding>;
+  readonly form: Schema;
+}
+
+export interface ServerVariable {
+  default?: string;
+  enum?: string[];
+  description?: string;
+}
+
+export interface ApiServer {
+  url: string;
+  description?: string;
+  variables: Record<string, ServerVariable>;
+}
+
+export type SecurityScheme =
+  | { type: 'apiKey'; in: 'header' | 'query' | 'cookie'; parameter: string; description?: string }
+  | { type: 'basic'; description?: string }
+  | { type: 'bearer'; description?: string }
+  | { type: 'oauth'; description?: string }
+  | { type: 'unsupported'; declared: string; description?: string };
 
 export interface ApiOperation {
   method: string;
@@ -30,8 +68,10 @@ export interface ApiOperation {
   description?: string;
   tags: string[];
   parameters: ApiParameter[];
-  requestBody?: ApiBody & { required: boolean };
+  requestBody?: ApiRequestBody;
   response?: ApiBody & { status: string };
+  servers?: ApiServer[];
+  security?: string[][];
 }
 
 export interface ApiModel {
@@ -40,6 +80,8 @@ export interface ApiModel {
   description?: string;
   specVersion: string;
   servers: string[];
+  serverChoices: ApiServer[];
+  securitySchemes: Record<string, SecurityScheme>;
   pathCount: number;
   operations: ApiOperation[];
 }
@@ -50,11 +92,21 @@ export type Identifier =
   | { recognized: true; at: string[]; parameter: string }
   | { recognized: false; reason: 'no-record-address' | 'no-matching-field'; message: string; parameter?: string };
 
-export type Pagination =
-  | { style: 'page'; parameter: string; sizeParameter?: string; totalAt?: string[] }
-  | { style: 'offset'; parameter: string; sizeParameter?: string; totalAt?: string[] }
-  | { style: 'cursor'; parameter: string; sizeParameter?: string; totalAt?: string[]; nextAt?: string[] }
-  | { style: 'none'; sizeParameter?: string; totalAt?: string[] };
+interface PagingFields {
+  isDeclared?: true;
+  sizeParameter?: string;
+  totalAt?: string[];
+  nextAt?: string[];
+  moreAt?: string[];
+}
+
+export type Pagination = PagingFields &
+  (
+    | { style: 'page'; parameter: string; startsAtZero?: true }
+    | { style: 'offset'; parameter: string }
+    | { style: 'cursor'; parameter: string }
+    | { style: 'none' }
+  );
 
 export interface RecordField {
   name: string;

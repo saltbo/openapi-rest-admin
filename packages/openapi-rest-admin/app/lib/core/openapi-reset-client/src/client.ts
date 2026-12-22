@@ -1,151 +1,177 @@
-/**
- * Resource Operation Client
- *
- * 专门为 ApiOperation 服务的客户端
- * 提供简化的接口，直接请求操作即可获得对应的资源数据
- */
+import type { RequestHooks } from '../../../../../adapter.d.ts';
+import type { ApiOperation, ApiParameter, Resource } from '../../openapi';
+import { sendWithHooks } from '../../requestHooks';
+import type { ApiConnection } from './ApiConnection';
+import { ApiError, MissingParametersError, readRefusal } from './ApiError';
+import { type PagePosition, pageSizeOf, readPage, type ResourcePage, valueAt, writePosition } from './paging';
+import { isMissing, type Values, writeBody, writeHeader, writePath, writeQuery } from './serialize';
 
-import type { OpenAPIV3 } from "openapi-types";
-import type { ApiOperation } from "../../openapi";
-import type { RequestHooks } from "../../../../../adapter.d.ts";
-import type {
-  ResourceRequestOptions,
-  ListRequestOptions,
-  ResourceResponse,
-  PaginatedResponse,
-} from "../lib/types";
-import { ResponseTransformer } from "../lib/transformer";
-import { BaseOpenapiClient } from "./base";
+export type Fetch = (request: Request) => Promise<Response>;
 
-export class OpenapiRestClient extends BaseOpenapiClient {
-  private responseTransformer: ResponseTransformer;
+export interface ApiRequest {
+  path?: Values;
+  preset?: Values;
+  query?: Values;
+  body?: unknown;
+  url?: string;
+}
 
-  constructor(baseURL: string, hooks?: RequestHooks) {
-    super(baseURL, hooks);
-    this.responseTransformer = new ResponseTransformer();
-  }
+export interface ApiAnswer {
+  status: number;
+  body: unknown;
+  link: string | null;
+}
 
-  /**
-   * 请求资源操作
-   * 根据操作类型自动处理响应数据格式
-   * 要求调用方显式传入 resourceSchema
-   */
-  async request<T = any>(
-    operation: ApiOperation,
-    resourceSchema: OpenAPIV3.SchemaObject,
-    options: ResourceRequestOptions = {}
-  ): Promise<ResourceResponse<T> | PaginatedResponse<T>> {
-    // 判断是否为列表操作
-    const isListOperation = this.isListOperation(operation);
-    if (isListOperation) {
-      // 对于列表操作，返回分页结果
-      return await this.requestList<T>(
-        operation,
-        resourceSchema,
-        options as ListRequestOptions
-      );
-    } else {
-      // 对于单个资源操作，返回普通结果
-      return await this.requestSingle<T>(operation, resourceSchema, options);
+const RESERVED_HEADERS = ['accept', 'content-type', 'authorization'];
+const JSON_TYPE = /[/+]json\b/i;
+
+export class ApiClient {
+  constructor(
+    private readonly connection: ApiConnection,
+    private readonly fetch: Fetch,
+    private readonly hooks: RequestHooks = {},
+  ) {}
+
+  async list(
+    resource: Resource,
+    { path, preset, query, position = { page: 1 }, pageSize }: Omit<ApiRequest, 'body' | 'url'> & { position?: PagePosition; pageSize: number },
+  ): Promise<ResourcePage> {
+    const { list } = resource.operations;
+    const size = pageSizeOf(resource, pageSize);
+    const answer = await this.send(list, {
+      path,
+      preset,
+      query: { ...query, ...writePosition(resource, position, size) },
+      ...('url' in position && { url: position.url }),
+    });
+    const records = valueAt(answer.body, resource.listAt);
+    if (!Array.isArray(records) && records !== null) {
+      const place = resource.listAt.join('.');
+      throw new ApiError(`The document says that the response has a list${place && ` at "${place}"`}, and it has none.`, { status: answer.status });
     }
+    return readPage(resource, position, size, { ...answer, records: records ?? [] });
   }
 
-  /**
-   * 请求资源列表
-   * 专门用于处理列表操作，自动处理分页
-   * 要求调用方显式传入 resourceSchema
-   */
-  async requestList<T = any>(
-    operation: ApiOperation,
-    resourceSchema: OpenAPIV3.SchemaObject,
-    options: ListRequestOptions = {}
-  ): Promise<PaginatedResponse<T>> {
-    const {
-      page = 1,
-      pageSize = 20,
-      sort,
-      order,
-      filters,
-      query = {},
-      ...requestOptions
-    } = options;
+  async read(resource: Resource, operation: ApiOperation, request: ApiRequest): Promise<any> {
+    const { body } = await this.send(operation, request);
+    return valueAt(body, resource.recordAt ?? []);
+  }
 
-    // 构建查询参数
-    const queryParams: Record<string, any> = {
-      ...query,
-      page,
-      pageSize,
+  async send(operation: ApiOperation, request: ApiRequest = {}): Promise<ApiAnswer> {
+    const given = this.connection.parametersOf(operation);
+    this.requireParameters(operation, { ...request.preset, ...given, ...request.query }, request);
+
+    const url = this.addressOf(operation, request, given);
+    const attached = this.connection.attachCredentials(operation, url.origin);
+    for (const [name, value] of Object.entries(attached.query)) {
+      if (url.searchParams.has(name)) url.searchParams.set(name, value);
+      else url.search += `${url.search ? '&' : '?'}${encodeURIComponent(name)}=${encodeURIComponent(value)}`;
+    }
+
+    const payload = request.body === undefined ? undefined : writeBody(operation.requestBody, request.body);
+    const givenHeaders = this.givenHeaders(operation, given);
+    const headers = {
+      Accept: operation.response && !operation.response.mediaType.includes('*') ? operation.response.mediaType : 'application/json',
+      ...(payload?.contentType && { 'Content-Type': payload.contentType }),
+      ...givenHeaders,
+      ...attached.headers,
     };
+    const isPersonal = [attached.headers, attached.query, givenHeaders].some((values) => Object.keys(values).length > 0) || attached.usesCookie;
+    const original = buildRequest(url, {
+      method: operation.method,
+      headers,
+      ...(payload && { body: payload.body }),
+      credentials: attached.usesCookie ? 'include' : 'same-origin',
+      redirect: isPersonal ? 'manual' : 'follow',
+    });
+    const response = await sendWithHooks(
+      (changed) => this.reach(isPersonal ? confine(changed, url.origin) : changed),
+      original,
+      operation,
+      this.hooks,
+    );
+    return this.readAnswer(operation, response);
+  }
 
-    if (sort) {
-      queryParams.sort = sort;
-      if (order) {
-        queryParams.order = order;
-      }
+  private requireParameters(operation: ApiOperation, values: Values, request: ApiRequest): void {
+    const missing = requiredParametersOf(operation).filter(
+      (parameter) => isMissing(values[parameter.name]) && !(parameter.in === 'query' && request.url),
+    );
+    if (missing.length > 0) throw new MissingParametersError(operation, missing, request.preset);
+  }
+
+  private addressOf(operation: ApiOperation, { path = {}, preset = {}, query = {}, url }: ApiRequest, given: Values): URL {
+    const base = this.connection.baseUrlOf(operation);
+    const address = base + writePath(operation, path);
+    if (url === undefined) {
+      const names = operation.parameters.filter((parameter) => parameter.in === 'query').map((parameter) => parameter.name);
+      const givenQuery = Object.fromEntries(Object.entries(given).filter(([name]) => names.includes(name)));
+      const search = writeQuery(operation, { ...preset, ...givenQuery, ...query });
+      return new URL(search ? `${address}${address.includes('?') ? '&' : '?'}${search}` : address);
     }
+    const next = new URL(url, address);
+    if (next.origin !== new URL(base).origin) {
+      throw new ApiError(`The next page is at ${next.origin}, which is not the API's own address, so it was not opened.`);
+    }
+    return next;
+  }
 
-    if (filters) {
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== "") {
-          queryParams[key] = value;
-        }
+  private givenHeaders(operation: ApiOperation, given: Values): Record<string, string> {
+    const headers = operation.parameters.filter((parameter) => parameter.in === 'header' && !isMissing(given[parameter.name]));
+    return Object.fromEntries(headers.map(({ name }) => [name, writeHeader(given[name])]));
+  }
+
+  private async reach(request: Request): Promise<Response> {
+    let response: Response;
+    try {
+      response = await this.fetch(request);
+    } catch {
+      throw new ApiError(`${new URL(request.url).origin} could not be reached. The network may be down, or the API may not allow requests from this page.`);
+    }
+    const { status } = response;
+    if (response.type === 'opaqueredirect' || (status >= 300 && status < 400)) {
+      throw new ApiError('The API redirected the request. It was not followed, because it would carry your credentials along.', {
+        ...(status > 0 && { status }),
       });
     }
-
-    const response = await this.executeRequest<T[]>(operation, {
-      ...requestOptions,
-      query: queryParams,
-    });
-
-    // 使用专门的列表转换器解析响应数据
-    const transformedData =
-      this.responseTransformer.transformListResponseData<T>(
-        response.data,
-        resourceSchema
-      );
-
-    return {
-      ...response,
-      data: transformedData.data,
-      pagination: transformedData.pagination,
-    };
+    return response;
   }
 
-  /**
-   * 请求单个资源
-   * 用于处理获取、创建、更新、删除操作
-   * 要求调用方显式传入 resourceSchema
-   */
-  async requestSingle<T = any>(
-    operation: ApiOperation,
-    resourceSchema: OpenAPIV3.SchemaObject,
-    options: ResourceRequestOptions = {}
-  ): Promise<ResourceResponse<T>> {
-    const response = await this.executeRequest<T>(operation, options);
-
-    // 使用专门的单个资源转换器解析响应数据
-    const transformedData =
-      this.responseTransformer.transformSingleResponseData<T>(
-        response.data,
-        resourceSchema
-      );
-
-    return {
-      ...response,
-      data: transformedData,
-    };
-  }
-
-  /**
-   * 判断是否为列表操作
-   */
-  private isListOperation(operation: ApiOperation): boolean {
-    // 判断是否为GET方法且路径不包含参数（表示获取列表）
-    if (operation.method.toUpperCase() !== "GET") {
-      return false;
+  private async readAnswer({ method }: ApiOperation, response: Response): Promise<ApiAnswer> {
+    const { status } = response;
+    if (!response.ok) throw await readRefusal(response);
+    const answer = { status, link: response.headers.get('link') };
+    if (method === 'DELETE') return { ...answer, body: undefined };
+    const text = await response.text();
+    const contentType = response.headers.get('content-type') ?? '';
+    if (text === '') return { ...answer, body: undefined };
+    if (contentType && !JSON_TYPE.test(contentType)) return { ...answer, body: text };
+    try {
+      return { ...answer, body: JSON.parse(text) };
+    } catch {
+      throw new ApiError('The response could not be read as JSON.', { status });
     }
-
-    // 结尾不包含参数的认定为列表操作
-    return !operation.path.endsWith("}");
   }
+}
+
+function buildRequest(url: URL, init: RequestInit): Request {
+  try {
+    return new Request(url, init);
+  } catch {
+    throw new ApiError('The request could not be built. A header value or a credential has characters that a request cannot carry.');
+  }
+}
+
+function confine(request: Request, origin: string): Request {
+  const target = new URL(request.url).origin;
+  if (target !== origin) {
+    throw new ApiError(`hooks.beforeRequest returned a request to ${target}. It was not sent, because it was made with credentials for ${origin}.`);
+  }
+  return request.redirect === 'manual' ? request : new Request(request, { redirect: 'manual' });
+}
+
+export function requiredParametersOf(operation: ApiOperation): ApiParameter[] {
+  return operation.parameters.filter(
+    ({ name, in: place, required }) => required && (place === 'query' || (place === 'header' && !RESERVED_HEADERS.includes(name.toLowerCase()))),
+  );
 }

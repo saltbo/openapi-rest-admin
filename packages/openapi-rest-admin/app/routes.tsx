@@ -4,13 +4,15 @@ import Home from "./pages/Home";
 import ResourceDetail from "./pages/resource-explorer/Detail";
 import ResourceList from "./pages/resource-explorer/List";
 import { useResource } from "./pages/resource-explorer/hooks/useResource";
-import Login from "./pages/auth/Login";
 import AuthCallback from "./pages/auth/AuthCallback";
+import { useConnectionVersion } from "./hooks/useConnectionVersion";
 import { RouterErrorBoundary } from "./components/ui";
 
 export default function ResourceRoute() {
-  const { showsRecord, resourcePath } = useResource();
-  return showsRecord ? <ResourceDetail key={resourcePath} /> : <ResourceList key={resourcePath} />;
+  const { service, showsRecord, resourcePath } = useResource();
+  const version = useConnectionVersion(service?.getConnection());
+  const key = `${version} ${resourcePath}`;
+  return showsRecord ? <ResourceDetail key={key} /> : <ResourceList key={key} />;
 }
 
 export const routes: RouteObject[] = [
@@ -33,10 +35,6 @@ export const routes: RouteObject[] = [
       {
         path: "auth",
         children: [
-          {
-            path: "login",
-            element: <Login />,
-          },
           {
             path: "callback",
             element: <AuthCallback />,

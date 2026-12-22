@@ -77,7 +77,7 @@ export interface HookedOperation {
 }
 
 export interface RequestHooks {
-  /** Gets each request to the API, credentials included, and returns the one to send. */
+  /** Gets each request to the API, credentials included, and returns the one to send. One with credentials is not sent to another origin. */
   beforeRequest?: (request: Request, operation: HookedOperation) => Request | Promise<Request>;
   /** Gets each response, also a failed one, and returns the one to read. */
   afterResponse?: (response: Response, operation: HookedOperation) => Response | Promise<Response>;

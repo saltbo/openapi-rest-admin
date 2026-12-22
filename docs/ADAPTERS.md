@@ -64,7 +64,9 @@ x-admin-resources:
 
 An operation is named by its method and its address, spelled as in the document. An operation belongs to one resource. A field or a place in a response is a name, such as `"data"`, or the names on the way to it, such as `["result", "items"]`. An empty array is the whole response.
 
-`query` holds values that are sent when no other value is chosen.
+`query` holds values that are sent when no other value is chosen. What a person fills in or searches for wins over them, and so do the page and its size. They win over the default that the document gives a parameter.
+
+With `pagination`, `totalAt` or `nextAt` says whether and where there is a next page, and a `Link` header in the response does not count. When neither is named, such a header still leads to the next page. A response that says it has no more, as in `has_more`, ends a list without a total. Name the `sizeParameter` when the list has one: without it, a list by number may offer one empty page at its end. `none` turns paging off, unless `nextAt` names the address of the next page.
 
 ## Rules for every resource
 
@@ -122,4 +124,16 @@ OpenAPIRestAdmin.createAdminInterface('#app', {
 });
 ```
 
-Both receive standard [`Request`](https://developer.mozilla.org/docs/Web/API/Request) and [`Response`](https://developer.mozilla.org/docs/Web/API/Response) objects and must return one. `operation` holds the `method`, `path`, and `operationId` of the document. `beforeRequest` runs last before the request is sent, so it sees the credentials of the person signed in and must not pass them to another host. `afterResponse` also gets failed responses, and runs before the admin reads the status. Reading the API document and the adapter goes through neither.
+Both receive standard [`Request`](https://developer.mozilla.org/docs/Web/API/Request) and [`Response`](https://developer.mozilla.org/docs/Web/API/Response) objects and must return one. `operation` holds the `method`, `path`, and `operationId` of the document. `beforeRequest` runs last before the request is sent, and `afterResponse` before the admin reads the status, so it also gets failed responses. Reading the API document and the adapter goes through neither.
+
+The [`fetch` option](STANDALONE_USAGE.md#configuration-options) replaces what carries the requests, and works together with the hooks: it gets the request that `beforeRequest` returned, and `afterResponse` gets the response it gave.
+
+### Credentials
+
+`beforeRequest` sees the final request, with the credentials the admin attached. The admin checks what it returns, so that [credentials stay with the address they were entered for](adr/0004-credentials-stay-in-memory-and-with-one-origin.md):
+
+- A request that was made with credentials, or with a header value a person filled in, is sent only to the origin it was made for. When `beforeRequest` returns one for another origin, nothing is sent, and the person is told why. This holds even when the function removed the credentials, because the admin cannot tell where it put them.
+- Such a request never follows a redirect. When the returned request would, as one built from an address alone does, the admin sets its `redirect` back to `manual`. The redirect is reported to the person and does not reach `afterResponse`.
+- A request made without either may go anywhere.
+
+The admin checks only the request that is returned. A function that sends a request of its own, or writes credentials somewhere, is responsible for them.

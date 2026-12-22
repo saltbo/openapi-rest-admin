@@ -9,8 +9,8 @@ import { createDefaultConfig } from "./lib/config/config";
 import "@ant-design/v5-patch-for-react-19";
 import "./app.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { initAuthService } from "./lib/auth/authService";
-import { useEffect } from "react";
+import { AuthService } from "./lib/auth/authService";
+import { useEffect, useState } from "react";
 
 export default function App(configuration?: RuntimeConfig) {
   if (!configuration?.openapiDocUrl) {
@@ -25,38 +25,38 @@ export default function App(configuration?: RuntimeConfig) {
     }
   }, [configuration?.siteTitle]);
 
-  // Create a client
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: 5 * 60 * 1000, // 5 minutes
-        gcTime: 10 * 60 * 1000, // 10 minutes
-      },
-    },
-  });
-
-  // Initialize authentication service with the provided configuration
-  initAuthService(configuration);
-  const { basename } = configuration;
-  const router = createBrowserRouter(routes, {
-    basename,
-  });
+  const [{ auth, queryClient, router }] = useState(() => start(configuration));
 
   return (
     <ConfigProvider config={configuration}>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <AuthProvider service={auth}>
+          <RouterProvider router={router} />
+        </AuthProvider>
       </QueryClientProvider>
     </ConfigProvider>
   );
 }
 
+// The sign-in answer has to leave the address before the router reads it
+function start(configuration: RuntimeConfig) {
+  const auth = new AuthService(configuration);
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 5 * 60 * 1000, // 5 minutes
+        gcTime: 10 * 60 * 1000, // 10 minutes
+        retry: false,
+      },
+    },
+  });
+  return { auth, queryClient, router: createBrowserRouter(routes, { basename: configuration.basename }) };
+}
+
 export function Layout() {
   return (
-    <AuthProvider>
-      <AppLayout>
-        <Outlet />
-      </AppLayout>
-    </AuthProvider>
+    <AppLayout>
+      <Outlet />
+    </AppLayout>
   );
 }

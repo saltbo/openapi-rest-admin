@@ -1,53 +1,74 @@
 import type { SourceDocument } from './readDocument';
 import type { SchemaReader } from './SchemaReader';
-import type { ApiBody, ApiModel, ApiOperation, ApiParameter } from './types';
+import { fillServer, readServers } from './servers';
+import type { ApiBody, ApiModel, ApiOperation, ApiParameter, Schema, SecurityScheme } from './types';
 
 type Raw = Record<string, any>;
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace', 'query'];
 const JSON_MEDIA_TYPE = /^(application\/json|[^/]+\/([^;]+\+)?json|\*\/\*|application\/\*)\s*(;|$)/i;
+const FORM_LEVELS = 3;
 const FORM_MEDIA_TYPE = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i;
 
 export function readApi(document: SourceDocument, reader: SchemaReader, documentUrl: string | null): ApiModel {
   const { root, specVersion } = document;
+  const declared = readServers(root.servers, documentUrl);
+  const serverChoices = declared.length > 0 || !documentUrl ? declared : readServers([{ url: '/' }], documentUrl);
   return {
     title: root.info.title,
     version: String(root.info.version),
     description: root.info.description,
     specVersion,
-    servers: readServers(root, documentUrl),
+    servers: serverChoices.map((server) => fillServer(server)),
+    serverChoices,
+    securitySchemes: readSecuritySchemes(root.components?.securitySchemes, reader),
     pathCount: Object.keys(root.paths).length,
     operations: Object.entries(root.paths)
       .filter(([path]) => path.startsWith('/'))
-      .flatMap(([path, pathItem]) => readPath(path, reader.follow(pathItem) ?? {}, reader)),
+      .flatMap(([path, pathItem]) => readPath(path, reader.follow(pathItem) ?? {}, root.security, documentUrl, reader)),
   };
 }
 
-function readServers(root: Raw, documentUrl: string | null): string[] {
-  const declared: Raw[] = root.servers ?? [];
-  const urls = declared.map((server) =>
-    String(server.url).replace(/\{([^}]+)\}/g, (template, name) => server.variables?.[name]?.default ?? template),
+function readSecuritySchemes(declared: Raw = {}, reader: SchemaReader): Record<string, SecurityScheme> {
+  return Object.fromEntries(
+    Object.entries(declared).flatMap(([name, source]) => {
+      const scheme = reader.follow(source);
+      return scheme ? [[name, readSecurityScheme(scheme)]] : [];
+    }),
   );
-  if (!documentUrl) return urls;
-  return (urls.length > 0 ? urls : ['/']).map((url) => new URL(url, documentUrl).href.replace(/\/$/, ''));
 }
 
-function readPath(path: string, pathItem: Raw, reader: SchemaReader): ApiOperation[] {
+function readSecurityScheme(scheme: Raw): SecurityScheme {
+  const { description } = scheme;
+  const http = scheme.type === 'http' ? String(scheme.scheme).toLowerCase() : undefined;
+  if (scheme.type === 'apiKey') return { type: 'apiKey', in: scheme.in, parameter: scheme.name, description };
+  if (http === 'basic' || http === 'bearer') return { type: http, description };
+  if (scheme.type === 'oauth2' || scheme.type === 'openIdConnect') return { type: 'oauth', description };
+  return { type: 'unsupported', declared: http ?? String(scheme.type), description };
+}
+
+function readPath(path: string, pathItem: Raw, security: Raw[] | undefined, documentUrl: string | null, reader: SchemaReader): ApiOperation[] {
   const declared = [
     ...METHODS.filter((method) => pathItem[method]).map((method) => [method, pathItem[method]] as const),
     ...Object.entries((pathItem.additionalOperations ?? {}) as Raw),
   ];
-  return declared.map(([method, operation]) => ({
-    method: method.toUpperCase(),
-    path,
-    operationId: operation.operationId,
-    summary: operation.summary,
-    description: operation.description,
-    tags: operation.tags ?? [],
-    parameters: readParameters([...(pathItem.parameters ?? []), ...(operation.parameters ?? [])], reader),
-    requestBody: readRequestBody(operation.requestBody, reader),
-    response: readResponse(operation.responses, reader),
-  }));
+  return declared.map(([method, operation]) => {
+    const servers = readServers(operation.servers ?? pathItem.servers, documentUrl);
+    const requirements: Raw[] | undefined = operation.security ?? security;
+    return {
+      method: method.toUpperCase(),
+      path,
+      operationId: operation.operationId,
+      summary: operation.summary,
+      description: operation.description,
+      tags: operation.tags ?? [],
+      parameters: readParameters([...(pathItem.parameters ?? []), ...(operation.parameters ?? [])], reader),
+      requestBody: readRequestBody(operation.requestBody, reader),
+      response: readResponse(operation.responses, reader),
+      ...(servers.length > 0 && { servers }),
+      ...(requirements && { security: requirements.map((requirement) => Object.keys(requirement)) }),
+    };
+  });
 }
 
 function readParameters(sources: unknown[], reader: SchemaReader): ApiParameter[] {
@@ -55,13 +76,17 @@ function readParameters(sources: unknown[], reader: SchemaReader): ApiParameter[
   for (const source of sources) {
     const parameter = reader.follow(source);
     if (!parameter) continue;
-    const [content] = Object.values((parameter.content ?? {}) as Raw);
+    const [mediaType, content] = Object.entries((parameter.content ?? {}) as Raw)[0] ?? [];
     parameters.set(`${parameter.in}:${parameter.name}`, {
       name: parameter.name,
       in: parameter.in,
       required: parameter.required ?? false,
       description: parameter.description,
       schema: reader.read(parameter.schema ?? content?.schema),
+      style: parameter.style,
+      explode: parameter.explode,
+      allowReserved: parameter.allowReserved,
+      mediaType,
     });
   }
   return [...parameters.values()];
@@ -70,7 +95,16 @@ function readParameters(sources: unknown[], reader: SchemaReader): ApiParameter[
 function readRequestBody(source: unknown, reader: SchemaReader): ApiOperation['requestBody'] {
   const requestBody = reader.follow(source);
   const body = requestBody && (pickBody(requestBody, JSON_MEDIA_TYPE, reader) ?? pickBody(requestBody, FORM_MEDIA_TYPE, reader));
-  return body && { ...body, required: requestBody.required ?? false };
+  if (!body) return undefined;
+  let form: Schema | undefined;
+  return {
+    ...body,
+    required: requestBody.required ?? false,
+    encoding: reader.follow(requestBody.content[body.mediaType])?.encoding ?? {},
+    get form() {
+      return (form ??= reader.expandRecord(body.schema, FORM_LEVELS));
+    },
+  };
 }
 
 function readResponse(responses: Raw = {}, reader: SchemaReader): ApiOperation['response'] {
