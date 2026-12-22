@@ -109,6 +109,11 @@ export class AuthService implements SessionSource {
     }
   }
 
+  async dispose(): Promise<void> {
+    this.manager?.stopSilentRenew();
+    await this.manager?.removeUser();
+  }
+
   private async finishSignIn(address: string): Promise<void> {
     try {
       const user = await this.manager!.signinCallback(address);

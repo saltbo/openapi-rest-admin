@@ -27,10 +27,12 @@ export function collectionKeyOf(address: Address, parameterIndex: number): strin
   return keyOf(address.segments.slice(0, parameterIndex), address.parameters);
 }
 
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export function matchPath(template: string, path: string): Record<string, string> | null {
   const parts = template.split(/\{([^{}]+)\}/);
   const names = parts.filter((_, index) => index % 2 === 1);
-  const pattern = parts.map((part, index) => (index % 2 ? '([^/]+)' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
+  const pattern = parts.map((part, index) => (index % 2 ? '([^/]+)' : `(?:${literal(part)}|${literal(encodeURI(part))})`)).join('');
   const match = new RegExp(`^${pattern}$`).exec(path);
   return match && Object.fromEntries(names.map((name, index) => [name, decodeURIComponent(match[index + 1])]));
 }

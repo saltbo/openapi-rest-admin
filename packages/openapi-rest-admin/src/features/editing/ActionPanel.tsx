@@ -37,7 +37,7 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
   const run = useChange({ resource, page, record }, action, (given) => {
     hasChanges.current = false;
     toasts.add({ type: 'success', title: t.ran(title) });
-    if (typeof given.body === 'object' && given.body !== null) setAnswer(given);
+    if (given.body !== undefined && given.body !== null && given.body !== '') setAnswer(given);
     else onClose();
   });
 
@@ -46,7 +46,7 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
       <Panel title={t.ran(title)} isOpen onClose={onClose}>
         <div className="flex flex-col items-start gap-4">
           <h3 className="font-medium">{t.answerOfAction}</h3>
-          <pre className="w-full overflow-x-auto rounded-lg border bg-muted p-3 font-mono text-xs">{JSON.stringify(answer.body, null, 2)}</pre>
+          <pre className="w-full overflow-x-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 font-mono text-xs">{typeof answer.body === 'string' ? answer.body : JSON.stringify(answer.body, null, 2)}</pre>
           <Button onClick={onClose}>{t.done}</Button>
         </div>
       </Panel>
@@ -55,9 +55,10 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
 
   const question = t.runQuestion(title, name);
   if (asked.length === 0 && describesNoFields(form)) {
+    const send = () => run.mutate({ body: operation.requestBody && {} });
     return (
-      <Confirm isOpen title={question} description={operation.description ?? t.runHint} confirm={t.run} isWorking={run.isPending} onConfirm={() => run.mutate({})} onCancel={onClose}>
-        {run.error && <RequestError error={run.error} onRetry={() => run.mutate({})} />}
+      <Confirm isOpen title={question} description={operation.description ?? t.runHint} confirm={t.run} isWorking={run.isPending} onConfirm={send} onCancel={onClose}>
+        {run.error && <RequestError error={run.error} onRetry={send} />}
       </Confirm>
     );
   }

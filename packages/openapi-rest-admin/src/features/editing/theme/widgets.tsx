@@ -1,11 +1,15 @@
-import { enumOptionsIndexForValue, enumOptionsValueForIndex, type ErrorSchema, type FieldProps, type RegistryFieldsType, type RegistryWidgetsType, type WidgetProps } from '@rjsf/utils';
-import { useState } from 'react';
+import { enumOptionsIndexForValue, enumOptionsValueForIndex, type ErrorSchema, type FieldPathId, type FieldProps, type RegistryFieldsType, type RegistryWidgetsType, type WidgetProps } from '@rjsf/utils';
+import { useEffect, useState } from 'react';
 import { useText } from '~/shared/lib/language';
 import { Checkbox } from '~/shared/ui/checkbox';
-import { Field, FieldDescription, FieldError, FieldLabel } from '~/shared/ui/field';
+import { Field, FieldDescription, FieldLabel } from '~/shared/ui/field';
 import { Input } from '~/shared/ui/input';
 import { NativeSelect, NativeSelectOption } from '~/shared/ui/native-select';
 import { Textarea } from '~/shared/ui/textarea';
+
+export interface FormContext {
+  unreadable: Map<string, FieldPathId['path']>;
+}
 
 const describe = ({ id, required, rawErrors = [] }: WidgetProps) => ({
   id,
@@ -16,14 +20,14 @@ const describe = ({ id, required, rawErrors = [] }: WidgetProps) => ({
 
 function CheckboxWidget(props: WidgetProps) {
   const t = useText();
-  const { value, onChange, disabled, readonly } = props;
+  const { value, onChange, disabled, readonly, options } = props;
   return (
     <NativeSelect
       {...describe(props)}
       className="w-full"
       value={value === undefined || value === null ? '' : String(value)}
       disabled={disabled || readonly}
-      onChange={(event) => onChange(event.target.value === '' ? undefined : event.target.value === 'true')}
+      onChange={(event) => onChange(event.target.value === '' ? options.emptyValue : event.target.value === 'true')}
     >
       <NativeSelectOption value="">{t.notChosen}</NativeSelectOption>
       <NativeSelectOption value="true">{t.yes}</NativeSelectOption>
@@ -123,11 +127,17 @@ function BinaryWidget(props: WidgetProps) {
   );
 }
 
-function JsonField({ fieldPathId, formData, onChange, name, schema, required, disabled, readonly, rawErrors = [] }: FieldProps) {
+function JsonField({ fieldPathId, formData, onChange, name, schema, required, disabled, readonly, rawErrors = [], registry }: FieldProps) {
   const t = useText();
   const [text, setText] = useState(() => (formData === undefined ? '' : JSON.stringify(formData, null, 2)));
   const [isInvalid, setIsInvalid] = useState(false);
   const id = fieldPathId.$id;
+  const { unreadable } = registry.formContext as FormContext;
+  useEffect(() => {
+    if (!isInvalid) return;
+    unreadable.set(id, fieldPathId.path);
+    return () => void unreadable.delete(id);
+  }, [isInvalid, unreadable, id, fieldPathId.path]);
   const change = (entered: string) => {
     setText(entered);
     const read = readJson(entered);
@@ -151,7 +161,6 @@ function JsonField({ fieldPathId, formData, onChange, name, schema, required, di
       />
       <div id={`${id}__hint`}>
         <FieldDescription>{[schema.description, t.jsonHint].filter(Boolean).join(' ')}</FieldDescription>
-        {isInvalid && <FieldError>{t.jsonInvalid}</FieldError>}
       </div>
     </Field>
   );

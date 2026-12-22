@@ -26,7 +26,7 @@ export function Shell({ siteTitle }: { siteTitle?: string }) {
         <Button variant="ghost" size="icon" className="@4xl/admin:hidden" aria-label={t.menu} onClick={() => setIsMenuOpen(true)}>
           <MenuIcon />
         </Button>
-        <Link to={base || '/'} className="min-w-0 truncate rounded-md px-1 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <Link to={base || '/'} className="min-w-0 truncate rounded-md px-1 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring">
           {title}
         </Link>
         <div className="ml-auto flex shrink-0 items-center gap-1">

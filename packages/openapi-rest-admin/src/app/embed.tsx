@@ -16,7 +16,8 @@ export function createAdminInterface(selector: string, config: RuntimeConfig): {
   surface.adoptedStyleSheets = [sheet];
   container.replaceChildren(host);
 
-  const router = createAdminRouter(createService(config), config.basename);
+  const service = createService(config);
+  const router = createAdminRouter(service, config.basename);
   const root = createRoot(surface);
   root.render(
     <StrictMode>
@@ -28,6 +29,8 @@ export function createAdminInterface(selector: string, config: RuntimeConfig): {
       root.unmount();
       router.dispose();
       host.remove();
+      void service.auth.dispose();
+      service.queries.clear();
     },
   };
 }

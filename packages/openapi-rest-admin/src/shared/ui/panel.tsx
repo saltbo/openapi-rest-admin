@@ -1,5 +1,5 @@
 import { XIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useText } from '~/shared/lib/language';
 import { Button } from './button';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './sheet';
@@ -13,12 +13,17 @@ interface PanelProps {
   children: ReactNode;
 }
 
+const FIELD = 'input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
+
 export function Panel({ title, description, isOpen, side = 'right', onClose, children }: PanelProps) {
   const t = useText();
+  const content = useRef<HTMLDivElement>(null);
+  const firstField = (openedBy: string) => (openedBy === 'touch' ? null : content.current?.querySelector<HTMLElement>(FIELD)) ?? true;
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         side={side}
+        initialFocus={firstField}
         showCloseButton={false}
         className={side === 'left' ? 'gap-0 data-[side=left]:w-72' : 'gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl'}
       >
@@ -31,7 +36,7 @@ export function Panel({ title, description, isOpen, side = 'right', onClose, chi
             <XIcon />
           </SheetClose>
         </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
+        <div ref={content} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
       </SheetContent>
     </Sheet>
   );

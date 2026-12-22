@@ -10,7 +10,7 @@ import { titleOf } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
 import { Panel } from '~/shared/ui/panel';
-import { identifierText, recordActionsOf } from './abilities';
+import { canEdit, recordActionsOf } from './abilities';
 import { RecordFields } from './FieldValue';
 import { Filters } from './Filters';
 import { Heading } from './Heading';
@@ -52,7 +52,11 @@ export function RecordsPage({ resource, address }: { resource: Resource; address
     setParams(writeListState(params, { ...state, position: { page: 1 }, ...changed }, connection.securitySchemes), { state: { trail: nextTrail } });
   const goBack = () => {
     const { position } = state;
-    if ('page' in position) return goTo({ position: { page: position.page - 1 } });
+    if ('page' in position) {
+      const { isNumbered, total = 0, pageSize = state.pageSize } = page.data ?? {};
+      const last = isNumbered ? Math.max(1, Math.ceil(total / pageSize)) : position.page;
+      return goTo({ position: { page: Math.min(position.page - 1, last) } });
+    }
     if (trail.length === 0) return goTo({});
     void navigate({ search: trail.at(-1) }, { state: { trail: trail.slice(0, -1) } });
   };
@@ -60,10 +64,10 @@ export function RecordsPage({ resource, address }: { resource: Resource; address
 
   const isNarrowed = Boolean(state.search) || Object.keys(state.filters).length > 0;
   const sizeParameter = list.parameters.find(({ name, in: place }) => place === 'query' && name === resource.pagination.sizeParameter);
-  const sizes = sizeParameter ? PAGE_SIZES.filter((size) => size <= (sizeParameter.schema.maximum ?? Number.POSITIVE_INFINITY)) : [];
+  const sizes = sizeParameter && resource.pagination.style !== 'none' ? PAGE_SIZES.filter((size) => size <= (sizeParameter.schema.maximum ?? Number.POSITIVE_INFINITY)) : [];
   const viewed = panel?.kind === 'view' ? page.data?.records[Number(panel.record)] : undefined;
   const listAction = panel?.kind === 'action' && resource.actions.find((action) => action.name === panel.action && !action.onRecord);
-  const opensRecord = panel?.kind === 'edit' || (panel?.kind === 'action' && recordActionsOf(resource).some((action) => action.name === panel.action));
+  const opensRecord = (panel?.kind === 'edit' && canEdit(resource)) || (panel?.kind === 'action' && recordActionsOf(resource).some((action) => action.name === panel.action));
 
   return (
     <div className="flex flex-col gap-5">

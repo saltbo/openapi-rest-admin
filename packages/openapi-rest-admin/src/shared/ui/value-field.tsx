@@ -23,7 +23,7 @@ const itemsOf = (schema: Schema) => (schema.type === 'array' ? (schema.items as 
 const isJson = (schema: Schema) => schema.type === 'object';
 
 export function readFieldText(schema: Schema, text: FieldText): unknown {
-  if (Array.isArray(text)) return text;
+  if (Array.isArray(text)) return text.map((item) => item.trim()).filter(Boolean);
   return isJson(schema) ? JSON.parse(text) : text.trim();
 }
 
@@ -34,7 +34,7 @@ export function writeFieldText(schema: Schema, value: unknown): FieldText {
 }
 
 export function isFieldEmpty(text: FieldText | undefined): boolean {
-  return text === undefined || (typeof text === 'string' ? text.trim() === '' : text.length === 0);
+  return text === undefined || [text].flat().every((item) => item.trim() === '');
 }
 
 export function ValueField({ name, schema, description, required = false, value, problem, onChange }: ValueFieldProps) {

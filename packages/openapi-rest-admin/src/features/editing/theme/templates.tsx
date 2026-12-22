@@ -18,6 +18,7 @@ import {
   type WrapIfAdditionalTemplateProps,
 } from '@rjsf/utils';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { VARIANT } from '../formSchema';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '~/shared/ui/field';
@@ -29,6 +30,8 @@ const itemNumberOf = ({ path }: FieldPathId) => {
   const last = path.at(-1);
   return typeof last === 'number' ? last + 1 : undefined;
 };
+
+const titleIn = (schema: object, title: string): string => (VARIANT in schema ? String(schema[VARIANT]) : title);
 
 function RequiredMark() {
   return (
@@ -57,7 +60,7 @@ function FieldTemplate(props: FieldTemplateProps) {
   return (
     <Wrap {...props}>
       <Field data-invalid={problems.length > 0 || undefined}>
-        <div className={isAdditional ? 'sr-only' : 'flex gap-1'}>
+        <div className={isAdditional || VARIANT in props.schema ? 'sr-only' : 'flex gap-1'}>
           <FieldLabel htmlFor={id} className="wrap-anywhere">
             {itemNumber ? t.item(itemNumber) : label}
           </FieldLabel>
@@ -81,7 +84,7 @@ function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
   const t = useText();
   const isRoot = fieldPathId.path.length === 0;
   const itemNumber = itemNumberOf(fieldPathId);
-  const canAdd = canExpand(schema, uiSchema, formData);
+  const canAdd = canExpand(schema, uiSchema, formData) && !(optionalDataControl && formData === undefined);
   const isOnlyChoice = (schema.oneOf || schema.anyOf) && !schema.properties && properties.length === 0;
   if (isOnlyChoice) return null;
   const content = (
@@ -100,7 +103,7 @@ function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
   if (isRoot) return <FieldGroup id={fieldPathId.$id}>{content}</FieldGroup>;
   return (
     <FieldSet id={fieldPathId.$id} className="gap-4 rounded-lg border p-4">
-      <GroupTitle title={itemNumber ? t.item(itemNumber) : title} required={required && !itemNumber} description={description} control={optionalDataControl} />
+      <GroupTitle title={titleIn(schema, itemNumber ? t.item(itemNumber) : title)} required={required && !itemNumber} description={description} control={optionalDataControl} />
       {(properties.length > 0 || canAdd) && <FieldGroup>{content}</FieldGroup>}
     </FieldSet>
   );
@@ -137,7 +140,7 @@ function ArrayFieldTemplate(props: ArrayFieldTemplateProps) {
   const description = getUiOptions(uiSchema).description ?? schema.description;
   return (
     <FieldSet id={fieldPathId.$id} className="gap-4 rounded-lg border p-4">
-      <GroupTitle title={title} required={required} description={description} control={optionalDataControl} />
+      <GroupTitle title={titleIn(schema, title)} required={required} description={description} control={optionalDataControl} />
       {items.length > 0 && <ol className="flex flex-col gap-3">{items}</ol>}
       {canAdd && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={onAddClick} disabled={disabled || readonly}>

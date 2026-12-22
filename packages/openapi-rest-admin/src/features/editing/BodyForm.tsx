@@ -6,7 +6,7 @@ import { ApiError, type ErrorDetail } from '~/shared/api';
 import { type Dictionary, useText } from '~/shared/lib/language';
 import type { FormDescription } from './formSchema';
 import { templates } from './theme/templates';
-import { fields, widgets } from './theme/widgets';
+import { fields, type FormContext, widgets } from './theme/widgets';
 
 interface BodyFormProps {
   form: FormDescription;
@@ -22,6 +22,7 @@ export function BodyForm({ form, initial, problem, onChange, onSubmit, children 
   const id = useId();
   const [value, setValue] = useState(initial);
   const started = useRef(false);
+  const [context] = useState<FormContext>(() => ({ unreadable: new Map() }));
   const hasInitial = initial !== undefined;
 
   return (
@@ -33,6 +34,11 @@ export function BodyForm({ form, initial, problem, onChange, onSubmit, children 
       templates={templates}
       widgets={widgets}
       fields={fields}
+      formContext={context}
+      customValidate={(_, errors) => {
+        for (const path of context.unreadable.values()) path.reduce<any>((node, key) => node?.[key], errors)?.addError(t.jsonInvalid);
+        return errors;
+      }}
       idPrefix={`form${id}`}
       noHtml5Validate
       showErrorList={false}

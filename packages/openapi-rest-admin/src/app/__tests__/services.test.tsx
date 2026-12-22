@@ -99,3 +99,9 @@ it('sign-in is offered only when it is configured', async () => {
   const page = show(serve('ada', 1, { oidcIssuer: 'https://id.example.com', oidcClientId: 'site' }).service);
   expect(await page.findByRole('button', { name: 'Sign in' })).toBeTruthy();
 });
+
+it('a link to a form that the resource does not have shows the list', async () => {
+  const page = show(serve('ada').service, '/r/people?panel=edit&record=1');
+  expect(await page.findByText('ada 1')).toBeTruthy();
+  expect(page.queryByRole('dialog')).toBeNull();
+});

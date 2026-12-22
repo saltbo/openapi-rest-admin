@@ -13,6 +13,10 @@ interface FormOptions {
   fixed?: string[];
 }
 
+export const VARIANT = 'x-variant';
+
+const LONG_TEXT_LENGTH = 1000;
+const LONGEST_NAME = 60;
 const LONG_TEXT = ['description', 'content', 'body', 'text', 'notes', 'note', 'comment', 'message', 'bio', 'summary'];
 
 export function describeForm(operation: ApiOperation, resource: Resource, { fixed = [] }: FormOptions = {}): FormDescription {
@@ -84,7 +88,8 @@ function writeObject(source: Schema, fields: [string, Schema][]): { schema: RJSF
   return { schema, uiSchema: Object.fromEntries(fields.map(([name, field]) => [name, describeField(name, field)])) };
 }
 
-function writeSchema(source: Schema, name?: string): RJSFSchema {
+function writeSchema(declared: Schema, name?: string): RJSFSchema {
+  const source = simplified(declared);
   const nullable = source.nullable && source.type;
   const base: Raw = writeKeywords(source);
   if (name) base.title = name;
@@ -97,15 +102,55 @@ function writeSchema(source: Schema, name?: string): RJSFSchema {
     base.properties = Object.fromEntries(writable.map(([key, field]) => [key, writeSchema(field, key)]));
     base.required = (source.required ?? []).filter((key) => writable.some(([other]) => other === key));
   }
+  if (source.format === 'binary') base.type = ['string', 'object'];
   if (source.type === 'array') base.items = writeSchema((source.items ?? {}) as Schema);
   if (typeof source.additionalProperties === 'object') base.additionalProperties = writeSchema(source.additionalProperties as Schema);
   else if (source.additionalProperties !== true) delete base.additionalProperties;
   for (const keyword of ['anyOf', 'oneOf'] as const) {
-    if (source[keyword]) base[keyword] = (source[keyword] as Schema[]).map((variant) => ({ title: variant.title ?? variant.type, ...writeSchema(variant) }));
+    if (source[keyword]) base[keyword] = writeVariants(source, variantsOf(source[keyword] as Schema[]), name);
   }
   if (nullable) base.type = [source.type, 'null'];
   if (nullable && base.enum && !base.enum.includes(null)) base.enum = [...base.enum, null];
   return base as RJSFSchema;
+}
+
+function writeVariants(source: Schema, variants: Schema[], name = ''): RJSFSchema[] {
+  const names = [
+    variants.map(({ title }) => title),
+    variants.map(({ enum: choices }) => (choices?.length === 1 ? String(choices[0]) : undefined)),
+    variants.map(({ type, enum: choices }) => (choices?.length === 1 ? undefined : (type as string | undefined))),
+    variants.map(({ description }) => (description && description.length <= LONGEST_NAME ? description : undefined)),
+  ];
+  const nameAt = (place: number) => names.find((given) => given[place] && given.filter((other) => other === given[place]).length === 1)?.[place];
+  const isGroup = variants.every((variant) => variant.type === 'object' || variant.type === 'array');
+  const labelledInside = source.type !== 'object' && source.type !== 'array';
+  return variants.map((variant, index) => ({
+    ...writeSchema(variant),
+    title: nameAt(index),
+    ...(labelledInside && { [VARIANT]: isGroup ? name : '' }),
+  }));
+}
+
+function simplified(source: Schema): Schema {
+  if (source.enum && !source.type) {
+    const types = [...new Set(source.enum.map((value) => typeof value))];
+    return types.length === 1 && ['string', 'number', 'boolean'].includes(types[0]) ? ({ ...source, type: types[0] } as Schema) : source;
+  }
+  const { anyOf, oneOf, ...rest } = source as Raw;
+  if (!(anyOf ?? oneOf) || (anyOf && oneOf) || rest.type || rest.properties) return source;
+  const variants = variantsOf(anyOf ?? oneOf);
+  if (variants.length === 1) return simplified({ ...variants[0], ...rest });
+  const isChoice = variants.every((variant) => variant.enum && variant.type === variants[0].type);
+  return isChoice ? simplified({ ...rest, type: variants[0].type, enum: [...new Set(variants.flatMap((variant) => variant.enum!))] } as Schema) : source;
+}
+
+function variantsOf(variants: Schema[]): Schema[] {
+  const flat = variants.flatMap((variant) => {
+    const { anyOf, oneOf, title: _, description: __, ...rest } = variant as Raw;
+    const inner = anyOf ?? oneOf;
+    return inner && Object.keys(rest).length === 0 ? variantsOf(inner) : [variant];
+  });
+  return [...new Map(flat.map((variant) => [JSON.stringify({ ...variant, title: undefined, description: undefined }), variant])).values()];
 }
 
 function writeKeywords(source: Schema): Raw {
@@ -132,12 +177,15 @@ function isPattern(pattern: string): boolean {
   }
 }
 
-function describeField(name: string, source: Schema): UiSchema {
+function describeField(name: string, declared: Schema): UiSchema {
+  const source = simplified(declared);
   const ui: UiSchema = {};
   if (isUndescribed(source)) return { 'ui:field': 'JsonField' };
-  if (source.format === 'password') ui['ui:widget'] = 'password';
+  if (source.nullable) ui['ui:emptyValue'] = null;
+  if (source.type === 'boolean') ui['ui:widget'] = 'CheckboxWidget';
+  else if (source.format === 'password') ui['ui:widget'] = 'password';
   else if (source.format === 'binary') ui['ui:widget'] = 'BinaryWidget';
-  else if (source.type === 'string' && !source.enum && !source.format && ((source.maxLength ?? 0) > 200 || LONG_TEXT.includes(name.toLowerCase()))) {
+  else if (source.type === 'string' && !source.enum && !source.format && ((source.maxLength ?? 0) >= LONG_TEXT_LENGTH || LONG_TEXT.includes(name.toLowerCase()))) {
     ui['ui:widget'] = 'textarea';
   }
   if (source.properties) {
@@ -145,7 +193,7 @@ function describeField(name: string, source: Schema): UiSchema {
   }
   if (typeof source.additionalProperties === 'object') ui.additionalProperties = describeField('', source.additionalProperties as Schema);
   for (const keyword of ['anyOf', 'oneOf'] as const) {
-    if (source[keyword]) ui[keyword] = source[keyword].map((variant) => describeField(name, variant as Schema));
+    if (source[keyword]) ui[keyword] = variantsOf(source[keyword] as Schema[]).map((variant) => describeField(name, variant));
   }
   if (source.type === 'array' && source.items) ui.items = describeField('', source.items as Schema);
   return ui;

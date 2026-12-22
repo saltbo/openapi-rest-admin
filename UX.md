@@ -18,7 +18,7 @@ The interaction rules of the admin. They hold for every API it opens, so none of
 
 ## The address
 
-The resource, the record, search, filters, sorting, page, page size, and an open panel are in the address, so a reload, the back button, and a shared link lead to the same place. Changing how a list is narrowed or sorted starts at its first page. Text typed into a form, and credentials, never enter the address.
+The resource, the record, search, filters, sorting, page, page size, and an open form, action, or record panel are in the address, so a reload, the back button, and a shared link lead to the same place. Changing how a list is narrowed or sorted starts at its first page. Text typed into a form, and credentials, never enter the address.
 
 ## Lists
 

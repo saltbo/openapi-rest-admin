@@ -138,7 +138,7 @@ function Entry({ entry: { resource, title }, showsAddress, isCurrent, onNavigate
       onClick={onNavigate}
       aria-label={showsAddress ? undefined : title}
       aria-current={isCurrent ? 'page' : undefined}
-      className="flex min-h-8 min-w-0 flex-col justify-center rounded-md px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground"
+      className="flex min-h-8 min-w-0 flex-col justify-center rounded-md px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground"
     >
       <span className="truncate">{title}</span>
       {showsAddress && <span className="font-mono text-xs font-normal wrap-anywhere text-muted-foreground">{resource.id}</span>}

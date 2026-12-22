@@ -33,12 +33,12 @@ export function RowMenu({ resource, page, record, name, onDelete }: RowMenuProps
         {id !== undefined && resource.recordAddress && (
           <DropdownMenuItem render={<Link to={pageOf(recordPageOf(resource, page, id))} />}>{t.viewRecord}</DropdownMenuItem>
         )}
-        {canEdit(resource) && <DropdownMenuItem onClick={() => open({ kind: 'edit', record: id })}>{t.editRecord}</DropdownMenuItem>}
         {actions.map((action) => (
           <DropdownMenuItem key={action.name} onClick={() => open({ kind: 'action', action: action.name, record: id })}>
             {action.title}
           </DropdownMenuItem>
         ))}
+        {canEdit(resource) && <DropdownMenuItem onClick={() => open({ kind: 'edit', record: id })}>{t.editRecord}</DropdownMenuItem>}
         {can(resource, 'delete') && (
           <>
             <DropdownMenuSeparator />

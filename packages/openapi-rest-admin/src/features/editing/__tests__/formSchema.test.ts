@@ -56,6 +56,24 @@ describe('the form for a new record', () => {
     expect(schema.properties).toMatchObject({ name: { type: ['string', 'null'] }, state: { enum: ['new', 'old', null] } });
   });
 
+  it('names a choice by its title, its only value, or its type, and counts those that would look alike', () => {
+    const { schema } = formOf({
+      ttl: { anyOf: [{ type: 'number' }, { type: 'number', enum: [1] }] },
+      settings: { anyOf: [{ anyOf: [{ type: 'object', properties: { a: {} } }, { type: 'object', properties: { b: {} } }] }, { type: 'object', properties: { a: {} } }] },
+      data: { oneOf: [{ type: 'object', properties: { a: {} }, description: 'An A record' }, { type: 'object', properties: { b: {} }, description: 'A B record' }] },
+    });
+    const titlesOf = (name: string) => ((schema.properties as any)[name].anyOf ?? (schema.properties as any)[name].oneOf).map(({ title }: { title?: string }) => title);
+    expect(titlesOf('ttl')).toEqual(['number', '1']);
+    expect(titlesOf('settings')).toEqual([undefined, undefined]);
+    expect(titlesOf('data')).toEqual(['An A record', 'A B record']);
+  });
+
+  it('offers fixed values that the document declares one by one as one choice', () => {
+    const { schema } = formOf({ type: { anyOf: [{ type: 'string', enum: ['A'] }, { oneOf: [{ type: 'string', enum: ['MX'] }, { type: 'string', enum: ['A'] }] }] }, kind: { enum: ['x'] } });
+    expect(schema.properties).toMatchObject({ type: { type: 'string', enum: ['A', 'MX'] }, kind: { type: 'string' } });
+    expect(schema.properties!.type).not.toHaveProperty('anyOf');
+  });
+
   it('gives a field without a description a place for JSON', () => {
     const { uiSchema } = formOf({ metadata: { type: 'object' }, anything: {}, name: { type: 'string' } });
     expect(uiSchema).toMatchObject({ metadata: { 'ui:field': 'JsonField' }, anything: { 'ui:field': 'JsonField' }, name: {} });

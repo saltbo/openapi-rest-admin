@@ -60,7 +60,7 @@ function ResourceLink({ resource, title }: { resource: Resource; title: string }
   return (
     <Link
       to={pageOf(resource.id)}
-      className="group/link flex min-w-0 flex-col gap-0.5 rounded-md py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="group/link flex min-w-0 flex-col gap-0.5 rounded-md py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
     >
       <span className="font-medium group-hover/link:text-primary">{title}</span>
       <span className="font-mono text-xs wrap-anywhere text-muted-foreground">{resource.id}</span>
