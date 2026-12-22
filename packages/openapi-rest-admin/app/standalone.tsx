@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./app";
+import { readApi } from "./lib/core/readApi";
 import type { RuntimeConfig } from "./lib/config/types";
 
 // Global namespace for the library
@@ -10,6 +11,7 @@ declare global {
       createAdminInterface: (selector: string, config?: RuntimeConfig) => {
         unmount: () => void;
       };
+      readApi: typeof readApi;
     };
   }
 }
@@ -51,16 +53,12 @@ function createAdminInterface(selector: string, config?: RuntimeConfig) {
 // Expose to global object immediately
 const globalAPI = {
   createAdminInterface,
+  readApi,
 };
 
 // For UMD builds, expose on window
 if (typeof window !== 'undefined') {
   window.OpenAPIRestAdmin = globalAPI;
-}
-
-// For CommonJS
-if (typeof module !== 'undefined' && (module as any).exports) {
-  (module as any).exports = globalAPI;
 }
 
 // For AMD
@@ -69,5 +67,5 @@ if (typeof window !== 'undefined' && typeof (window as any).define === 'function
 }
 
 // Also support ES module usage
-export { createAdminInterface };
+export { createAdminInterface, readApi };
 export default globalAPI;

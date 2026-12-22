@@ -120,6 +120,8 @@ function readResponse(responses: Raw = {}, reader: SchemaReader): ApiOperation['
 function pickBody(described: Raw, accepted: RegExp, reader: SchemaReader): ApiBody | undefined {
   const mediaTypes = Object.keys(described.content ?? {}).filter((mediaType) => accepted.test(mediaType));
   const mediaType = mediaTypes.find((type) => type.startsWith('application/json')) ?? mediaTypes[0];
-  const schema = mediaType && reader.follow(described.content[mediaType])?.schema;
-  return schema ? { mediaType, schema } : undefined;
+  const content = mediaType && reader.follow(described.content[mediaType]);
+  if (!content || !content.schema) return undefined;
+  const example = content.example ?? reader.follow(Object.values(content.examples ?? {})[0])?.value;
+  return { mediaType, schema: content.schema, ...(example !== undefined && { example }) };
 }

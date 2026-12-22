@@ -4,16 +4,23 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "test": "vitest run",
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@faker-js/faker": "^10.6.0",
     "hono": "^5.0.3",
-    "openapi-rest-admin": "workspace:*"
+    "openapi-rest-admin": "workspace:*",
+    "pluralize": "^8.0.0",
+    "qs": "^6.17.2"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261211.1",
+    "@types/pluralize": "^0.0.33",
+    "@types/qs": "^6.15.1",
     "typescript": "^5.8.3",
     "vite": "^8.4.3",
+    "vitest": "^3.2.4",
     "wrangler": "^4.173.1"
   }
 }

@@ -15,7 +15,7 @@ export function getAssetUrl(baseUrl, filename) {
 
 // Re-export the standalone interface for programmatic usage
 // Note: This requires the standalone build to be available
-export { createAdminInterface } from './dist/assets/openapi-rest-admin.mjs';
+export { createAdminInterface, readApi } from './dist/assets/openapi-rest-admin.mjs';
 /*
 Standalone Usage (Recommended):
 1. Build: pnpm run build:standalone

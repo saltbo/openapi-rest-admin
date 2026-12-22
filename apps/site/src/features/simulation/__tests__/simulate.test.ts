@@ -1,0 +1,251 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { answers, at, book, collection, open, query, takes } from './sampleApi';
+
+const titles = (records: { title: string }[]) => records.map(({ title }) => title);
+
+describe('the first records', () => {
+  it('are the examples the document gives [spec: simulation/examples-first]', async () => {
+    const examples = [
+      { id: 7, title: 'Dune' },
+      { id: 9, title: 'Emma' },
+    ];
+    const { call } = await open(collection('/books', { list: answers({ type: 'array', items: book }, examples) }));
+
+    const { body } = await call('GET', '/books');
+    expect(body).toHaveLength(24);
+    expect(body.slice(0, 2)).toEqual(examples);
+    expect((await call('GET', '/books/9')).body).toEqual(examples[1]);
+  });
+
+  it('follow the example of one record or of its fields [spec: simulation/examples-first]', async () => {
+    const example = { id: 41, title: 'Dune', pages: 612 };
+    const described = { ...book, properties: { ...book.properties, author: { type: 'string', example: 'Frank Herbert' } } };
+    const ofRecord = await open(collection('/books', { record: { ...book, example } }));
+    const ofField = await open(collection('/books', { record: described }));
+
+    expect((await ofRecord.call('GET', '/books')).body[0]).toEqual(example);
+    expect((await ofField.call('GET', '/books')).body[0].author).toBe('Frank Herbert');
+  });
+
+  it('fit their description when there is no example [spec: simulation/records-fit-the-document]', async () => {
+    const record = {
+      ...book,
+      properties: { ...book.properties, code: { type: 'string', pattern: '^[A-Z]{3}-\\d{2}$' }, link: { type: 'string', format: 'uri' }, reference: { type: 'string', format: 'uuid' } },
+    };
+    const { call } = await open(collection('/books', { record }));
+
+    const { body } = await call('GET', '/books');
+    expect(new Set(body.map(({ id }: { id: number }) => id)).size).toBe(24);
+    for (const { id, title, author, status, pages, inPrint, tags, createdAt, code, link, reference } of body) {
+      expect(Number.isInteger(id)).toBe(true);
+      expect(title.length).toBeGreaterThan(0);
+      expect(title.length).toBeLessThanOrEqual(12);
+      expect(author).toEqual(expect.any(String));
+      expect(['draft', 'published']).toContain(status);
+      expect(pages).toBeGreaterThanOrEqual(10);
+      expect(pages).toBeLessThanOrEqual(900);
+      expect(inPrint).toEqual(expect.any(Boolean));
+      expect(tags.every((tag: unknown) => typeof tag === 'string')).toBe(true);
+      expect(createdAt).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+      expect(code).toMatch(/^[A-Z]{3}-\d{2}$/);
+      expect(URL.canParse(link)).toBe(true);
+      expect(reference).toMatch(/^[0-9a-f-]{36}$/);
+    }
+  });
+
+  it.each<[string, { type: string; pattern?: string; minLength?: number; example?: string; enum?: string[] }, number]>([
+    ['a constant example', { type: 'string', example: 'bk_1' }, 24],
+    ['a pattern', { type: 'string', pattern: '^bk_[0-9a-f]{8}$' }, 24],
+    ['a length', { type: 'string', minLength: 32 }, 24],
+    ['a closed set of values', { type: 'string', enum: ['first', 'second'] }, 2],
+  ])('have identifiers of their own under %s [spec: simulation/records-fit-the-document]', async (_, id, count) => {
+    const { call } = await open(collection('/books', { record: { ...book, properties: { ...book.properties, id } } }));
+
+    const { body } = await call('GET', '/books');
+    expect(new Set(body.map((record: { id: string }) => record.id)).size).toBe(count);
+    for (const record of body) {
+      if (id.pattern) expect(record.id).toMatch(new RegExp(id.pattern));
+      expect(record.id.length).toBeGreaterThanOrEqual(id.minLength ?? 1);
+    }
+  });
+
+  it('come back after a reload [spec: simulation/reload-starts-over]', async () => {
+    const paths = collection('/books');
+    const { call } = await open(paths);
+    const first = (await call('GET', '/books')).body;
+    await call('POST', '/books', { title: 'New' });
+    await call('PATCH', '/books/2', { title: 'Changed' });
+    await call('DELETE', '/books/3');
+    expect((await call('GET', '/books')).body).not.toEqual(first);
+
+    const reloaded = await open(paths);
+    expect((await reloaded.call('GET', '/books')).body).toEqual(first);
+  });
+});
+
+describe('paging', () => {
+  const size = query('limit', { type: 'integer' });
+  const envelope = (fields: Record<string, object>) => answers({ type: 'object', properties: { data: { type: 'array', items: book }, ...fields } });
+  const idsOf = ({ body }: { body: { data: { id: number }[] } }) => body.data.map(({ id }) => id);
+  const every = Array.from({ length: 24 }, (_, index) => index + 1);
+
+  it.each([
+    ['number', 'page', {}, ['?limit=10', '?limit=10&page=2', '?limit=10&page=3']],
+    ['number from zero', 'page', { minimum: 0 }, ['?limit=10&page=0', '?limit=10&page=1', '?limit=10&page=2']],
+    ['offset', 'offset', {}, ['?limit=10', '?limit=10&offset=10', '?limit=10&offset=20']],
+  ])('by %s gives every record once and the total [spec: simulation/paged-as-declared]', async (_, name, bounds, pages) => {
+    const list = envelope({ total: { type: 'integer' } });
+    const { call } = await open(collection('/books', { parameters: [query(name, { type: 'integer', ...bounds }), size], list }));
+
+    const answered = await Promise.all(pages.map((page) => call('GET', `/books${page}`)));
+    expect(answered.flatMap(idsOf)).toEqual(every);
+    expect(answered.map(({ body }) => body.total)).toEqual([24, 24, 24]);
+  });
+
+  it('by the last record says whether there is more [spec: simulation/paged-as-declared]', async () => {
+    const list = envelope({ has_more: { type: 'boolean' } });
+    const { call } = await open(collection('/books', { parameters: [query('starting_after'), size], list }));
+
+    const answered = await Promise.all(['', '&starting_after=10', '&starting_after=20'].map((page) => call('GET', `/books?limit=10${page}`)));
+    expect(answered.flatMap(idsOf)).toEqual(every);
+    expect(answered.map(({ body }) => body.has_more)).toEqual([true, true, false]);
+  });
+
+  it.each([
+    ['a cursor', [query('cursor'), size], { next_cursor: { type: 'string' } }, 'next_cursor'],
+    ['an address', [query('page', { type: 'integer' }), size], { next: { type: 'string' } }, 'next'],
+    ['an address without a parameter', [], { next: { type: 'string' } }, 'next'],
+  ])('follows %s the response gives [spec: simulation/paged-as-declared]', async (_, parameters, fields, next) => {
+    const { call } = await open(collection('/books', { parameters, list: envelope(fields) }));
+
+    const seen: number[] = [];
+    let address: string | null = '/books?limit=10';
+    while (address) {
+      const answer = await call('GET', address);
+      seen.push(...idsOf(answer));
+      const position: string | null = answer.body[next];
+      address = position && (next === 'next_cursor' ? `/books?limit=10&cursor=${position}` : position);
+    }
+    expect(seen).toEqual(every);
+  });
+
+  it('links to the next page when the response has no place for it [spec: simulation/paged-as-declared]', async () => {
+    const { call } = await open(collection('/books', { parameters: [query('after'), size] }));
+
+    const seen: number[] = [];
+    let address: string | undefined = '/books?limit=10';
+    while (address) {
+      const { body, link } = await call('GET', address);
+      seen.push(...body.map(({ id }: { id: number }) => id));
+      address = link?.match(/^<(.+)>; rel="next"$/)?.[1];
+    }
+    expect(seen).toEqual(every);
+  });
+});
+
+describe('narrowing', () => {
+  it('lists the records with the given values [spec: simulation/narrowed-by-a-field]', async () => {
+    const parameters = [query('status', { type: 'array', items: { type: 'string' } }), query('inPrint', { type: 'boolean' })];
+    const { call } = await open(collection('/books', { parameters }));
+    const all: { status: string; inPrint: boolean }[] = (await call('GET', '/books')).body;
+
+    expect((await call('GET', '/books?status=draft&inPrint=true')).body).toEqual(all.filter(({ status, inPrint }) => status === 'draft' && inPrint));
+    expect((await call('GET', '/books?status=draft,published')).body).toEqual(all);
+  });
+
+  it('finds records by a text [spec: simulation/narrowed-by-a-field]', async () => {
+    const { call } = await open(collection('/books', { parameters: [query('q')] }));
+    await call('POST', '/books', { title: 'Middlemarch' });
+
+    expect(titles((await call('GET', '/books?q=MIDDLE')).body)).toEqual(['Middlemarch']);
+    expect((await call('GET', '/books?q=nothing%20like%20it')).body).toEqual([]);
+  });
+
+  it('gives a list that needs a value records with that value [spec: simulation/narrowed-by-a-field]', async () => {
+    const { call } = await open(collection('/books', { parameters: [query('author', { type: 'string' }, { required: true })] }));
+
+    const { body } = await call('GET', '/books?author=ada');
+    expect(body).toHaveLength(24);
+    expect(body.every(({ author }: { author: string }) => author === 'ada')).toBe(true);
+    expect((await call('GET', '/books?author=ada')).body).toEqual(body);
+  });
+});
+
+describe('what was entered', () => {
+  it('is kept in the types of the document when it comes as a form [spec: simulation/kept-as-entered]', async () => {
+    const { call } = await open(collection('/books', { mediaType: 'application/x-www-form-urlencoded' }));
+
+    const created = await call('POST', '/books', 'title=Emma&pages=320&inPrint=true&tags%5B0%5D=a&tags%5B1%5D=b');
+    expect(created.body).toEqual({ id: 25, title: 'Emma', pages: 320, inPrint: true, tags: ['a', 'b'], createdAt: expect.any(String) });
+    expect((await call('GET', '/books')).body[0]).toEqual(created.body);
+    expect((await call('PATCH', '/books/25', 'inPrint=false&tags=only')).body).toEqual({ ...created.body, inPrint: false, tags: ['only'] });
+  });
+
+  it('is kept when it comes as a form in parts [spec: simulation/kept-as-entered]', async () => {
+    const { call } = await open(collection('/books', { mediaType: 'multipart/form-data' }));
+    const part = (name: string, value: string, type = '') => `--parts-of-the-form-of-one-book\r\nContent-Disposition: form-data; name="${name}"${type}\r\n\r\n${value}\r\n`;
+    const form = [part('title', 'Emma'), part('pages', '320'), part('tags', '["a","b"]', '; filename="blob"\r\nContent-Type: application/json'), '--parts-of-the-form-of-one-book--\r\n'].join('');
+
+    expect((await call('POST', '/books', form)).body).toMatchObject({ title: 'Emma', pages: 320, tags: ['a', 'b'] });
+  });
+
+  it('replaces a record or changes only what was given [spec: simulation/kept-as-entered]', async () => {
+    const { call } = await open(collection('/books'));
+    const before = (await call('GET', '/books/2')).body;
+
+    expect((await call('PATCH', '/books/2', { title: 'Emma' })).body).toEqual({ ...before, title: 'Emma' });
+    expect((await call('PUT', '/books/2', { title: 'Persuasion' })).body).toEqual({ id: 2, title: 'Persuasion', createdAt: before.createdAt });
+    expect((await call('GET', '/books/2')).body.title).toBe('Persuasion');
+  });
+
+  it('can name the record, once [spec: simulation/kept-as-entered]', async () => {
+    const named = { type: 'object', required: ['name'], properties: { name: { type: 'string' }, note: { type: 'string' } } };
+    const { call } = await open({
+      '/shelves': { get: answers({ type: 'array', items: named }), post: { ...takes(named), ...answers(named) } },
+      '/shelves/{name}': { parameters: [at('name')], get: answers(named), patch: { ...takes(named), ...answers(named) }, delete: answers(named) },
+    });
+
+    await call('POST', '/shelves', { name: 'by the/door' });
+    expect((await call('GET', '/shelves/by%20the%2Fdoor')).body).toEqual({ name: 'by the/door' });
+    expect((await call('POST', '/shelves', { name: 'by the/door' })).status).toBe(409);
+    expect((await call('PATCH', '/shelves/shelf-2', { name: 'by the/door' })).status).toBe(409);
+    expect((await call('DELETE', '/shelves/by%20the%2Fdoor')).status).toBe(204);
+    expect((await call('GET', '/shelves/by%20the%2Fdoor')).status).toBe(404);
+  });
+});
+
+it('keeps the records under each record apart [spec: simulation/records-under-a-record]', async () => {
+  const chapter = { type: 'object', properties: { id: { type: 'integer' }, bookId: { type: 'integer' }, title: { type: 'string' } } };
+  const { call } = await open({
+    ...collection('/books'),
+    '/books/{bookId}/chapters': { parameters: [at('bookId')], get: answers({ type: 'array', items: chapter }), post: { ...takes(chapter), ...answers(chapter) } },
+  });
+
+  await call('POST', '/books/1/chapters', { title: 'Epilogue' });
+  const [ofFirst, ofSecond] = [(await call('GET', '/books/1/chapters')).body, (await call('GET', '/books/2/chapters')).body];
+  expect(titles(ofFirst)).toContain('Epilogue');
+  expect(titles(ofSecond)).not.toContain('Epilogue');
+  expect(ofSecond.every(({ bookId }: { bookId: number }) => bookId === 2)).toBe(true);
+});
+
+it('manages the records an adapter describes [spec: simulation/kept-as-entered]', async () => {
+  const text = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const document = JSON.parse(text('../../../../../../packages/openapi-rest-admin/app/lib/core/openapi/__tests__/fixtures/petstore3.json'));
+  const { call } = await open(document.paths, { ...document, adapter: JSON.parse(text('../../../../../../example/adapters/petstore3.json')) });
+  const base = 'https://example.com/api/v3';
+  const [pet] = (await call('GET', `${base}/pet/findByStatus?status=available`)).body;
+
+  expect((await call('PUT', `${base}/pet`, { ...pet, name: 'Waffles' })).body).toEqual({ ...pet, name: 'Waffles' });
+  expect((await call('GET', `${base}/pet/${pet.id}`)).body.name).toBe('Waffles');
+  expect((await call('POST', `${base}/pet/${pet.id}?name=Pancake`)).status).toBe(501);
+});
+
+it('refuses what it does not simulate [spec: simulation/refuses-the-rest]', async () => {
+  const { call } = await open({ ...collection('/books'), '/books/{id}/print': { parameters: [at('id')], post: { responses: { 202: { description: 'Accepted' } } } } });
+
+  const refused = await call('POST', '/books/1/print');
+  expect(refused.status).toBe(501);
+  expect(refused.body.message).toContain('POST /v1/books/1/print');
+  expect((await call('GET', '/unknown')).status).toBe(404);
+});

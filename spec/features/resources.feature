@@ -81,3 +81,9 @@ Feature: Resources
     Given an API with operations that depart from the conventions
     When the admin reads the document
     Then every operation either belongs to one resource or carries the reason it does not
+
+  @resources/read-without-the-interface @unit
+  Scenario: A page can read the resources the admin finds without showing the admin
+    Given a page that needs to know what the admin finds in a document
+    When it reads the document with the package
+    Then it gets the resources the admin would show, the examples of the document included

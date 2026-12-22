@@ -1,0 +1,81 @@
+import type { OpenAPIV3 } from 'openapi-types';
+import type { Adapter, QueryValues } from './adapter';
+
+/** A schema without references, three levels deep. A deeper object has only its type. */
+export type Schema = OpenAPIV3.SchemaObject;
+
+export interface Parameter {
+  name: string;
+  in: 'path' | 'query' | 'querystring' | 'header' | 'cookie';
+  required: boolean;
+  style?: string;
+  schema: Schema;
+}
+
+export interface Server {
+  /** A complete address, in which a name in braces is a variable. */
+  url: string;
+}
+
+export interface Operation {
+  method: string;
+  /** The address as the document writes it, such as "/pet/{petId}", without the server. */
+  path: string;
+  operationId?: string;
+  /** The servers of this operation, when it has its own. */
+  servers?: Server[];
+  parameters: Parameter[];
+  requestBody?: { mediaType: string; readonly form: Schema };
+  /** The successful response: its status as the document writes it, and the first example the document gives for it. */
+  response?: { status: string; mediaType: string; example?: unknown };
+}
+
+export type Role = 'list' | 'create' | 'read' | 'replace' | 'update' | 'delete';
+
+/** How a list is paged. A place in the response is the names on the way to it. */
+export interface Paging {
+  style: 'page' | 'offset' | 'cursor' | 'none';
+  /** The query parameter that takes the page, the offset, or the cursor. Absent when the style is "none". */
+  parameter?: string;
+  /** The query parameter that takes the number of records. */
+  sizeParameter?: string;
+  startsAtZero?: true;
+  totalAt?: string[];
+  nextAt?: string[];
+  /** Where the response says whether there is more. */
+  moreAt?: string[];
+}
+
+export interface Resource {
+  /** The address of the resource, which is unique in the document. */
+  id: string;
+  name: string;
+  operations: { list: Operation } & Partial<Record<Role, Operation>>;
+  /** The query values that the adapter gives to each operation. */
+  query: Partial<Record<Role, QueryValues>>;
+  /** The fields of a record. */
+  readonly schema: Schema;
+  /** The place in a record of the value that stands for it in its address, when it is recognized. */
+  identifier: { recognized: true; at: string[] } | { recognized: false; message: string };
+  /** Where the records are in the response of the list. An empty array is the whole response. */
+  listAt: string[];
+  /** Where the record is in the response that reads one, when the document describes that response. */
+  recordAt: string[] | null;
+  pagination: Paging;
+}
+
+/** An API as the admin understands it. */
+export interface Api {
+  title: string;
+  version: string;
+  serverChoices: Server[];
+  operations: Operation[];
+  resources: Resource[];
+}
+
+export interface ReadApiOptions {
+  /** An adapter, or the address of a JSON or YAML file that holds one. */
+  adapter?: string | Adapter;
+  /** Carries the requests for the document and the adapter, in place of the browser's own fetch. */
+  fetch?: typeof fetch;
+}

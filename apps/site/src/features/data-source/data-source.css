@@ -1,0 +1,36 @@
+#data-source {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 36px;
+  padding: 4px 24px;
+  background: #e8f3ec;
+  color: #14532d;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+#data-source[data-simulated='true'] {
+  background: #fdf0d5;
+  color: #713f12;
+}
+
+#data-source nav {
+  display: flex;
+  gap: 16px;
+  margin-inline-start: auto;
+}
+
+#data-source a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+#data-source a[aria-current='page'] {
+  font-weight: 600;
+  text-decoration: none;
+}
