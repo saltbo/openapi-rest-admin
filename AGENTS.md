@@ -8,8 +8,8 @@ This project is maintained under Saltbo's handbook (`skills show bstack-handbook
 
 Types: cf-workers
 Stage: development (inferred: npm counted 88 downloads in the 30 days to 2026-12-20, and no user is known)
-Facts: trunk `master`; gate `pnpm verify`; the npm name `openapi-rest-admin` and its `createAdminInterface` entry stay as released, because pages load them from a CDN without a version; production PRODUCTION_FACT
-Preview: PREVIEW_FACT
+Facts: trunk `master`; gate `pnpm verify`; the npm name `openapi-rest-admin` and its `createAdminInterface` entry stay as released, because pages load them from a CDN without a version; production is the Worker `openapi-rest-admin` at https://openapi-rest-admin.saltbo.workers.dev, which Workers Builds deploys from `master`
+Preview: Workers Builds gives every other branch `https://<branch, slashes as dashes>-openapi-rest-admin.saltbo.workers.dev` and comments the address on the PR
 Exceptions: none
 
 ## Where things are
