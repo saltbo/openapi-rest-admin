@@ -71,6 +71,7 @@ export interface ApiOperation {
   parameters: ApiParameter[];
   requestBody?: ApiRequestBody;
   response?: ApiBody & { status: string; readonly content: Schema };
+  answersWith?: 'nothing' | 'redirect';
   servers?: ApiServer[];
   security?: string[][];
 }
@@ -130,7 +131,9 @@ export interface ActionGroup {
   actions: ResourceAction[];
 }
 
-export type ResourceKind = 'records' | 'object';
+export type ResourceKind = 'records' | 'object' | 'content';
+
+export type ContentForm = 'text' | 'value' | 'file' | 'yes-or-no' | 'unknown';
 
 export type Operations = Partial<Record<OperationRole, ApiOperation>>;
 
@@ -143,6 +146,7 @@ export interface Resource {
   children: Resource[];
   missingParameters: string[];
   tags: string[];
+  comesFirst?: boolean;
   operations: Operations;
   query: Partial<Record<OperationRole, QueryValues>>;
   actions: ResourceAction[];
@@ -154,6 +158,8 @@ export interface Resource {
   listAt: string[];
   recordAt: string[] | null;
   pagination: Pagination;
+  valueField?: string;
+  content?: ContentForm;
 }
 
 export type ListedResource = Resource & { operations: { list: ApiOperation } };
@@ -162,18 +168,18 @@ export const hasList = (resource: Resource): resource is ListedResource => resou
 
 export type UnassignedReason =
   | 'method-outside-conventions'
-  | 'response-not-described'
-  | 'plain-value'
   | 'list-unclear'
-  | 'records-without-fields'
+  | 'endless-answer'
   | 'address-already-taken'
-  | 'hidden'
   | 'left-out';
 
-export interface UnassignedOperation {
-  operation: ApiOperation;
+export interface Refusal {
   reason: UnassignedReason;
   message: string;
+}
+
+export interface UnassignedOperation extends Refusal {
+  operation: ApiOperation;
 }
 
 export interface ResourceMap {

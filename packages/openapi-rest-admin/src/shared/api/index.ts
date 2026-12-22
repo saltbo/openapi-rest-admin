@@ -27,4 +27,4 @@ export {
 } from './openapi';
 export { PathParamResolver } from './PathParamResolver';
 export { readApi } from './readApi';
-export { identifierOf, openedRecordOf, prepareRequest, recordPage, recordPageOf } from './requests';
+export { identifierOf, openedRecordOf, pageUnder, parentRecordOf, prepareRequest, recordPage, recordPageOf } from './requests';

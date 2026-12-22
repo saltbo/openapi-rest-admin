@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Schema } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
+import { namesPassword } from '~/shared/lib/secrets';
 import { Checkbox } from './checkbox';
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from './field';
 import { Input } from './input';
@@ -90,7 +91,7 @@ export function ValueField({ name, schema, description, required = false, value,
       ) : isJson(schema) ? (
         <Textarea {...shared} rows={3} className="font-mono" value={String(value)} onChange={(event) => onChange(event.target.value)} />
       ) : (
-        <Input {...shared} type={inputTypeOf(schema)} step="any" autoComplete="off" value={String(value)} onChange={(event) => onChange(event.target.value)} />
+        <Input {...shared} type={namesPassword(name) ? 'password' : inputTypeOf(schema)} step="any" autoComplete="off" value={String(value)} onChange={(event) => onChange(event.target.value)} />
       )}
       <Hint id={`${id}-hint`} description={description} notes={notes} problem={problem} />
     </Field>

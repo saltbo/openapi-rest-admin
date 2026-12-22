@@ -25,7 +25,8 @@ export type ResourceSettings = Members<Omit<ResourceRules, 'fields' | 'operation
 
 export interface Adaptation {
   securitySchemes: Record<string, SecuritySchemeRule | null>;
-  leaveOut: Placed<string>[];
+  first: { id: string; at: string }[];
+  leaveOut: { pattern: string; reason: string; at: string }[];
   defaults: DefaultSettings;
   resources: Map<string, Placed<ResourceSettings>>;
 }
@@ -55,16 +56,17 @@ export function readAdaptation(root: Record<string, unknown>, configured: unknow
 
   return sources
     .map(({ adapter, prefix }) => placeRules(adapter as Adapter, prefix))
-    .reduce(combine, { securitySchemes: {}, leaveOut: [], defaults: placeMembers({}, '', DEFAULT_GROUPS), resources: new Map() });
+    .reduce(combine, { securitySchemes: {}, first: [], leaveOut: [], defaults: placeMembers({}, '', DEFAULT_GROUPS), resources: new Map() });
 }
 
 const explainPattern = ({ propertyName }: ErrorObject) =>
   propertyName === undefined ? 'This must be a method and an address, such as "GET /pets".' : `The address "${propertyName}" must start with "/".`;
 
-function placeRules({ securitySchemes = {}, leaveOut = [], defaults = {}, resources = {} }: Adapter, prefix: string): Adaptation {
+function placeRules({ securitySchemes = {}, first = [], leaveOut = {}, defaults = {}, resources = {} }: Adapter, prefix: string): Adaptation {
   return {
     securitySchemes,
-    leaveOut: leaveOut.map((value, index) => ({ value, at: `${prefix}leaveOut/${index}` })),
+    first: first.map((id, index) => ({ id, at: `${prefix}first/${index}` })),
+    leaveOut: Object.entries(leaveOut).map(([pattern, reason]) => ({ pattern, reason, at: `${prefix}leaveOut/${escapePointer(pattern)}` })),
     defaults: placeMembers(defaults, `${prefix}defaults`, DEFAULT_GROUPS),
     resources: new Map(
       Object.entries(resources).map(([address, rules]) => {
@@ -91,6 +93,7 @@ function combine(lower: Adaptation, upper: Adaptation): Adaptation {
   }
   return {
     securitySchemes: { ...lower.securitySchemes, ...upper.securitySchemes },
+    first: upper.first.length > 0 ? upper.first : lower.first,
     leaveOut: [...lower.leaveOut, ...upper.leaveOut],
     defaults: overlay(lower.defaults, upper.defaults, DEFAULT_GROUPS),
     resources,

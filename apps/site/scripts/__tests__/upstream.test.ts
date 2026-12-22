@@ -30,16 +30,17 @@ describe('a check', () => {
   const list = (fields: object) => ({
     get: { responses: { 200: { description: 'OK', content: { 'application/json': { schema: { type: 'array', items: { type: 'object', properties: fields } } } } } } },
   });
+  const events = { get: { responses: { 200: { description: 'OK', content: { 'text/event-stream': { schema: { type: 'string' } } } } } } };
   const documentOf = (version: string, paths: object) => JSON.stringify({ openapi: '3.0.3', info: { title: 'Shop', version }, paths });
   const kept = documentOf('1', { '/orders': list({ id: { type: 'integer' } }) });
 
   it('compares the latest document with the matrix', async () => {
-    const found = await check({ id: 'shop', address: 'a', baseline: await measure(kept), read: () => documentOf('2', { '/orders': list({}) }) });
+    const found = await check({ id: 'shop', address: 'a', baseline: await measure(kept), read: () => documentOf('2', { '/orders': events }) });
 
     expect(found).toMatchObject({ kept: '1', latest: '2' });
     expect(found.differences).toEqual([
       lost('/orders is no longer a resource'),
-      lost('GET /orders is no longer covered: records-without-fields'),
+      lost('GET /orders is no longer covered: endless-answer'),
       { kind: 'changed', text: 'the document has version 2, not 1' },
     ]);
   });
@@ -47,7 +48,7 @@ describe('a check', () => {
   it.each<[string, Pick<Latest, 'read' | 'adapter'>, string]>([
     ['is no API document', { read: () => '[]' }, 'must be an object'],
     ['cannot be read', { read: () => JSON.parse('<!doctype html>') }, 'JSON'],
-    ['misses what the adapter names', { read: () => kept, adapter: { version: 1, resources: { '/gone': { hidden: true } } } }, '~1gone'],
+    ['misses what the adapter names', { read: () => kept, adapter: { version: 1, resources: { '/gone': { hidden: 'It is gone.' } } } }, '~1gone'],
   ])('reports a document that %s as a loss', async (_, latest, reason) => {
     const { differences, ...found } = await check({ id: 'shop', address: 'a', baseline: await measure(kept), ...latest });
 

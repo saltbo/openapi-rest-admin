@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RequestHooks } from '../../../../adapter.d.ts';
-import { openApi, prepareRequest, recordPage, type Resource } from '..';
+import { openApi, pageUnder, parentRecordOf, prepareRequest, recordPage, type Resource } from '..';
 import { OpenAPIDocumentParser } from '../OpenAPIDocumentParser';
 import { answers, listOf, person, readPaths, resourceAt } from '../openapi/__tests__/sampleApi';
 
@@ -77,7 +77,7 @@ describe('an adapter', () => {
   const documentText = JSON.stringify(document);
 
   it('can be the address of a YAML file', async () => {
-    respond(new Response('version: 1\nresources:\n  /people: { hidden: true }'), new Response(documentText));
+    respond(new Response('version: 1\nresources:\n  /people: { hidden: Not needed }'), new Response(documentText));
     const parser = new OpenAPIDocumentParser();
     await parser.parseDocument('/openapi.json', '/adapter.yaml');
 
@@ -142,4 +142,18 @@ describe('the code of a page', () => {
     forgetsResponse.supplied.mockResolvedValue(Response.json({ id: 7 }));
     await expect(forgetsResponse.replace({ name: 'Ada' })).rejects.toThrow('hooks.afterResponse must return a Response');
   });
+});
+
+it('goes from a record whose address ends in a format to what belongs to it, and back [spec: browsing/format-in-the-address]', () => {
+  const api = readPaths({
+    '/accounts.json': { get: listOf(person) },
+    '/accounts/{id}.json': { get: answers(person) },
+    '/accounts/{accountId}/calls.json': { get: listOf(person) },
+  });
+  const calls = resourceAt(api, '/accounts/{accountId}/calls.json');
+
+  expect(pageUnder(calls, '/accounts/a%2F1.json')).toBe('/accounts/a%2F1/calls.json');
+  expect(parentRecordOf(calls, '/accounts/a%2F1/calls.json')).toEqual({ name: 'a/1', page: '/accounts/a%2F1.json' });
+  expect(parentRecordOf(calls, '/accounts/{accountId}/calls.json')).toBeUndefined();
+  expect(parentRecordOf(resourceAt(api, '/accounts.json'), '/accounts.json')).toBeUndefined();
 });

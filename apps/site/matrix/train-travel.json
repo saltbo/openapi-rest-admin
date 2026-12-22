@@ -13,6 +13,7 @@
  },
  "covered": {
   "GET /stations": "list of /stations",
+  "QUERY /stations": "query of /stations",
   "GET /trips": "list of /trips",
   "GET /bookings": "list of /bookings",
   "GET /bookings/{bookingId}": "read of /bookings",
@@ -21,7 +22,6 @@
   "POST /bookings/{bookingId}/payment": "payment of a record in /bookings"
  },
  "leftOut": {
-  "QUERY /stations": "method-outside-conventions",
-  "SUBSCRIBE /trips/{id}": "method-outside-conventions"
+  "SUBSCRIBE /trips/{id}": "left-out"
  }
 }

@@ -104,3 +104,14 @@ it.each([
 ])('an action says "%s" as "%s"', (summary, title) => {
   expect(resourceAt(readPaths({ ...people, '/people/{id}/act': { post: says(summary) } }), '/people').actions[0].title).toBe(title);
 });
+
+it('an entry is added at its own address when that takes nothing [spec: actions/adds-by-its-address]', () => {
+  const taking = { ...done, requestBody: { content: { 'application/json': { schema: person } } } };
+  const followed = readPaths({ '/followed': { get: listOf(person) }, '/followed/{name}': { put: says('Follow a person'), delete: done } });
+  const { operations, actions } = resourceAt(followed, '/followed');
+
+  expect(operations.replace).toBeUndefined();
+  expect(shown(actions)[0].slice(1)).toEqual(['Follow a person', 'place', 'name']);
+  const kept = readPaths({ '/people': people['/people'], '/people/{id}': { ...people['/people/{id}'], put: taking } });
+  expect(resourceAt(kept, '/people').operations.replace?.method).toBe('PUT');
+});

@@ -1,6 +1,6 @@
 import { type ReadApiOptions, readApi } from 'openapi-rest-admin';
 import { vi } from 'vitest';
-import { simulate } from '../simulate';
+import { type OnNotApplied, simulate } from '../simulate';
 
 type Raw = Record<string, any>;
 
@@ -44,10 +44,10 @@ export const collection = (path: string, { record = book as Raw, parameters = []
   },
 });
 
-export async function open(paths: Raw, { adapter, ...rest }: Raw & Pick<ReadApiOptions, 'adapter'> = {}) {
+export async function open(paths: Raw, { adapter, onNotApplied, ...rest }: Raw & Pick<ReadApiOptions, 'adapter'> & { onNotApplied?: OnNotApplied } = {}) {
   const document = { openapi: '3.1.0', info: { title: 'Books', version: '1' }, servers: [{ url: HOME }], paths, ...rest };
   const api = await readApi('https://example.com/openapi.json', { adapter, fetch: async () => Response.json(document) });
-  const send = simulate(api);
+  const send = simulate(api, onNotApplied);
   const call = async (method: string, path: string, body?: unknown) => {
     const contentType = typeof body !== 'string' ? 'application/json' : body.startsWith('--') ? `multipart/form-data; boundary=${body.slice(2, body.indexOf('\r'))}` : 'application/x-www-form-urlencoded';
     const response = await send(
@@ -60,7 +60,8 @@ export async function open(paths: Raw, { adapter, ...rest }: Raw & Pick<ReadApiO
       }),
     );
     const text = await response.text();
-    return { status: response.status, link: response.headers.get('link'), body: text ? JSON.parse(text) : undefined };
+    const type = response.headers.get('content-type') ?? '';
+    return { status: response.status, type, link: response.headers.get('link'), file: response.headers.get('content-disposition'), body: type.includes('json') ? JSON.parse(text) : text || undefined };
   };
   return { api, call };
 }

@@ -1,6 +1,7 @@
 import type { Action, Api, Resource } from 'openapi-rest-admin';
 import { answerAction } from './answerAction';
-import { answerList } from './answerList';
+import { answerContent } from './answerContent';
+import { answerList, notApplied } from './answerList';
 import { Collection } from './Collection';
 import { type Fields, isObject, place } from './places';
 import { readBody } from './readBody';
@@ -9,8 +10,11 @@ import { findRoute, isListedByPlace, placeOfRecord, type Route } from './routes'
 const refuse = (status: number, message: string) => Response.json({ message }, { status });
 const nothing = () => new Response(null, { status: 204 });
 
-export function simulate(api: Api): (request: Request) => Promise<Response> {
+export type OnNotApplied = (resource: string, names: string[]) => void;
+
+export function simulate(api: Api, onNotApplied: OnNotApplied = () => undefined): (request: Request) => Promise<Response> {
   const collections = new Map<string, Collection>();
+  const absent = new Set<string>();
 
   const collectionAt = (resource: Resource, values: Record<string, string>) => {
     const key = JSON.stringify([resource.id, Object.values(values)]);
@@ -32,7 +36,7 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
 
   const act = async (route: Route, { action, resource }: { action: Action; resource?: Resource }, request: Request) => {
     const sent = request.body ? await readBody(request, route.operation) : undefined;
-    const input = { action, resource, sent, url: new URL(request.url) };
+    const input = { action, resource, sent, url: new URL(request.url), values: route.values };
     if (!resource) return answerAction(input);
     const { own, find } = locate(resource, route);
     if (resource.kind === 'object') return answerAction({ ...input, collection: own(), record: own().only });
@@ -41,8 +45,7 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
     return found instanceof Response ? found : answerAction({ ...input, ...found });
   };
 
-  return async (request) => {
-    const url = new URL(request.url);
+  const answerRequest = async (request: Request, url: URL) => {
     const call = `${request.method} ${url.pathname}`;
     const route = findRoute(api, request.method, url.pathname);
     if (!route) return refuse(404, `The document has no operation ${call}.`);
@@ -52,8 +55,16 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
       return started ? act(route, started, request) : refuse(501, `${call} is not simulated, because the admin does not offer it.`);
     }
 
+    if (resource.kind === 'content') {
+      if (absent.has(url.pathname)) return refuse(404, `${resource.title}: there is nothing here now.`);
+      return resource.content === 'yes-or-no' ? nothing() : answerContent(operation, url, resource.name);
+    }
+
     const { own, find } = locate(resource, route);
-    if (role === 'list') return answerList(resource, own(), url);
+    if (role === 'list') {
+      onNotApplied(resource.id, notApplied(resource, url.searchParams));
+      return answerList(resource, own(), url);
+    }
 
     const sent = request.body ? await readBody(request, operation) : {};
     const body = isObject(sent) ? sent : {};
@@ -88,6 +99,14 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
     }
     const changed = collection.change(record, body, operation);
     return changed ? answer(changed) : refuse(409, `This ${resource.name} record already exists.`);
+  };
+
+  return async (request) => {
+    const url = new URL(request.url);
+    const response = await answerRequest(request, url);
+    if (response.ok && request.method === 'DELETE') absent.add(url.pathname);
+    if (response.ok && ['PUT', 'POST'].includes(request.method)) absent.delete(url.pathname);
+    return response;
   };
 }
 

@@ -334,6 +334,67 @@ describe('answers', () => {
   });
 });
 
+describe('what is no JSON', () => {
+  const file = { type: 'string', format: 'binary' };
+  const kitOf = (path: string, content: object | undefined, answer?: () => Response) => connect(read({ paths: { [path]: { get: { responses: { 200: { description: 'OK', ...(content && { content }) } } } } } }), answer && [answer]);
+
+  it.each([
+    ['JSON', { 'application/hal+json': { schema: person } }, 'application/hal+json'],
+    ['a text', { 'text/plain': {} }, 'text/plain, */*;q=0.5'],
+    ['a file', { 'application/pdf': {} }, 'application/pdf, */*;q=0.5'],
+    ['anything', { '*/*': {} }, '*/*'],
+    ['nothing', undefined, 'application/json, */*;q=0.5'],
+  ])('%s is asked for as described [spec: requests/asks-for-what-is-described]', async (_, content, accept) => {
+    const { client, api, sent } = kitOf('/thing', content);
+    await client.send(api.operations[0]);
+
+    expect(sent[0].headers.accept).toBe(accept);
+  });
+
+  it.each([
+    ['attachment; filename="a b.txt"', 'text/plain', 'a b.txt'],
+    ["attachment; filename=x.txt; filename*=UTF-8''%E4%B9%A6.txt", 'text/plain', '书.txt'],
+    ["attachment; filename=x.txt; filename*=UTF-8''%E4%B9.txt", 'text/plain', 'x.txt'],
+    ['attachment; filename="../../etc/a\\b"', 'text/plain', '.._.._etc_a_b'],
+    ['', 'application/pdf', '7-report.pdf'],
+    ['', 'application/octet-stream', '7-report'],
+  ])('a file with "%s" and %s is called %s [spec: answers/file-with-its-name]', async (disposition, type, name) => {
+    const headers = { 'content-type': type, ...(disposition && { 'content-disposition': disposition }) };
+    const { client, api } = kitOf('/people/{id}/report', { [type]: { schema: file } }, () => new Response('x', { headers }));
+    const { body } = await client.send(api.operations[0], { path: { id: 7 } });
+
+    expect(body).toBeInstanceOf(File);
+    expect((body as File).name).toBe(name);
+  });
+
+  it('an answer without a description may be a text [spec: answers/not-described]', async () => {
+    const { client, api } = kitOf('/thing', undefined, () => new Response('fine', { headers: { 'content-type': 'application/json' } }));
+
+    expect((await client.send(api.operations[0])).body).toBe('fine');
+  });
+});
+
+it('the address of a request is told before it is sent, without credentials [spec: actions/shows-its-request]', async () => {
+  const parameters = [{ name: 'soon', in: 'query', schema: { type: 'boolean' } }, { name: 'key', in: 'query', schema: { type: 'string' } }];
+  const document = { paths: { '/people/{id}/labels/{label}': { put: { parameters, responses: {} } } }, security: [{ key: [] }], components: { securitySchemes: { key: { type: 'apiKey', in: 'query', name: 'key' } } } };
+  const { client, connection, api, sent } = connect(read(document));
+  connection.enterCredential(HOME, 'key', { value: 'secret' } as never);
+
+  const address = client.addressOf(api.operations[0], { path: { id: 7 }, query: { soon: true } });
+  expect(address).toBe(`${HOME}/people/7/labels/{label}?soon=true`);
+  expect(client.addressOf(api.operations[0], { path: { id: 7, label: 'a/b' } })).toBe(`${HOME}/people/7/labels/a%2Fb`);
+  expect(sent).toEqual([]);
+});
+
 it('Stripe is still one resource with its cursor', () => {
   expect(listedAt(readText(stripe), '/v1/customers').pagination).toEqual({ style: 'cursor', parameter: 'starting_after', sizeParameter: 'limit', moreAt: ['has_more'] });
+});
+
+it('an address that is shown hides a secret that was given for the connection, and one to open leaves it out [spec: actions/shows-its-request]', () => {
+  const query = ['access_token', 'state'].map((name) => ({ name, in: 'query', schema: { type: 'string' } }));
+  const { client, connection, api } = connect(read({ paths: { '/people': { get: listOf(person, { parameters: query }) } } }));
+  connection.giveParameters(api.operations[0], { access_token: 'hush' });
+
+  expect(client.addressOf(api.operations[0], { query: { state: 'open' } })).toBe(`${HOME}/people?access_token=***&state=open`);
+  expect(client.addressOf(api.operations[0], { query: { state: 'open' } }, 'absent')).toBe(`${HOME}/people?state=open`);
 });

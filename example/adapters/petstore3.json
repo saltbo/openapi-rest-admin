@@ -8,10 +8,21 @@
         "replace": "PUT /pet"
       },
       "actions": {
-        "changeStatus": { "operation": "POST /pet/{petId}", "title": "Change name or status" }
+        "changeStatus": { "operation": "POST /pet/{petId}", "title": "Change name or status" },
+        "uploadImage": { "title": "Upload an image" }
       },
       "fields": { "order": ["id", "name", "status"] }
     },
-    "/pet/findByTags": { "hidden": true }
+    "/pet/findByTags": { "hidden": "It finds the same pets as the pet list, by tags instead of by status." },
+    "/store/inventory": { "title": "Inventory" },
+    "/store/order": { "title": "Orders" },
+    "/user": {
+      "actions": {
+        "login": { "operation": "GET /user/login", "title": "Log in" },
+        "logout": { "operation": "GET /user/logout", "title": "Log out" },
+        "createWithList": { "title": "Create users from a list" }
+      },
+      "fields": { "order": ["username", "firstName", "lastName", "email", "phone", "userStatus", "id"] }
+    }
   }
 }

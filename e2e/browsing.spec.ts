@@ -94,13 +94,13 @@ test('any resource of a very large document is found by search [spec: browsing/f
 
 test('records without a list are opened by their identifier [spec: browsing/record-without-a-list]', async ({ page }) => {
   await page.goto('/s/petstore3');
-  await page.getByRole('navigation', { name: 'Resources' }).getByRole('link', { name: 'User', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Resources' }).getByRole('link', { name: 'Users', exact: true }).click();
   await page.getByLabel('username').fill('theUser');
   await page.getByRole('button', { name: 'Open' }).click();
   await expect(page).toHaveURL(/\/r\/user\/theUser$/);
   await expect(page.getByText('john@email.com')).toBeVisible();
 
-  await page.getByRole('main').getByRole('link', { name: 'User', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Users', exact: true }).click();
   const before = page.getByRole('region', { name: 'Opened before' });
   await expect(before.getByRole('link')).toHaveText(['theUser']);
   await page.reload();

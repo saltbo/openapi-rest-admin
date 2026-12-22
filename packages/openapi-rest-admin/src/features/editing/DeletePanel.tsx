@@ -7,6 +7,7 @@ import { BodyForm } from './BodyForm';
 import { FormFooter } from './FormFooter';
 import { describeForm } from './formSchema';
 import { LeaveGuard } from './LeaveGuard';
+import { RequestLine } from './RequestLine';
 import { SendProblem } from './SendProblem';
 import { useChange } from './useChange';
 
@@ -34,6 +35,7 @@ export function DeletePanel({ resource, page, record, name, onDeleted, onClose }
     <Panel title={t.deleteQuestion(name)} description={operation.summary} isOpen onClose={onClose}>
       <SendProblem error={remove.error} onRetry={() => remove.mutate(remove.variables!)} />
       <BodyForm form={form} problem={remove.error} onChange={() => (hasChanges.current = true)} onSubmit={(body) => remove.mutate({ body: body ?? {} })}>
+        <RequestLine resource={resource} page={page} record={record} use="delete" />
         <FormFooter submit={t.deleteRecord} isSending={remove.isPending} onCancel={onClose} />
       </BodyForm>
       <LeaveGuard hasChanges={hasChanges} />

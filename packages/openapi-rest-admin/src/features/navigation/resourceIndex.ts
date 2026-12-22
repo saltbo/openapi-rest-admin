@@ -1,4 +1,5 @@
 import { type ActionGroup, hasList, type Resource } from '~/shared/api';
+import { titleOf } from '~/shared/lib/names';
 
 export interface IndexedResource {
   resource: Resource;
@@ -13,6 +14,7 @@ export interface IndexedActions {
 }
 
 export interface ResourceGroup {
+  key: string;
   tag: string;
   entries: IndexedResource[];
   details: IndexedResource[];
@@ -34,16 +36,17 @@ export function indexActions(groups: ActionGroup[]): IndexedActions[] {
 }
 
 export function groupByTag(entries: IndexedResource[], actions: ActionGroup[]): ResourceGroup[] {
-  const groups = Map.groupBy(
-    entries.filter(({ resource }) => !resource.parent),
-    ({ tag }) => tag,
-  );
+  const own = entries.filter(({ resource }) => !resource.parent);
+  const leading = own.filter(({ resource }) => resource.comesFirst);
+  const groups = Map.groupBy(own.filter((entry) => !leading.includes(entry)), ({ tag }) => tag);
   const tags = new Set([...groups.keys(), ...actions.map(({ tag }) => tag)]);
-  return [...tags].map((tag) => ({ tag, ...arrange(groups.get(tag) ?? []), actions: actions.find((group) => group.tag === tag) })).sort((a, b) => Number(a.tag === '') - Number(b.tag === ''));
+  const placeOf = (group: ResourceGroup) => (group.tag === '' ? 2 : Number(!standsAlone(group)));
+  const tagged = [...tags].map((tag) => ({ key: `tag ${tag}`, tag, ...arrange(groups.get(tag) ?? []), actions: actions.find((group) => group.tag === tag) }));
+  return [...leading.map((entry) => ({ key: entry.resource.id, tag: entry.tag, entries: [entry], details: [] })), ...tagged.sort((a, b) => placeOf(a) - placeOf(b))];
 }
 
 function arrange(entries: IndexedResource[]): Pick<ResourceGroup, 'entries' | 'details'> {
-  const rankOf = ({ resource }: IndexedResource) => (resource.kind === 'object' ? 2 : Number(!hasList(resource)));
+  const rankOf = ({ resource }: IndexedResource) => (resource.kind === 'content' ? 3 : resource.kind === 'object' ? 2 : Number(!hasList(resource)));
   const ordered = [...entries].sort((a, b) => rankOf(a) - rankOf(b));
   const records = ordered.filter(({ resource }) => resource.kind === 'records');
   const objects = ordered.slice(records.length);
@@ -52,7 +55,8 @@ function arrange(entries: IndexedResource[]): Pick<ResourceGroup, 'entries' | 'd
 
 export const hasOnlyActions = ({ entries, details, actions }: ResourceGroup) => actions !== undefined && entries.length + details.length === 0;
 
-export const isNamedByItsEntry = ({ tag, entries, details, actions }: ResourceGroup) => !actions && entries.length === 1 && details.length === 0 && entries[0].title.toLowerCase() === tag.toLowerCase();
+export const standsAlone = ({ tag, entries, details, actions }: ResourceGroup) =>
+  !actions && entries.length === 1 && details.length === 0 && (entries[0].resource.comesFirst || titleOf(entries[0].title).toLowerCase() === titleOf(tag).toLowerCase());
 
 export function findResources(entries: IndexedResource[], query: string): IndexedResource[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

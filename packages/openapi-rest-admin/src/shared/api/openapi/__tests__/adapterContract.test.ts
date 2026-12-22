@@ -10,8 +10,8 @@ it('the types and the schema of an adapter accept the same rules', () => {
     { version: 1, defaults: { pagination: { style: 'page', parameter: 'page' } } },
     { version: 1, defaults: { pagination: { style: 'none' } } },
     { version: 1, resources: { '/a': { operations: { list: { query: { x: 1 } }, create: null } } } },
-    { version: 1, resources: { '/a': { hidden: true } } },
-    { version: 1, leaveOut: ['/watch/*'], resources: { '/a': { title: 'Letters', operations: { list: null } } } },
+    { version: 1, resources: { '/a': { hidden: 'It repeats another one.' } } },
+    { version: 1, leaveOut: { '/watch/*': 'It never ends.' }, resources: { '/a': { title: 'Letters', operations: { list: null } } } },
     { version: 1, resources: { '/a': { actions: { merge: null, close: { title: 'Close' } } } } },
     { version: 1, securitySchemes: { token: { type: 'http', scheme: 'bearer' }, key: { type: 'apiKey', in: 'header', name: 'X-Key' }, old: null } },
   ];

@@ -67,7 +67,8 @@ export interface DefaultRules extends SharedRules {
 export interface ResourceRules extends SharedRules {
   /** What the admin calls the resource. */
   title?: string;
-  hidden?: boolean;
+  /** Leaves the resource out of the admin, for the reason that is given here and shown to a person. false shows a resource that the document itself hides. */
+  hidden?: string | false;
   /** The conventions give the operations that are not named here. null says that the resource has none. A resource without a list is opened by the identifier of a record, or is a single object when its read operation asks for no record. */
   operations?: {
     list?: OperationRule | null;
@@ -92,8 +93,10 @@ export interface Adapter {
   version: 1;
   /** Security schemes beside those of the document. One with the name of a scheme in the document replaces it, and null leaves that one out. */
   securitySchemes?: Record<string, SecuritySchemeRule | null>;
-  /** Addresses whose operations the admin leaves out. In them, * stands for any text, as in "/api/watch/*". */
-  leaveOut?: string[];
+  /** The addresses of the resources that come before the others, in this order. */
+  first?: string[];
+  /** The addresses whose operations the admin leaves out, each with the reason that a person is shown. In an address, * stands for any text, as in "/api/watch/*". */
+  leaveOut?: Record<string, string>;
   defaults?: DefaultRules;
   /** Rules by the address of the resource. */
   resources?: Record<string, ResourceRules>;

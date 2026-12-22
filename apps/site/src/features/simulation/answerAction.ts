@@ -1,7 +1,7 @@
 import type { Action, Resource, Schema } from 'openapi-rest-admin';
-import { select } from './answerList';
+import { answerContent } from './answerContent';
+import { notApplied, select } from './answerList';
 import type { Collection } from './Collection';
-import { generate, startSeries } from './generate';
 import { type Fields, isObject, place, schemaAt } from './places';
 
 interface StartedAction {
@@ -11,35 +11,40 @@ interface StartedAction {
   record?: Fields;
   sent: unknown;
   url: URL;
+  values: Record<string, string>;
 }
 
-const HAS_NO_BODY = [204, 205, 304];
+const HAS_NO_BODY = [204, 205];
 
 export function answerAction(started: StartedAction): Response {
-  const { action: { operation, name, onRecord, reachesAll }, resource, collection, record, sent, url } = started;
+  const { action: { operation, name, onRecord, reachesAll }, resource, collection, record, sent, url, values } = started;
   const isOnList = resource?.kind === 'records' && !onRecord && collection !== undefined;
+  if (isOnList && operation.method === 'PUT' && isRightBelow(resource, operation.path)) collection.addNamed(Object.values(values).at(-1)!);
   if (isOnList && isAtOwnAddress(resource, operation.path)) {
     if (operation.method === 'DELETE') {
+      const names = notApplied(resource, url.searchParams);
+      if (names.length > 0) return Response.json({ message: `Simulated data does not apply ${names.join(', ')}, so nothing was deleted.` }, { status: 501 });
       const removed = narrowed(collection, resource, sent, url);
       if (reachesAll || removed.length < collection.records.length) collection.delete(removed);
     }
     if (operation.method === 'PUT' && reachesAll) collection.replaceAll(listIn(sent), operation);
     if (operation.method === 'PUT' && !reachesAll) collection.changeNamed(listIn(sent), operation);
   }
-  const { response } = operation;
-  const status = Number(response?.status) || 200;
-  if (!response || HAS_NO_BODY.includes(status)) return new Response(null, { status: response ? status : 204 });
-  if (resource && collection && record && answersWithRecord(resource, response.content)) {
+  const { response, answersWith } = operation;
+  if (!response && answersWith !== 'redirect') return new Response(null, { status: 204 });
+  if (response && HAS_NO_BODY.includes(Number(response.status))) return new Response(null, { status: Number(response.status) });
+  if (response && resource && collection && record && answersWithRecord(resource, response.content)) {
     const changed = isObject(sent) ? collection.change(record, sent, operation) : record;
-    return Response.json(place(changed ?? record, resource.recordAt ?? []), { status });
+    return Response.json(place(changed ?? record, resource.recordAt ?? []), { status: Number(response.status) || 200 });
   }
-  startSeries(`${operation.method} ${url.pathname}`);
-  return Response.json(generate(response.content, { name, owner: name, example: response.example, isExample: response.example !== undefined }) ?? {}, { status });
+  return answerContent(operation, url, name);
 }
 
 const shapeOf = (path: string) => path.replace(/\?.*$/, '').replace(/\{[^{}]+\}/g, '{}').replace(/\/$/, '');
 
 const isAtOwnAddress = ({ id }: Resource, path: string) => shapeOf(id) === shapeOf(path);
+
+const isRightBelow = ({ id }: Resource, path: string) => shapeOf(path) === `${shapeOf(id)}/{}`;
 
 function narrowed(collection: Collection, resource: Resource, sent: unknown, url: URL): Fields[] {
   const named = textsIn(sent);

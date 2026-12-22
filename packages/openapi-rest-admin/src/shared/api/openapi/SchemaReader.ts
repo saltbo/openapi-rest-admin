@@ -42,7 +42,11 @@ export class SchemaReader {
   private readonly records = new WeakMap<Schema, Schema>();
   private readonly reading = new Set<Raw>();
 
-  constructor(private readonly root: Raw) {}
+  readonly names: string[];
+
+  constructor(private readonly root: Raw) {
+    this.names = Object.keys(root.components?.schemas ?? {});
+  }
 
   follow(node: unknown): Raw | undefined {
     const seen = new Set<string>();
@@ -204,6 +208,9 @@ export class SchemaReader {
     const keyword = ['anyOf', 'oneOf'].find((name) => Array.isArray(schema[name]));
     if (!keyword || (schema.type && schema.type !== 'object')) return schema;
     const variants = schema[keyword].map((variant: SchemaSource) => this.readRecord(variant) as Raw);
+    if (variants.every((variant: Raw) => variant.type === 'array' && variant.items)) {
+      return { ...without(schema, keyword), type: 'array', items: together(variants.map((variant: Raw) => variant.items), 'anyOf') };
+    }
     if (!variants.every((variant: Raw) => variant.type === 'object' || variant.required)) return schema;
 
     const required = variants

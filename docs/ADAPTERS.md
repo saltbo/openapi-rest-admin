@@ -15,18 +15,29 @@ An adapter tells the admin how an API departs from the [conventions](../spec/REA
         "replace": "PUT /pet"
       },
       "actions": {
-        "changeStatus": { "operation": "POST /pet/{petId}", "title": "Change name or status" }
+        "changeStatus": { "operation": "POST /pet/{petId}", "title": "Change name or status" },
+        "uploadImage": { "title": "Upload an image" }
       },
       "fields": { "order": ["id", "name", "status"] }
     },
-    "/pet/findByTags": { "hidden": true }
+    "/pet/findByTags": { "hidden": "It finds the same pets as the pet list, by tags instead of by status." },
+    "/store/inventory": { "title": "Inventory" },
+    "/store/order": { "title": "Orders" },
+    "/user": {
+      "actions": {
+        "login": { "operation": "GET /user/login", "title": "Log in" },
+        "logout": { "operation": "GET /user/logout", "title": "Log out" },
+        "createWithList": { "title": "Create users from a list" }
+      },
+      "fields": { "order": ["username", "firstName", "lastName", "email", "phone", "userStatus", "id"] }
+    }
   }
 }
 ```
 
-`POST /pet`, `GET /pet/{petId}`, and `DELETE /pet/{petId}` are not mentioned, because the conventions already give them to a resource at `/pet`.
+`POST /pet`, `GET /pet/{petId}`, and `DELETE /pet/{petId}` are not mentioned, because the conventions already give them to a resource at `/pet`. They would also open `GET /user/login` on a page of its own, since it reads something. It does something as well, so the adapter makes it an action.
 
-An action that the conventions give needs no `operation`. They give `eviction` and `binding` to the pods of Kubernetes, named by the last word of the address. This renames the first and removes the second:
+An action that the conventions give needs no `operation`, and naming one does not change what kind of resource it belongs to. They give `eviction` and `binding` to the pods of Kubernetes, named by the last word of the address. This renames the first and removes the second:
 
 ```json kubernetes
 {
@@ -57,7 +68,7 @@ x-admin-resources:
   /pet:
     operations:
       list: { operation: GET /pet/findByStatus, query: { status: available } }
-  /pet/findByTags: { hidden: true }
+  /pet/findByTags: { hidden: "It finds the same pets as the pet list, by tags instead of by status." }
 ```
 
 ## Rules for one resource
@@ -73,7 +84,7 @@ x-admin-resources:
 | `listAt`, `recordAt` | Where the records are in the response of the list, and where the record is in the response that reads one. |
 | `pagination` | A `style` of `page`, `offset`, `cursor`, or `none`, the query `parameter` that turns the page, the `sizeParameter`, and where the total (`totalAt`) and the next cursor (`nextAt`) are. |
 | `fields` | The fields that come first (`order`), and the fields that are not shown (`hide`). A hidden field is absent from forms as well, so hiding one that the API requires makes creating a record fail. |
-| `hidden` | `true` leaves the resource out of the admin. |
+| `hidden` | Leaves the resource out of the admin. The value is the reason, which the admin shows beside the operations it leaves out. |
 
 An operation is named by its method and its address, spelled as in the document. An operation belongs to one resource. A field or a place in a response is a name, such as `"data"`, or the names on the way to it, such as `["result", "items"]`. An empty array is the whole response.
 
@@ -94,15 +105,25 @@ With `pagination`, `nextAt` says where the next page is, and `totalAt` says whet
 
 A default holds for each resource it fits, meaning that the document has the field, the parameter, or the place it names. Elsewhere the conventions stay in force.
 
-## Addresses to leave out
+## What comes first
 
-`leaveOut` lists addresses whose operations stay out of the admin, where `*` stands for any text. Kubernetes streams the changes of every list at an address of its own, which would otherwise look like one more thing to open:
+The admin lists resources in the order of the document. `first` names those a person comes for most, by address, and puts them before the others in the navigation and on the first page:
 
-```json kubernetes
-{ "version": 1, "leaveOut": ["*/watch/*"] }
+```json cloudflare
+{ "version": 1, "first": ["/zones", "/accounts"] }
 ```
 
-The admin lists these operations with the others that it leaves out. To remove one resource with everything it does, use `hidden`.
+A resource that belongs to a record, such as the DNS records of a zone, is found there and cannot come first.
+
+## Addresses to leave out
+
+`leaveOut` names addresses whose operations stay out of the admin, each with the reason. In an address `*` stands for any text. Kubernetes streams the changes of every list at an address of its own, which would otherwise look like one more thing to open:
+
+```json kubernetes
+{ "version": 1, "leaveOut": { "*/watch/*": "It streams changes without an end. The lists show what is there now." } }
+```
+
+The admin lists these operations with the others that it leaves out, under the reason you give, so write it for the person who looks for one of them. To leave out one resource with everything it does, use `hidden`.
 
 ## Credentials
 
@@ -128,7 +149,7 @@ Kubernetes declares its token as a header, for which a person would have to type
 4. A default, in the document.
 5. The conventions.
 
-This is decided for each setting. `title`, `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, `fields.order`, and `fields.hide` are each one setting, and so is every security scheme, every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
+This is decided for each setting. `first`, `title`, `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, `fields.order`, and `fields.hide` are each one setting, and so is every security scheme, every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
 
 ## When an adapter does not fit
 

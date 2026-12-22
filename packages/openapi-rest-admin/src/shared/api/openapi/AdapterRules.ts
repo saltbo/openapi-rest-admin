@@ -2,7 +2,7 @@ import type { ActionRule, OperationRule, QueryValues } from '../../../../adapter
 import { type Adaptation, AdapterError, type DefaultSettings, type Placed, type ResourceSettings } from './adapter';
 import { type Address, baseKeyOf, endsInParameter, fitsPattern, parseAddress, recordParametersOf } from './addresses';
 import { titleOfAction } from './titles';
-import type { ApiOperation, DocumentProblem, OperationRole, Operations, ResourceAction } from './types';
+import type { ApiOperation, DocumentProblem, OperationRole, Operations, Refusal, Resource, ResourceAction } from './types';
 
 export interface Declaration {
   id: string;
@@ -12,6 +12,7 @@ export interface Declaration {
   list?: ApiOperation;
   named: Operations;
   actions: ResourceAction[];
+  saysHowToRead: boolean;
 }
 
 const NOTHING: ResourceSettings = { fields: {}, operations: {}, actions: {} };
@@ -27,7 +28,7 @@ export class AdapterRules {
   private readonly conventional: { at: string; name: string }[] = [];
   private readonly owners = new Map<ApiOperation, string>();
   private readonly shortcuts = new Set<ApiOperation>();
-  private readonly hiddenKeys = new Set<string>();
+  private readonly hidden = new Map<string, Refusal>();
   private readonly bySignature: Map<string, ApiOperation>;
 
   constructor(private readonly adaptation: Adaptation, private readonly operations: ApiOperation[]) {
@@ -43,14 +44,26 @@ export class AdapterRules {
     }
   }
 
-  leavesOut({ path }: ApiOperation): boolean {
-    const fitting = this.adaptation.leaveOut.filter(({ value }) => fitsPattern(value, path));
-    for (const rule of fitting) this.fits(rule);
-    return fitting.length > 0;
+  leavesOut({ path }: ApiOperation): Refusal | undefined {
+    const fitting = this.adaptation.leaveOut.filter(({ pattern }) => fitsPattern(pattern, path));
+    for (const { at } of fitting) this.fitting.add(at);
+    return fitting.length > 0 ? leftOut(fitting.at(-1)!.reason) : undefined;
   }
 
   settingsOf(id: string): ResourceSettings {
     return this.adaptation.resources.get(id)?.value ?? NOTHING;
+  }
+
+  bringFirst(resources: Resource[]): Resource[] {
+    const leading = this.adaptation.first.flatMap(({ id, at }) => {
+      const resource = resources.find((candidate) => candidate.id === id);
+      if (!resource) this.report(at, `The admin has no resource at "${id}".`);
+      else if (resource.parent) this.report(at, `This resource is found inside "${resource.parent.id}", so it has no place of its own.`);
+      else return [resource];
+      return [];
+    });
+    for (const resource of leading) resource.comesFirst = true;
+    return [...new Set([...leading, ...resources])];
   }
 
   isNamed(operation: ApiOperation): boolean {
@@ -61,14 +74,14 @@ export class AdapterRules {
     return this.shortcuts.has(operation);
   }
 
-  hides(operation: ApiOperation, address: Address): boolean {
+  hides(operation: ApiOperation, address: Address): Refusal | undefined {
     const owner = this.owners.get(operation);
-    if (owner !== undefined) return this.hiddenKeys.has(owner);
-    return this.hiddenKeys.has(address.key) || (endsInParameter(address) && this.hiddenKeys.has(baseKeyOf(address)));
+    if (owner !== undefined) return this.hidden.get(owner);
+    return this.hidden.get(address.key) ?? (endsInParameter(address) ? this.hidden.get(baseKeyOf(address)) : undefined);
   }
 
-  hidesKey(key: string): boolean {
-    return this.hiddenKeys.has(key);
+  hiddenAt(key: string): Refusal | undefined {
+    return this.hidden.get(key);
   }
 
   choose<T, R>(own: Placed<T> | undefined, shared: Placed<T> | undefined, fit: (value: T) => R | string): R | undefined {
@@ -142,8 +155,8 @@ export class AdapterRules {
     for (const { at } of shared) {
       if (!this.fitting.has(at)) this.report(at, 'No resource of this document fits this rule.');
     }
-    for (const { at, value } of this.adaptation.leaveOut) {
-      if (!this.fitting.has(at)) this.report(at, `The document has no address that fits "${value}".`);
+    for (const { at, pattern } of this.adaptation.leaveOut) {
+      if (!this.fitting.has(at)) this.report(at, `The document has no address that fits "${pattern}".`);
     }
     for (const { at, name } of this.conventional) {
       if (!this.fitting.has(at)) this.report(at, `By the conventions this resource has no action "${name}". Name one in "operation".`);
@@ -160,12 +173,13 @@ export class AdapterRules {
       if (operation && this.asksForRecord(id, operation, role, place)) named[role] = operation;
     }
     const actions = Object.entries(settings.actions).flatMap(([name, placed]) => this.readAction(id, address, name, placed));
-    if (settings.hidden?.value) return this.hide(id, at, address);
+    const hidden = settings.hidden?.value;
+    if (hidden) return this.hide(id, at, address, hidden);
 
     const leavesOutList = settings.operations.list?.value === null;
     const list = leavesOutList ? undefined : (named.list ?? this.bySignature.get(`GET ${id}`));
     const isMistaken = (role: OperationRole) => this.namesOperation(settings, role) && !named[role];
-    if (!isMistaken('list') && (list || !isMistaken('read'))) this.declarations.push({ id, at, address, settings, list, named, actions });
+    if (!isMistaken('list') && (list || !isMistaken('read'))) this.declarations.push({ id, at, address, settings, list, named, actions, saysHowToRead: isAboutReading(settings) });
   }
 
   private namesOperation({ operations }: ResourceSettings, role: OperationRole): boolean {
@@ -173,8 +187,8 @@ export class AdapterRules {
     return typeof value === 'string' || value?.operation !== undefined;
   }
 
-  private hide(id: string, at: string, address: Address): void {
-    this.hiddenKeys.add(address.key);
+  private hide(id: string, at: string, address: Address, reason: string): void {
+    this.hidden.set(address.key, leftOut(reason));
     if (!this.operations.some((operation) => this.hides(operation, parseAddress(operation.path)))) {
       this.report(at, `The document has no operation at "${id}", so there is nothing to hide.`);
     }
@@ -250,6 +264,11 @@ export class AdapterRules {
     return near.length > 0 ? ` At this address it has ${near.join(', ')}.` : '';
   }
 }
+
+const leftOut = (message: string): Refusal => ({ reason: 'left-out', message });
+
+const isAboutReading = ({ operations, listAt, recordAt, identifier, pagination }: ResourceSettings) =>
+  Object.keys(operations).length > 0 || [listAt, recordAt, identifier, pagination].some((rule) => rule !== undefined);
 
 function tooManyValues(operation: ApiOperation, asked: string[], id: string): string {
   return `The address of ${signatureOf(operation)} asks for ${asked.map((name) => `"${name}"`).join(' and ')}, which ${id} does not give.`;

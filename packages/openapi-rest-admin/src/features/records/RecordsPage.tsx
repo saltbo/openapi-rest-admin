@@ -10,8 +10,9 @@ import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
 import { Panel } from '~/shared/ui/panel';
-import { can, canEdit, recordActionsOf } from './abilities';
+import { can, canEdit, identifierText, recordActionsOf } from './abilities';
 import { RecordFields } from './FieldValue';
+import { isUndescribed, shownFields } from './fields';
 import { Filters } from './Filters';
 import { Heading } from './Heading';
 import { ListedRecordPanel } from './ListedRecordPanel';
@@ -19,6 +20,7 @@ import { isFirstPage, type ListState, PAGE_SIZES, queryOf, readListState, writeL
 import { OpenRecord } from './OpenRecord';
 import { Pager } from './Pager';
 import { RecordTable } from './RecordTable';
+import { RelatedResources } from './RelatedResources';
 import { hasRowMenu, RowMenu } from './RowMenu';
 import { TableSkeleton } from './TableSkeleton';
 
@@ -74,6 +76,8 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
   const viewed = panel?.kind === 'view' ? shown?.records[Number(panel.record)] : undefined;
   const listActions = resource.actions.filter((action) => !action.onRecord);
   const recordActions = recordActionsOf(resource);
+  const leadsOnlyFromRow = resource.recordAddress === null && identifier.recognized;
+  const viewedId = viewed && identifierText(resource, viewed);
   const opensRecord = (panel?.kind === 'edit' && canEdit(resource)) ||
     (panel?.kind === 'delete' && can(resource, 'delete') && takesValues(resource.operations.delete)) ||
     (panel?.kind === 'action' && recordActions.some((action) => action.name === panel.action));
@@ -102,6 +106,7 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
         <NoRecords isFirst={isFirstPage(state.position)} isNarrowed={isNarrowed} onBack={goBack} onClear={() => goTo({ search: '', filters: {} })} />
       ) : (
         <div className={`flex flex-col gap-4 transition-opacity ${answer.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={answer.isFetching}>
+          {isUndescribed(resource) && <p className="text-muted-foreground">{t.fieldsNotDescribed}</p>}
           <RecordTable
             resource={resource}
             page={address}
@@ -110,7 +115,7 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
             sorts={options.sorts}
             sort={state.sort}
             onSort={(sort) => goTo({ sort })}
-            onView={(index) => open({ kind: 'view', record: String(index) })}
+            onView={resource.valueField === undefined || (leadsOnlyFromRow && resource.children.length > 0) ? (index) => open({ kind: 'view', record: String(index) }) : undefined}
             rowMenu={
               hasRowMenu(resource)
                 ? (record, name) => <RowMenu resource={resource} page={address} record={record} name={name} onDelete={() => setDeleting({ record, name })} />
@@ -135,11 +140,14 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
         </section>
       )}
 
+      {!answer.error && resource.recordAddress === null && !identifier.recognized && <RelatedResources resource={resource} address={address} />}
+
       {panel?.kind === 'new' && create && <CreatePanel resource={resource} page={address} onClose={close} />}
       {viewed && (
-        <Panel title={t.record} isOpen onClose={close}>
-          <div className="@container">
-            <RecordFields record={viewed} fields={resource.fields} schema={resource.schema} />
+        <Panel title={viewedId ?? t.record} isOpen onClose={close}>
+          <div className="@container flex flex-col gap-6">
+            <RecordFields record={viewed} fields={shownFields(resource, viewed)} schema={resource.schema} />
+            {leadsOnlyFromRow && viewedId !== undefined && <RelatedResources resource={resource} address={`${address}/${encodeURIComponent(viewedId)}`} />}
           </div>
         </Panel>
       )}

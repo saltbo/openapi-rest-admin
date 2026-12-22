@@ -25,4 +25,5 @@ These lost:
 - The members in `api.d.ts` are a public contract. The rest of the object that `readApi` returns is not.
 - The simulation has no code for a particular API. What an API needs is in its document and its adapter.
 - Generated addresses, hosts, and phone numbers come from the ranges reserved for examples, so nothing a visitor does with one reaches anybody.
-- Business rules are not simulated. An action answers what the document describes, and changes the records only where its address and its values say how: a whole list that is emptied or replaced, and a record that the action answers with.
+- Business rules are not simulated. An action answers what the document describes, and changes the records only where its address and its values say how: a whole list that is emptied or replaced, an entry that is added at its own address, and a record that the action answers with.
+- What cannot be simulated is said, because a visitor would otherwise learn something wrong about the API. The bar names the conditions that a list does not follow, such as a selector of Kubernetes. Deleting a list under such a condition is refused, since deleting everything would look like what the API does. A simulated file says in its name and its content that it is one.

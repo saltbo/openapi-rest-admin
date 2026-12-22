@@ -1,7 +1,9 @@
+import mime from 'mime/lite';
 import type { RequestHooks } from '../../../../adapter.d.ts';
-import type { ApiOperation, ApiParameter, ListedResource, Resource } from '../openapi';
+import type { ApiOperation, ApiParameter, ListedResource, Resource, Schema } from '../openapi';
 import { sendWithHooks } from '../requestHooks';
 import { addressWithoutQuery, type ApiConnection } from './ApiConnection';
+import { namesSecret } from '~/shared/lib/secrets';
 import { ApiError, MissingParametersError, readRefusal } from './ApiError';
 import { readJson } from './exactJson';
 import { isWithin } from './isWithin';
@@ -47,7 +49,9 @@ export class ApiClient {
       query: { ...query, ...writePosition(resource, position, size) },
       ...('url' in position && { url: position.url }),
     });
-    const records = valueAt(answer.body, resource.listAt);
+    const found = valueAt(answer.body, resource.listAt);
+    const { valueField } = resource;
+    const records = valueField !== undefined && Array.isArray(found) ? found.map((value) => ({ [valueField]: value })) : found;
     if (!Array.isArray(records) && records !== null) {
       const place = resource.listAt.join('.');
       throw new ApiError(`The document says that the response has a list${place && ` at "${place}"`}, and it has none.`, {
@@ -68,7 +72,7 @@ export class ApiClient {
     const given = this.connection.parametersOf(operation);
     this.requireParameters(operation, { ...request.preset, ...given, ...request.query }, request);
 
-    const url = this.addressOf(operation, request, given);
+    const url = this.targetOf(operation, request, given);
     const attached = this.connection.attachCredentials(operation, url.origin);
     for (const [name, value] of Object.entries(attached.query)) {
       if (url.searchParams.has(name)) url.searchParams.set(name, value);
@@ -78,7 +82,7 @@ export class ApiClient {
     const payload = request.body === undefined ? undefined : writeBody(operation.requestBody, request.body);
     const givenHeaders = this.givenHeaders(operation, given);
     const headers = {
-      Accept: operation.response && !operation.response.mediaType.includes('*') ? operation.response.mediaType : operation.response ? 'application/json' : 'application/json, */*;q=0.5',
+      Accept: acceptedBy(operation),
       ...(payload?.contentType && { 'Content-Type': payload.contentType }),
       ...givenHeaders,
       ...attached.headers,
@@ -100,7 +104,7 @@ export class ApiClient {
       operation,
       this.hooks,
     );
-    return this.readAnswer(operation, response);
+    return this.readAnswer(operation, response, url);
   }
 
   private requireParameters(operation: ApiOperation, values: Values, request: ApiRequest): void {
@@ -110,14 +114,24 @@ export class ApiClient {
     if (missing.length > 0) throw new MissingParametersError(operation, missing, request.preset);
   }
 
-  private addressOf(operation: ApiOperation, { path = {}, preset = {}, query = {}, url }: ApiRequest, given: Values): URL {
+  addressOf(operation: ApiOperation, { path = {}, preset = {}, query = {} }: ApiRequest = {}, secrets: 'masked' | 'absent' = 'masked'): string {
+    const address = this.connection.shownBaseUrlOf(operation) + writePath(operation, path);
+    const values = Object.entries(this.queryValues(operation, { preset, query }, this.connection.parametersOf(operation)));
+    const shown = secrets === 'absent' ? values.filter(([name]) => !namesSecret(name)) : values.map(([name, value]) => [name, namesSecret(name) && !isMissing(value) ? '***' : value]);
+    const written = withQuery(address, writeQuery(operation, Object.fromEntries(shown)));
+    return (URL.canParse(written) ? new URL(written).href : written).replace(/%7B/gi, '{').replace(/%7D/gi, '}');
+  }
+
+  private queryValues(operation: ApiOperation, { preset, query }: ApiRequest, given: Values): Values {
+    const names = operation.parameters.filter((parameter) => parameter.in === 'query').map((parameter) => parameter.name);
+    return { ...preset, ...Object.fromEntries(Object.entries(given).filter(([name]) => names.includes(name))), ...query };
+  }
+
+  private targetOf(operation: ApiOperation, { path = {}, preset = {}, query = {}, url }: ApiRequest, given: Values): URL {
     const base = this.connection.baseUrlOf(operation);
     const address = base + writePath(operation, path);
     if (url === undefined) {
-      const names = operation.parameters.filter((parameter) => parameter.in === 'query').map((parameter) => parameter.name);
-      const givenQuery = Object.fromEntries(Object.entries(given).filter(([name]) => names.includes(name)));
-      const search = writeQuery(operation, { ...preset, ...givenQuery, ...query });
-      const target = new URL(search ? `${address}${address.includes('?') ? '&' : '?'}${search}` : address);
+      const target = new URL(withQuery(address, writeQuery(operation, this.queryValues(operation, { preset, query }, given))));
       if (!isWithin(target.href, base)) {
         const about = addressWithoutQuery(target.href);
         throw new ApiError(`${about} is not at ${base}, the address of the API, so nothing was sent.`, { kind: 'address-elsewhere', about });
@@ -161,30 +175,65 @@ export class ApiClient {
     return response;
   }
 
-  private async readAnswer({ method, path }: ApiOperation, response: Response): Promise<ApiAnswer> {
+  private async readAnswer(operation: ApiOperation, response: Response, url: URL): Promise<ApiAnswer> {
     const { status } = response;
     if (!response.ok) throw await readRefusal(response);
     const answer = { status, link: response.headers.get('link') };
     const contentType = response.headers.get('content-type') ?? '';
-    if (contentType && !JSON_TYPE.test(contentType) && !TEXT_TYPE.test(contentType)) return { ...answer, body: await readFile(response, path) };
+    const isAttached = /^\s*attachment/i.test(response.headers.get('content-disposition') ?? '');
+    const isFile = givesFile(operation) || (contentType && !JSON_TYPE.test(contentType) && (isAttached || !TEXT_TYPE.test(contentType)));
+    if (isFile) return { ...answer, body: await readFile(response, nameFromAddress(operation, url)) };
     const text = await response.text();
     if (text === '') return { ...answer, body: undefined };
     if (contentType && !JSON_TYPE.test(contentType)) return { ...answer, body: text };
     try {
       return { ...answer, body: readJson(text) };
     } catch {
-      if (method === 'DELETE') return { ...answer, body: text };
+      if (operation.method === 'DELETE' || !describesJson(operation)) return { ...answer, body: text };
       throw new ApiError('The response could not be read as JSON.', { kind: 'unreadable', status });
     }
   }
 }
 
-async function readFile(response: Response, path: string): Promise<File | undefined> {
+const withQuery = (address: string, search: string) => (search ? `${address}${address.includes('?') ? '&' : '?'}${search}` : address);
+
+function acceptedBy({ response }: ApiOperation): string {
+  if (!response) return 'application/json, */*;q=0.5';
+  if (response.mediaType.includes('*')) return JSON_TYPE.test(response.mediaType) || describesFields(response.content) ? 'application/json' : '*/*';
+  return JSON_TYPE.test(response.mediaType) ? response.mediaType : `${response.mediaType}, */*;q=0.5`;
+}
+
+const describesFields = ({ type }: Schema) => type === 'object' || type === 'array';
+
+const describesJson = ({ response }: ApiOperation) => response !== undefined && JSON_TYPE.test(response.mediaType) && response.content.type !== 'string';
+
+const givesFile = ({ response, answersWith }: ApiOperation) => answersWith === 'redirect' || response?.content.format === 'binary';
+
+async function readFile(response: Response, nameInAddress: string): Promise<File | undefined> {
   const content = await response.blob();
   if (content.size === 0) return undefined;
-  const named = /filename="?([^";]+)"?/i.exec(response.headers.get('content-disposition') ?? '')?.[1];
-  const name = named ?? path.split('/').findLast((part) => part && !part.startsWith('{')) ?? 'answer';
-  return new File([content], name.replace(/[\\/]/g, '_'));
+  const type = response.headers.get('content-type') ?? '';
+  const name = nameGivenIn(response.headers.get('content-disposition') ?? '') ?? withExtension(nameInAddress, type);
+  return new File([content], name.replace(/[\\/]/g, '_'), { type });
+}
+
+function nameGivenIn(disposition: string): string | undefined {
+  const encoded = /filename\*\s*=\s*utf-8'[^']*'([^;]+)/i.exec(disposition)?.[1].trim();
+  try {
+    if (encoded) return decodeURIComponent(encoded);
+  } catch {}
+  return /filename\s*=\s*(?:"([^"]+)"|([^;]+))/i.exec(disposition)?.slice(1).find(Boolean)?.trim();
+}
+
+function nameFromAddress({ path }: ApiOperation, { pathname }: URL): string {
+  const parts = path.split('/').slice(-2);
+  const [before, last] = pathname.split('/').slice(-2).map(decodeURIComponent);
+  return parts[1].includes('{') || !parts[0].includes('{') ? last : `${before}-${last}`;
+}
+
+function withExtension(name: string, type: string): string {
+  const extension = mime.getExtension(type);
+  return !extension || extension === 'bin' || /\.\w{1,5}$/.test(name) ? name : `${name}.${extension}`;
 }
 
 function buildRequest(url: URL, init: RequestInit): Request {

@@ -2,6 +2,7 @@
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
   "defaults": { "identifier": "id" },
+  "leaveOut": { "/trips/{id}": "It opens a stream of live updates that stays open until the trip arrives." },
   "resources": {
     "/stations": { "fields": { "order": ["id", "name", "country_code", "address", "timezone"] } },
     "/trips": { "fields": { "order": ["id", "origin", "destination", "departure_time", "arrival_time", "operator", "price"] } },

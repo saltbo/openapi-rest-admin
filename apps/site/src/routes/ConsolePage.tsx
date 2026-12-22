@@ -1,7 +1,7 @@
 import { type Adapter, createConsoleInterface } from 'openapi-rest-admin';
 import { useCallback, useState } from 'react';
 import { type Handover, HandoverDialog } from '~/features/handover';
-import { simulatedFetch } from '~/features/simulation';
+import { type OnNotApplied, simulatedFetch } from '~/features/simulation';
 import { adapterOf, documentOf, GROUPS, isLive, loadJson, type Preset, site } from '~/shared/config/site';
 import { DICTIONARIES, useText } from '~/shared/lib/language';
 import { AdminFrame } from './AdminFrame';
@@ -12,7 +12,7 @@ export function ConsolePage({ basename }: { basename: '/' | '/live' }) {
   const t = useText();
   const isReal = basename === '/live';
   const [handover, setHandover] = useState<Handover | Error>();
-  const mount = useCallback((selector: string) => showConsole(selector, basename), [basename]);
+  const mount = useCallback((selector: string, onNotApplied: OnNotApplied) => showConsole(selector, basename, onNotApplied), [basename]);
   const base = isReal ? basename : '';
 
   const links = (pathname: string) => {
@@ -48,7 +48,7 @@ function presetAt(page: string): Preset | undefined {
   return site.presets.find((preset) => preset.id === id);
 }
 
-function showConsole(selector: string, basename: '/' | '/live') {
+function showConsole(selector: string, basename: '/' | '/live', onNotApplied: OnNotApplied) {
   const isReal = basename === '/live';
   const { en, 'zh-CN': zhCN } = DICTIONARIES;
   const services = site.presets
@@ -70,7 +70,7 @@ function showConsole(selector: string, basename: '/' | '/live') {
   return createConsoleInterface(
     selector,
     { title: TITLE, introduction, services },
-    { basename, ...(!isReal && { codeOf: ({ openapiDocUrl, adapter, server }) => ({ fetch: simulatedFetch(openapiDocUrl, adapter, server), asksForCredentials: false }) }) },
+    { basename, ...(!isReal && { codeOf: ({ openapiDocUrl, adapter, server }) => ({ fetch: simulatedFetch({ openapiDocUrl, adapter, server, onNotApplied }), asksForCredentials: false }) }) },
   );
 }
 

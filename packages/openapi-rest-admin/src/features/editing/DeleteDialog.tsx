@@ -3,6 +3,7 @@ import { useText } from '~/shared/lib/language';
 import { RequestError } from '~/features/connection';
 import { Confirm } from '~/shared/ui/confirm';
 import { useToastManager } from '~/shared/ui/toast';
+import { RequestLine } from './RequestLine';
 import { useChange } from './useChange';
 
 interface DeleteDialogProps {
@@ -26,7 +27,12 @@ export function DeleteDialog({ resource, page, record, name, onDeleted, onClose 
     <Confirm
       isOpen
       title={t.deleteQuestion(name)}
-      description={isObject ? [resource.operations.delete!.summary?.replace(/\.?\s*$/, '.'), t.deleteObjectHint].filter(Boolean).join(' ') : t.deleteHint}
+      description={
+        <div className="flex flex-col gap-2">
+          <p>{isObject ? [resource.operations.delete!.summary?.replace(/\.?\s*$/, '.'), t.deleteObjectHint].filter(Boolean).join(' ') : t.deleteHint}</p>
+          <RequestLine resource={resource} page={page} record={record} use="delete" />
+        </div>
+      }
       confirm={t.deleteRecord}
       isDestructive
       isWorking={remove.isPending}

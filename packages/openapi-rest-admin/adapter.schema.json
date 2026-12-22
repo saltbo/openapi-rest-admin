@@ -19,14 +19,27 @@
         "$ref": "#/definitions/securityScheme"
       }
     },
-    "leaveOut": {
-      "description": "Addresses whose operations the admin leaves out, as the document writes them. In them, * stands for any text, so \"*/watch/*\" leaves out every address that has the word \"watch\" on its way.",
+    "first": {
+      "description": "The addresses of the resources that come before the others in the navigation and on the first page, in this order.",
       "type": "array",
       "items": {
         "type": "string",
+        "pattern": "^/"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "leaveOut": {
+      "description": "Addresses whose operations the admin leaves out, as the document writes them, each with the reason that the admin gives to a person. In an address, * stands for any text, so \"*/watch/*\" leaves out every address that has the word \"watch\" on its way.",
+      "type": "object",
+      "propertyNames": {
         "pattern": "^[/*]"
       },
-      "minItems": 1
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minProperties": 1
     },
     "defaults": {
       "description": "Rules for every resource they fit. A rule of a resource wins over them.",
@@ -110,8 +123,16 @@
           "minLength": 1
         },
         "hidden": {
-          "description": "Leaves the resource out of the admin.",
-          "type": "boolean"
+          "description": "Leaves the resource out of the admin, and says why. The admin gives this reason to a person. false shows a resource that the document itself hides.",
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "const": false
+            }
+          ]
         },
         "operations": {
           "description": "The operations of the resource. The conventions give those that are not named here.",

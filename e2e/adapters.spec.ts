@@ -5,7 +5,7 @@ test('an adapter makes the pets of Petstore 3 manageable [spec: adapters/collect
   await usePetstore(page);
   await page.goto('/');
 
-  await page.getByRole('navigation', { name: 'Resources' }).getByRole('link', { name: 'Pet', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Resources' }).getByRole('link', { name: 'Pets', exact: true }).click();
   const row = (name: string) => page.getByRole('row').filter({ hasText: name });
   await expect(row('Biscuit')).toBeVisible();
   await expect(row('Pepper')).toHaveCount(0);

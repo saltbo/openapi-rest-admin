@@ -66,3 +66,10 @@ Feature: Requests
     When a person opens the record, changes it, and saves it
     Then the record they opened is the one that is changed
     And the number that is sent back has the digits it came with
+
+  @requests/asks-for-what-is-described @unit
+  Scenario: The API is asked for the form that its document describes
+    Given operations that answer with JSON, with text, with a file, or with something the document does not name
+    When the admin calls them
+    Then each request asks for the described form
+    And one without a description takes whatever comes

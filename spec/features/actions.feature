@@ -74,3 +74,17 @@ Feature: Actions
     When a person opens the link
     Then the action asks as if they had started it themselves
     And nothing is sent before they confirm
+
+  @actions/shows-its-request @unit
+  Scenario: Whatever changes something shows the request it will send
+    Given a record that can be added, changed, and deleted, and an action whose title says something harmless
+    When a person starts any of them
+    Then they see the method and the full address before anything is sent
+    And the values they enter for the address appear in it
+    And a secret among those values is not readable
+
+  @actions/adds-by-its-address @unit
+  Scenario: Something is added to a list by naming it
+    Given a list to which the API adds an entry at the address of that entry, without any content
+    When a person opens the list
+    Then they can add an entry by giving the value that names it

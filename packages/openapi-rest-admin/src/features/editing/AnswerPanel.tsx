@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useText } from '~/shared/lib/language';
-import { Button, buttonVariants } from '~/shared/ui/button';
+import { FileAnswer, TextAnswer } from '~/shared/ui/answer';
+import { Button } from '~/shared/ui/button';
 import { Panel } from '~/shared/ui/panel';
 import { GivenValues } from './GivenOnce';
 import { LeaveGuard } from './LeaveGuard';
@@ -33,30 +34,13 @@ export function AnswerPanel({ title, answer, given = [], onClose }: AnswerPanelP
         )}
         <h3 className="font-medium">{t.answerOfAction}</h3>
         {answer instanceof File ? (
-          <Download file={answer} />
+          <FileAnswer file={answer} />
         ) : (
-          <pre className="w-full overflow-x-auto whitespace-pre-wrap wrap-anywhere rounded-lg border bg-muted p-3 font-mono text-xs">
-            {typeof answer === 'string' ? answer : JSON.stringify(answer, null, 2)}
-          </pre>
+          <TextAnswer text={typeof answer === 'string' ? answer : JSON.stringify(answer, null, 2)} />
         )}
         <Button onClick={finish}>{t.done}</Button>
       </div>
       <LeaveGuard hasChanges={isWarning} question={t.leaveGivenQuestion} hint={t.leaveGivenHint} leave={t.close} stay={t.cancel} />
     </Panel>
-  );
-}
-
-function Download({ file }: { file: File }) {
-  const t = useText();
-  const [address, setAddress] = useState<string>();
-  useEffect(() => {
-    const url = URL.createObjectURL(new Blob([file], { type: 'application/octet-stream' }));
-    setAddress(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-  return (
-    <a href={address} download={file.name} className={buttonVariants({ variant: 'outline' })}>
-      {t.saveFile(file.name)}
-    </a>
   );
 }

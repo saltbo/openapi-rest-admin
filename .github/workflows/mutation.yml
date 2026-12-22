@@ -13,14 +13,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  units:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      units: ${{ steps.units.outputs.units }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - id: units
+        run: node --input-type=module -e "const { UNITS } = await import('./vitest.mutation.config.mjs'); console.log('units=' + JSON.stringify(UNITS));" >> "$GITHUB_OUTPUT"
+        env:
+          MUTATE_UNIT: site
+
   stryker:
     name: Stryker (${{ matrix.unit }})
+    needs: units
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        unit: [api, features, interface, site, console]
+        unit: ${{ fromJSON(needs.units.outputs.units) }}
     steps:
       - uses: actions/checkout@v7
 

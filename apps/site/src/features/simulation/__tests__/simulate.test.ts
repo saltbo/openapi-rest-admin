@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { answers, at, book, collection, open, query, takes } from './sampleApi';
+import { describe, expect, it, vi } from 'vitest';
+import { simulatedFetch } from '..';
+import { answers, at, book, collection, HOME, open, query, takes } from './sampleApi';
 
 const titles = (records: { title: string }[]) => records.map(({ title }) => title);
 
@@ -469,10 +470,12 @@ describe('a single object [spec: simulation/single-object]', () => {
   });
 });
 
-it('refuses what the admin leaves out, and what the document does not have [spec: simulation/refuses-the-rest]', async () => {
-  const { call } = await open({ ...collection('/books'), '/motto': { get: answers({ type: 'string' }) } });
+const gives = (mediaType: string, schema: object = { type: 'string' }) => ({ responses: { 200: { description: 'OK', content: { [mediaType]: { schema } } } } });
 
-  const refused = await call('GET', '/motto');
+it('refuses what the admin leaves out, and what the document does not have [spec: simulation/refuses-the-rest]', async () => {
+  const { call } = await open({ ...collection('/books'), '/changes': { get: gives('text/event-stream') } });
+
+  const refused = await call('GET', '/changes');
   expect(refused.status).toBe(501);
   expect(refused.body.message).toContain('the admin does not offer it');
   expect((await call('GET', '/unknown')).status).toBe(404);
@@ -536,6 +539,105 @@ describe('a whole list [spec: simulation/whole-list]', () => {
     await call('PUT', '/books', [{ title: 'Dune' }, { title: 'Emma' }]);
     expect(titles((await call('GET', '/books')).body)).toEqual(['Dune', 'Emma']);
   });
+
+  it('keeps every record when it is given a condition that simulated data does not follow [spec: simulation/says-what-it-ignores]', async () => {
+    const parameters = [query('labelSelector')];
+    const { call } = await open({ ...whole, '/books': { ...whole['/books'], get: { ...books['/books'].get, parameters }, delete: { ...accepted, parameters } } });
+
+    const refused = await call('DELETE', '/books?labelSelector=app%3Dweb');
+    expect(refused.status).toBe(501);
+    expect(refused.body.message).toBe('Simulated data does not apply labelSelector, so nothing was deleted.');
+    expect((await call('GET', '/books')).body).toHaveLength(24);
+  });
+
+  it('gains the value that is put into it [spec: simulation/whole-list]', async () => {
+    const { call } = await open({ '/followed': { get: answers({ type: 'array', items: { type: 'object', properties: { login: { type: 'string' } } } }) }, '/followed/{login}': { put: { parameters: [at('login')], ...accepted } } });
+
+    await call('PUT', '/followed/ada');
+    await call('PUT', '/followed/ada');
+    const { body } = await call('GET', '/followed');
+    expect(body).toHaveLength(25);
+    expect(body[0]).toMatchObject({ login: 'ada' });
+  });
+});
+
+it('says which conditions of a list it does not follow [spec: simulation/says-what-it-ignores]', async () => {
+  const onNotApplied = vi.fn();
+  const parameters = [query('labelSelector'), query('status'), query('q'), query('sort', { type: 'string', enum: ['title'] }), query('expand')];
+  const { call } = await open(collection('/books', { parameters }), { onNotApplied, adapter: { version: 1, resources: { '/books': { operations: { list: { query: { expand: 'author' } } } } } } });
+
+  await call('GET', '/books?labelSelector=a&status=draft&q=x&sort=title&expand=author');
+  await call('GET', '/books?labelSelector=');
+  expect(onNotApplied.mock.calls).toEqual([
+    ['/books', ['labelSelector']],
+    ['/books', []],
+  ]);
+});
+
+describe('what is no record [spec: simulation/content]', () => {
+  it('is text, with the example of the document when it has one', async () => {
+    const { call } = await open({
+      '/motto': { get: gives('text/plain', { type: 'string', example: 'Keep it simple.' }) },
+      '/page': { get: gives('text/html') },
+      '/render': { post: gives('text/html') },
+      '/limit': { get: gives('application/json', { type: 'integer', example: 7 }) },
+    });
+
+    expect(await call('GET', '/motto')).toMatchObject({ type: 'text/plain; charset=utf-8', body: 'Keep it simple.' });
+    expect(await call('GET', '/page')).toMatchObject({ type: 'text/html; charset=utf-8', body: 'This text is simulated. The API itself answers GET /page here.' });
+    expect(await call('POST', '/render')).toMatchObject({ type: 'text/html; charset=utf-8', body: expect.stringContaining('POST /render') });
+    expect((await call('GET', '/limit')).body).toEqual(expect.any(Number));
+  });
+
+  it('is a file that says it is simulated', async () => {
+    const { call } = await open({
+      '/report': { get: gives('application/pdf', { type: 'string', format: 'binary' }) },
+      '/archive/{name}': { get: { parameters: [at('name')], responses: { 302: { description: 'Elsewhere' } } } },
+    });
+
+    for (const [path, name] of [['/report', 'simulated-report.txt'], ['/archive/a%2Fb', 'simulated-a-b.txt']]) {
+      expect(await call('GET', path)).toMatchObject({ status: 200, file: `attachment; filename*=UTF-8''${name}`, body: expect.stringContaining('This file is simulated.') });
+    }
+  });
+
+  it('is a yes that follows what was put there and taken away', async () => {
+    const gone = { responses: { 204: { description: 'Done' } } };
+    const { call } = await open({ '/starred/{name}': { parameters: [at('name')], get: gone, put: gone, delete: gone } });
+    const answerNow = async () => (await call('GET', '/starred/a')).status;
+
+    expect(await answerNow()).toBe(204);
+    await call('DELETE', '/starred/a');
+    expect(await answerNow()).toBe(404);
+    expect((await call('GET', '/starred/b')).status).toBe(204);
+    await call('PUT', '/starred/a');
+    expect(await answerNow()).toBe(204);
+  });
+
+  it('is said to be not described when the document describes nothing', async () => {
+    const { call } = await open({ '/health': { get: { responses: { 200: { description: 'OK' } } } } });
+
+    expect((await call('GET', '/health')).body).toContain('does not describe this answer');
+  });
+});
+
+it('lists plain values, and replaces them [spec: simulation/plain-values]', async () => {
+  const names = { type: 'array', items: { type: 'string' } };
+  const { call } = await open({ '/topics': { get: answers(names, ['a', 'b']), put: { ...takes(names), ...accepted } } });
+
+  const { body } = await call('GET', '/topics');
+  expect(body.slice(0, 2)).toEqual(['a', 'b']);
+  expect(body.every((value: unknown) => typeof value === 'string')).toBe(true);
+  expect(new Set(body).size).toBe(body.length);
+  await call('PUT', '/topics', ['c', 'd']);
+  expect((await call('GET', '/topics')).body).toEqual(['c', 'd']);
+});
+
+it('gives records that the document does not describe an identifier and a name [spec: simulation/records-not-described]', async () => {
+  const { call } = await open({ '/things': { get: answers({ type: 'array', items: { type: 'object' } }) }, '/things/{id}': { parameters: [at('id')], get: answers({ type: 'object' }) } });
+
+  const [thing] = (await call('GET', '/things')).body;
+  expect(thing).toEqual({ id: expect.any(String), name: expect.any(String) });
+  expect((await call('GET', `/things/${thing.id}`)).body).toEqual(thing);
 });
 
 describe('contact data', () => {
@@ -652,4 +754,14 @@ describe('ordering', () => {
 
     expect(titles((await call('GET', '/books')).body).slice(0, 3)).toEqual(['Mid', 'Abe', 'Zed']);
   });
+});
+
+it('starts again after its document could not be loaded [spec: simulation/starts-again]', async () => {
+  vi.stubGlobal('location', { origin: 'https://example.com' });
+  const document = { openapi: '3.1.0', info: { title: 'Books', version: '1' }, servers: [{ url: HOME }], paths: collection('/books') };
+  const load = vi.fn(async () => Response.json(document)).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  const send = simulatedFetch({ openapiDocUrl: 'https://example.com/openapi.json', adapter: undefined, server: HOME, onNotApplied: () => undefined, load });
+
+  await expect(send(new Request(`${HOME}/books`))).rejects.toThrow();
+  expect((await send(new Request(`${HOME}/books`))).status).toBe(200);
 });

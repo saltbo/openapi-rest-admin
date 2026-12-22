@@ -104,3 +104,48 @@ it('more actions than a menu holds open in a panel [spec: browsing/many-actions]
   expect(await page.findByText('12 actions')).toBeTruthy();
   expect(page.getByText('Act11')).toBeTruthy();
 });
+
+it('whatever changes something shows its request first [spec: actions/shows-its-request]', async () => {
+  const query = [{ name: 'password', in: 'query', schema: { type: 'string' } }];
+  const taking = { ...answers(person), requestBody: { content: { 'application/json': { schema: person } } } };
+  const paths = {
+    '/people': { get: listOf(person), post: taking, delete: { ...done, summary: 'Tidy up' } },
+    '/people/{id}': { get: answers(person), put: taking, delete: done },
+    '/people/{id}/labels/{label}': { put: { ...done, parameters: query, summary: 'Say hello' } },
+  };
+  const { page, user, changes } = open(paths, finished, '/r/people/1');
+  const shows = (request: string) => page.findByText(request);
+  const close = async () => user.click((await page.findAllByRole('button', { name: /^(Close|Cancel)$/ }))[0]);
+
+  await user.click(await page.findByRole('button', { name: 'Edit' }));
+  expect(await shows('PUT https://ada.example.com/people/1')).toBeTruthy();
+  await close();
+  await user.click(await page.findByRole('button', { name: 'Delete' }));
+  expect(await shows('DELETE https://ada.example.com/people/1')).toBeTruthy();
+  await close();
+  await user.click(await page.findByRole('button', { name: 'Say hello' }));
+  expect(await shows('PUT https://ada.example.com/people/1/labels/{label}')).toBeTruthy();
+  await user.type(page.getByRole('textbox', { name: /label/i }), 'a/b');
+  expect(await shows('PUT https://ada.example.com/people/1/labels/a%2Fb')).toBeTruthy();
+  await user.type(page.getByLabelText(/password/i), 'hidden');
+  expect(await shows('PUT https://ada.example.com/people/1/labels/a%2Fb?password=***')).toBeTruthy();
+  expect(changes()).toEqual([]);
+});
+
+it.each([
+  ['New', 'POST https://ada.example.com/people'],
+  ['Tidy up', 'DELETE https://ada.example.com/people'],
+])('on a list, %s shows its request first [spec: actions/shows-its-request]', async (name, request) => {
+  const paths = { '/people': { get: listOf(person), post: { ...answers(person), requestBody: { content: { 'application/json': { schema: person } } } }, delete: { ...done, summary: 'Tidy up' } } };
+  const { page, user, changes } = open(paths, finished);
+  await page.findByText('ada 1');
+  const button = page.queryByRole('button', { name: new RegExp(`^${name}`) });
+  if (button) await user.click(button);
+  else {
+    await user.click(page.getByRole('button', { name: 'More actions' }));
+    await user.click(await page.findByRole('menuitem', { name }));
+  }
+
+  expect(await page.findByText(request)).toBeTruthy();
+  expect(changes()).toEqual([]);
+});

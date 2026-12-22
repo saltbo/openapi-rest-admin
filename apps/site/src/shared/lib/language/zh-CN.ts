@@ -6,6 +6,7 @@ export const zhCN: Dictionary = {
   dataSource: '数据来源',
   simulated: '模拟数据',
   simulatedHint: '改动只在本页有效，刷新后恢复。',
+  notApplied: (names) => `此列表没有按 ${names} 筛选或处理，只有真实 API 才支持。`,
   real: '真实 API',
   realHint: '请求会发往这个 API 的服务器。',
   useReal: '改用真实 API',

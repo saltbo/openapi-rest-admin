@@ -1,6 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "first": ["/v2/droplets", "/v2/kubernetes/clusters", "/v2/apps", "/v2/databases", "/v2/domains", "/v2/volumes", "/v2/load_balancers", "/v2/vpcs", "/v2/account/keys", "/v2/projects"],
   "resources": {
     "/v2/spaces/keys": {
       "identifier": "access_key",
@@ -8,11 +9,15 @@
         "replace": "PUT /v2/spaces/keys/{access_key}",
         "update": "PATCH /v2/spaces/keys/{access_key}",
         "delete": "DELETE /v2/spaces/keys/{access_key}"
-      }
+      },
+      "title": "Spaces keys"
     },
-    "/v2/droplets": { "fields": { "order": ["id", "name", "status", "region", "size_slug", "memory", "vcpus", "created_at"] } },
+    "/v2/droplets": {
+      "fields": { "order": ["id", "name", "status", "region", "size_slug", "memory", "vcpus", "created_at"] },
+      "actions": { "delete": { "title": "Delete droplets by tag", "reachesAll": false } }
+    },
     "/v2/domains": { "fields": { "order": ["name", "ttl", "ip_address"] } },
-    "/v2/domains/{domain_name}/records": { "fields": { "order": ["id", "type", "name", "data", "ttl"] } },
+    "/v2/domains/{domain_name}/records": { "fields": { "order": ["id", "type", "name", "data", "ttl"] }, "title": "Domain records" },
     "/v2/databases": {
       "identifier": "id",
       "actions": {
@@ -23,12 +28,9 @@
       },
       "fields": { "order": ["id", "name", "engine", "version", "status", "region", "size", "num_nodes"] }
     },
-    "/v2/kubernetes/clusters": { "fields": { "order": ["id", "name", "status", "region", "version", "created_at"] } },
+    "/v2/kubernetes/clusters": { "fields": { "order": ["id", "name", "status", "region", "version", "created_at"] }, "title": "Kubernetes clusters" },
     "/v2/apps": { "fields": { "order": ["id", "region", "live_url", "tier_slug", "updated_at"] } },
-    "/v2/volumes": {
-      "fields": { "order": ["id", "name", "size_gigabytes", "region", "droplet_ids"] },
-      "actions": { "delete": { "reachesAll": false } }
-    },
+    "/v2/volumes": { "fields": { "order": ["id", "name", "size_gigabytes", "region", "droplet_ids"] }, "actions": { "delete": { "reachesAll": false } } },
     "/v2/snapshots": { "fields": { "order": ["id", "name", "resource_type", "size_gigabytes", "created_at"] } },
     "/v2/images": { "fields": { "order": ["id", "name", "distribution", "type", "public", "created_at"] } },
     "/v2/firewalls": {
@@ -45,23 +47,16 @@
       "actions": {
         "droplets": { "operation": "POST /v2/load_balancers/{lb_id}/droplets", "title": "Add droplets" },
         "removeDroplets": { "operation": "DELETE /v2/load_balancers/{lb_id}/droplets", "title": "Remove droplets" },
-        "forwarding_rules": { "operation": "POST /v2/load_balancers/{lb_id}/forwarding_rules", "title": "Add forwarding rules" },
-        "cache": { "reachesAll": true }
+        "forwarding_rules": { "operation": "POST /v2/load_balancers/{lb_id}/forwarding_rules", "title": "Add forwarding rules" }
       },
       "fields": { "order": ["id", "name", "status", "ip", "region", "size", "algorithm"] }
     },
-    "/v2/cdn/endpoints": {
-      "identifier": "id",
-      "actions": { "cache": { "reachesAll": true } }
-    },
-    "/v2/reserved_ips": { "identifier": "ip", "fields": { "order": ["ip", "region", "droplet", "locked"] } },
-    "/v2/reserved_ipv6": { "identifier": "ip" },
-    "/v2/tags": {
-      "identifier": "name",
-      "actions": { "resources": { "operation": "POST /v2/tags/{tag_id}/resources", "title": "Tag resources" } }
-    },
+    "/v2/cdn/endpoints": { "identifier": "id", "title": "CDN endpoints" },
+    "/v2/reserved_ips": { "identifier": "ip", "title": "Reserved IPs" },
+    "/v2/reserved_ipv6": { "identifier": "ip", "title": "Reserved IPv6 addresses" },
+    "/v2/tags": { "identifier": "name", "actions": { "resources": { "operation": "POST /v2/tags/{tag_id}/resources", "title": "Tag resources" } } },
     "/v2/projects": { "fields": { "order": ["id", "name", "environment", "purpose", "is_default"] } },
-    "/v2/vpcs": { "fields": { "order": ["id", "name", "region", "ip_range", "default"] } },
+    "/v2/vpcs": { "fields": { "order": ["id", "name", "region", "ip_range", "default"] }, "title": "VPCs" },
     "/v1/consent": { "actions": { "put": { "reachesAll": false } } },
     "/v2/gen-ai/agents/{uuid}/versions": { "actions": { "put": { "reachesAll": false } } },
     "/v2/gen-ai/workspaces/{workspace_uuid}/agents": { "actions": { "put": { "reachesAll": false } } },
@@ -80,17 +75,84 @@
       }
     },
     "/v2/harness-runtime/sessions/{session_id}/checkpoints": { "actions": { "rollback": { "title": "Roll back to checkpoint" } } },
-    "/v2/harness-runtime/triggers": { "actions": { "rotate-secret": { "title": "Rotate webhook secret" }, "webhook": { "title": "Receive signed trigger webhook" } } },
+    "/v2/harness-runtime/triggers": { "actions": { "rotate-secret": { "title": "Rotate webhook secret" } } },
     "/v2/harness-runtime/triggers/{trigger_id}/executions": { "actions": { "cancel": { "title": "Cancel execution" } } },
-    "/v2/harness-runtime/sessions/{session_id}/workspace/transfers": { "actions": { "part-upload-urls": { "title": "Get multipart upload URLs" } } },
-    "/v2/droplets/{droplet_id}/destroy_with_associated_resources": { "actions": { "dangerous": { "title": "Destroy droplet and all its resources" }, "selective": { "title": "Destroy droplet and chosen resources" } } },
-    "/v2/kubernetes/clusters/{cluster_id}/destroy_with_associated_resources": { "actions": { "dangerous": { "title": "Delete cluster and all its resources" }, "selective": { "title": "Delete cluster and chosen resources" } } },
+    "/v2/droplets/{droplet_id}/destroy_with_associated_resources": {
+      "actions": {
+        "dangerous": { "title": "Destroy droplet and all its resources" },
+        "selective": { "title": "Destroy droplet and chosen resources" }
+      }
+    },
+    "/v2/kubernetes/clusters/{cluster_id}/destroy_with_associated_resources": {
+      "actions": {
+        "dangerous": { "title": "Delete cluster and all its resources" },
+        "selective": { "title": "Delete cluster and chosen resources" }
+      }
+    },
     "/v2/databases/{database_cluster_uuid}/replicas": { "actions": { "promote": { "title": "Promote replica to primary" } } },
     "/v2/action-gateway/output-views": { "actions": { "preview": { "title": "Preview output view" } } },
     "/v2/sandboxes/{sandbox_id}/files/download": { "actions": { "cancel": { "title": "Cancel file download" } } },
-    "/v2/sandboxes/{sandbox_id}/files/upload": { "actions": { "cancel": { "title": "Cancel file upload" }, "commit": { "title": "Commit file upload" } } },
+    "/v2/sandboxes/{sandbox_id}/files/upload": {
+      "actions": {
+        "cancel": { "title": "Cancel file upload" },
+        "commit": { "title": "Commit file upload" }
+      }
+    },
     "/v2/sandboxes/{sandbox_id}/commands": { "actions": { "signal": { "title": "Send signal to command" } } },
-    "/v2/sandboxes/{sandbox_id}/exec": { "actions": { "kill": { "title": "Kill exec command" } } }
+    "/v2/sandboxes/{sandbox_id}/exec": { "actions": { "kill": { "title": "Kill exec command" } } },
+    "/v2/add-ons/saas": { "title": "Add-on resources", "identifier": "uuid" },
+    "/v2/databases/{database_cluster_uuid}/dbs": { "title": "Databases in a cluster", "identifier": "name" },
+    "/v2/droplets/autoscale": { "title": "Autoscale pools", "identifier": "id" },
+    "/v2/floating_ips": { "title": "Floating IPs", "identifier": "ip" },
+    "/v2/functions/namespaces": { "title": "Function namespaces", "identifier": "namespace" },
+    "/v2/vpc_peerings": { "title": "VPC peerings" },
+    "/v2/vpcs/{vpc_id}/peerings": { "title": "VPC peerings" },
+    "/v2/vpc_nat_gateways": { "title": "VPC NAT gateways" },
+    "/v2/nfs": { "title": "NFS shares" },
+    "/v2/microvms": { "title": "MicroVMs" },
+    "/v2/action-gateway/mcp-servers": { "title": "MCP servers" },
+    "/v2/1-clicks": { "title": "1-Click applications" },
+    "/v2/gen-ai/agents/{agent_uuid}/api_keys": { "title": "API keys" },
+    "/v2/gen-ai/models/api_keys": { "title": "API keys" },
+    "/v2/dedicated-inferences/gpu-model-config": { "title": "GPU model config" },
+    "/v2/byoip_prefixes": { "title": "BYOIP prefixes" },
+    "/v2/byoip_prefixes/{byoip_prefix_uuid}/ips": { "title": "IP addresses" },
+    "/v2/spaces/keys/{access_key}": { "title": "Spaces key by access key" },
+    "/v2/registries/{registry_name}/repositoriesV2": { "title": "Repositories" },
+    "/v2/account": { "title": "Account" },
+    "/v2/account/keys": { "title": "SSH keys", "fields": { "order": ["name", "id", "fingerprint"] } },
+    "/v2/databases/{database_cluster_uuid}/config": { "title": "Cluster configuration" },
+    "/v2/databases/{database_cluster_uuid}/online-migration": { "title": "Online migration" },
+    "/v2/databases/{database_cluster_uuid}/firewall": { "title": "Trusted sources" },
+    "/v2/vector-databases/{id}/backups/{backup_id}/restore": { "title": "Restore status" },
+    "/v2/droplets/{droplet_id}/destroy_with_associated_resources/status": { "title": "Destruction status" },
+    "/v2/harness-runtime/sessions/{session_id}/ingress": { "title": "Ingress URL" },
+    "/v2/insights/query/{region}/prom/api/v1/query": { "title": "Instant PromQL query" },
+    "/v2/databases/{database_cluster_uuid}/logsink": { "identifier": "sink_id" },
+    "/v2/monitoring/sinks/destinations": { "identifier": "id" },
+    "/v2/monitoring/sinks": { "identifier": "id" },
+    "/v2/partner_network_connect/attachments": { "identifier": "id" },
+    "/v2/vpcs/{vpc_uuid}/subnets": { "identifier": "id" },
+    "/v2/vpcs/{vpc_uuid}/subnets/{subnet_uuid}/routes": { "identifier": "id" },
+    "/v2/registries/{registry_name}/repositories/{repository_name}/tags": { "identifier": "tag" },
+    "/v2/registries/{registry_name}/repositories/{repository_name}/digests": { "identifier": "digest" },
+    "/v2/action-gateway/mcp-servers/{server_ref}/tools": { "actions": { "put": { "title": "Set enabled tools" } } }
   },
-  "leaveOut": ["/<upload_url>"]
+  "leaveOut": {
+    "/<upload_url>": "It stands for an address that another answer gives, and is not an address of this API.",
+    "/v2/registry": "DigitalOcean has deprecated it. Use the registries instead.",
+    "/v2/registry/*": "DigitalOcean has deprecated it. Use the registries instead.",
+    "/v2/action-gateway/sessions": "DigitalOcean has deprecated it. Use the endpoints of the gateway instead.",
+    "/v2/action-gateway/sessions/*": "DigitalOcean has deprecated it. Use the endpoints of the gateway instead.",
+    "*/node_pools/*/recycle": "DigitalOcean has deprecated it. Delete a node of the pool instead.",
+    "/v2/harness-runtime/auth/*/poll": "It only tells the client that started a login whether it has finished.",
+    "*/webhook": "The external system of a trigger calls it with a signed request. A person does not.",
+    "*/part-upload-urls": "It hands out signed addresses so that a client can upload the parts of a file directly.",
+    "/v2/microvms/*/console": "It opens a WebSocket to a shell, which a page cannot use.",
+    "/v2/microvms/*/port_forward": "It opens a WebSocket tunnel to a port, which a page cannot use.",
+    "/v2/harness-runtime/sessions/*/port-forward/*": "It opens a WebSocket tunnel to a port, which a page cannot use.",
+    "/v2/sandboxes/*/commands/*/stream": "It streams output as it happens instead of answering once.",
+    "/v2/sandboxes/*/exec/*/stream": "It streams output as it happens instead of answering once.",
+    "/v2/sandboxes/*/files/watch": "It streams changes until the client disconnects."
+  }
 }

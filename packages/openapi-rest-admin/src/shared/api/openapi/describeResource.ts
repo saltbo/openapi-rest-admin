@@ -4,7 +4,7 @@ import type { Address } from './addresses';
 import { identifyRecords } from './identifier';
 import { countsFromZero, findMore, readPagination } from './pagination';
 import type { SchemaReader } from './SchemaReader';
-import type { ApiOperation, ApiParameter, Identifier, Operations, Pagination, Resource, ResourceKind, Schema, SchemaSource } from './types';
+import type { ApiOperation, ApiParameter, ContentForm, Identifier, Operations, Pagination, Resource, ResourceKind, Schema, SchemaSource } from './types';
 
 const EXPANDED_LEVELS = 3;
 
@@ -28,10 +28,12 @@ export interface Description {
   listAt?: string[];
   recordAt?: string[];
   recordsAreListed?: boolean;
+  valueField?: string;
+  content?: ContentForm;
 }
 
 export function describeResource(description: Description, reader: SchemaReader, rules: AdapterRules): Place {
-  const { id, kind, name, title, address, source, operations, parameter, declaration, listAt = [], recordAt = null, recordsAreListed = false } = description;
+  const { id, kind, name, title, address, source, operations, parameter, declaration, listAt = [], recordAt = null, recordsAreListed = false, valueField, content } = description;
   const settings = rules.settingsOf(id);
   const { defaults } = rules;
   const record = reader.readRecord(source);
@@ -59,10 +61,12 @@ export function describeResource(description: Description, reader: SchemaReader,
     get schema() {
       return (expanded ??= arrange(reader.expandRecord(source, EXPANDED_LEVELS), shown, first.length > 0));
     },
-    identifier: kind === 'object' ? onlyOne(id, rules) : identify(id, { reader, rules, source, name, parameter }),
+    identifier: kind !== 'records' ? onlyOne(id, rules) : identify(id, { reader, rules, source, name, parameter }),
     listAt,
     recordAt,
     pagination: pageList(id, operations.list, reader, rules),
+    ...(valueField !== undefined && { valueField }),
+    ...(content && { content }),
   };
   return { resource, address, record, recordsAreListed };
 }

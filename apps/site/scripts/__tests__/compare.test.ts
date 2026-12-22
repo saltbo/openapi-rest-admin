@@ -23,7 +23,8 @@ it('a measurement holds what the admin finds in a document, and what it leaves o
       '/orders': { get: answers({ type: 'array', items: order }) },
       '/orders/{id}': { parameters: [id], get: answers(order) },
       '/orders/{id}/cancel': { parameters: [id], post: { responses: {} } },
-      '/words/{word}': { get: answers({ type: 'string' }) },
+      '/words': { get: answers({ type: 'string' }) },
+      '/changes': { get: { responses: { 200: { description: 'OK', content: { 'text/event-stream': { schema: { type: 'string' } } } } } } },
       '/notes': { get: answers({ type: 'array', items: { type: 'object', properties: { text: { type: 'string' } } } }) },
       '/notes/{key}': { parameters: [{ ...id, name: 'key' }], delete: { responses: {} } },
     },
@@ -32,16 +33,17 @@ it('a measurement holds what the admin finds in a document, and what it leaves o
   expect(await measure(document)).toEqual({
     version: '7',
     isAdapted: false,
-    identifiers: { '/orders': 'id', '/notes': null },
-    fields: { '/orders': 2, '/notes': 1 },
+    identifiers: { '/orders': 'id', '/words': null, '/notes': null },
+    fields: { '/orders': 2, '/words': 0, '/notes': 1 },
     covered: {
       'GET /orders': 'list of /orders',
       'GET /orders/{id}': 'read of /orders',
       'POST /orders/{id}/cancel': 'cancel of a record in /orders',
+      'GET /words': 'read of /words',
       'GET /notes': 'list of /notes',
       'DELETE /notes/{key}': 'delete of /notes',
     },
-    leftOut: { 'GET /words/{word}': expect.any(String) },
+    leftOut: { 'GET /changes': 'endless-answer' },
   });
   expect(await measure(document, { version: 1 })).toMatchObject({ isAdapted: true });
 });

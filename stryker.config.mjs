@@ -1,13 +1,13 @@
-import { projectOf } from './vitest.mutation.config.mjs';
+import { apiParts, projectOf } from './vitest.mutation.config.mjs';
 
 const unit = process.env.MUTATE_UNIT;
 const project = projectOf(unit);
-const PRODUCT = { api: 'src/shared/api/**', features: 'src/features/**' };
+const SOURCE = '*.{ts,tsx}';
 const within = {
-  api: [PRODUCT.api],
-  features: [PRODUCT.features],
-  interface: ['src/**', ...Object.values(PRODUCT).map((part) => `!${part}`)],
+  features: [`src/features/**/${SOURCE}`],
+  interface: [`src/**/${SOURCE}`, `!src/features/**/${SOURCE}`, `!src/shared/api/**/${SOURCE}`],
 };
+const parts = apiParts(unit) ?? within[unit] ?? [`{src,scripts}/**/${SOURCE}`];
 
 const isStyle = ({ node }) =>
   (node.type === 'JSXAttribute' && /^class(es|Name)$/.test(node.name.name)) || (node.type === 'CallExpression' && ['cn', 'cva'].includes(node.callee.name));
@@ -23,7 +23,7 @@ export default {
   testRunner: 'vitest',
   vitest: { configFile: 'vitest.mutation.config.mjs', related: false },
   mutate: [
-    ...(within[unit] ?? ['{src,scripts}/**']).map((part) => part.replace(/^(!?)(.*)$/, `$1${project}/$2/*.{ts,tsx}`)),
+    ...parts.map((part) => part.replace(/^(!?)/, `$1${project}/`)),
     '!**/__tests__/**',
     '!**/*.d.ts',
     '!**/shared/lib/language/{en,zh-CN}.ts',

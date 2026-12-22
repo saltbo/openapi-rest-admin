@@ -10,6 +10,7 @@ import { FormFooter } from './FormFooter';
 import { describeForm, describesNoFields } from './formSchema';
 import { GivenOnce } from './GivenOnce';
 import { LeaveGuard } from './LeaveGuard';
+import { RequestLine } from './RequestLine';
 import { SendProblem } from './SendProblem';
 import { useChange } from './useChange';
 import { type GivenValue, valuesGivenOnce } from './valuesGivenOnce';
@@ -78,6 +79,7 @@ export function CreatePanel({ resource, role = 'create', page, onClose }: Create
         onChange={() => (hasChanges.current = true)}
         onSubmit={(body) => create.mutate({ body: operation.requestBody ? (body ?? {}) : undefined })}
       >
+        <RequestLine resource={resource} page={page} use={role} />
         <FormFooter submit={t.create} isSending={create.isPending} onCancel={close} />
       </BodyForm>
       <LeaveGuard hasChanges={hasChanges} />

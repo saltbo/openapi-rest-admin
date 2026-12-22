@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
+import { titleOfTag } from '~/shared/lib/names';
 import { answers, listOf, person, readPaths } from '~/shared/api/openapi/__tests__/sampleApi';
-import { findActionGroups, findResources, groupByTag, indexActions, indexResources } from '../resourceIndex';
+import { findActionGroups, findResources, groupByTag, indexActions, indexResources, standsAlone } from '../resourceIndex';
 
 const tagged = (tag: string) => ({ get: listOf(person, { tags: [tag] }) });
 const entries = indexResources(
@@ -35,6 +36,19 @@ it('keeps many single objects of a tag apart from its records, and a few beside 
   ]);
 });
 
+it('starts with what the adapter puts first, apart from its tag [spec: adapters/what-comes-first]', () => {
+  const paths = { '/codes': tagged('Codes'), '/logs': tagged('Work'), '/projects': tagged('Work'), '/tasks': tagged('Work') };
+  const groups = groupByTag(indexResources(readPaths(paths, {}, { version: 1, first: ['/tasks', '/projects'] }).resources), []);
+
+  expect(groups.map((group) => [group.tag, group.entries.map(({ title }) => title), standsAlone(group)])).toEqual([
+    ['Work', ['Tasks'], true],
+    ['Work', ['Projects'], true],
+    ['Codes', ['Codes'], true],
+    ['Work', ['Logs'], false],
+  ]);
+  expect(new Set(groups.map(({ key }) => key)).size).toBe(4);
+});
+
 it('finds a resource by name, address, and tag, also one under a record', () => {
   expect(found('dns')).toEqual(['/accounts/dns_settings', '/zones/{id}/dns_records']);
   expect(found('zones')).toEqual(['/zones', '/zones/{id}/dns_records']);
@@ -52,4 +66,8 @@ it('finds the actions of a tag that belong to no resource, beside its resources 
     ['Session', 0, 1],
   ]);
   expect(findActionGroups(actions, 'log in').map(({ tag }) => tag)).toEqual(['Session']);
+});
+
+it('writes a tag that is an identifier as words, and leaves one that a person wrote', () => {
+  expect(['core_v1', 'flowcontrolApiserver_v1', 'Load Balancers', 'DNS', 'fine-tuning jobs'].map(titleOfTag)).toEqual(['Core v1', 'Flowcontrol Apiserver v1', 'Load Balancers', 'DNS', 'Fine tuning jobs']);
 });
