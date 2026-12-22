@@ -32,6 +32,18 @@ const mistakes = (read: () => unknown) => {
 };
 
 describe('an adapter', () => {
+  it('says which credentials the API takes [spec: adapters/credentials-of-the-api]', () => {
+    const securitySchemes = { key: { type: 'apiKey', in: 'header', name: 'Authorization' }, old: { type: 'apiKey', in: 'query', name: 'token' }, basic: { type: 'http', scheme: 'basic' } };
+    const inside = { 'x-admin-version': 1, 'x-admin-securitySchemes': { basic: null } };
+    const { securitySchemes: known } = readPaths(paths, { components: { securitySchemes }, ...inside }, {
+      version: 1,
+      securitySchemes: { key: { type: 'http', scheme: 'bearer', description: 'A token' }, old: null, more: { type: 'apiKey', in: 'header', name: 'X-More' } },
+    });
+
+    expect(known).toEqual({ key: { type: 'bearer', description: 'A token' }, more: { type: 'apiKey', in: 'header', parameter: 'X-More', description: undefined } });
+  });
+
+
   it('gives Petstore 3 its pets, in the document and apart from it [spec: adapters/in-the-document-or-apart]', () => {
     const { resources: rules, version } = petstoreAdapter;
     const apart = describeApi(readDocumentObject(petstore), null, petstoreAdapter);

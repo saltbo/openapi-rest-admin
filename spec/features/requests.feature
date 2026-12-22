@@ -52,3 +52,17 @@ Feature: Requests
     Given a page that supplies its own way to send requests
     When the admin reads the document and the API
     Then every request goes through what the page supplied
+
+  @requests/object-in-a-form-in-parts @unit
+  Scenario: An object in a form of parts does not arrive as a file
+    Given an operation that takes a form in parts with a file and an object
+    When the admin sends both
+    Then the file arrives with its name
+    And the object arrives as a value of its own type, or field by field where the document says so
+
+  @requests/long-numbers-kept @unit
+  Scenario: A number that is too long to calculate with keeps every digit
+    Given a record whose identifier is such a number
+    When a person opens the record, changes it, and saves it
+    Then the record they opened is the one that is changed
+    And the number that is sent back has the digits it came with

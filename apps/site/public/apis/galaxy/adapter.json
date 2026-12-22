@@ -1,8 +1,10 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "securitySchemes": { "apiKeyCookie": null },
   "resources": {
     "/planets": {
+      "pagination": { "style": "offset", "parameter": "offset", "sizeParameter": "limit" },
       "actions": { "image": { "title": "Upload an image" } },
       "fields": { "order": ["id", "name", "type", "habitabilityIndex", "discoveredAt", "description"] }
     }

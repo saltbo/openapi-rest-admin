@@ -12,6 +12,20 @@ import { type AskedValue, ValueForm } from '~/shared/ui/value-form';
 export function ConnectionSettings() {
   const t = useText();
   const { connection } = useApi();
+  return (
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-4">
+        {connection.asksForCredentials && <h3 className="font-medium">{t.server}</h3>}
+        <ServerForm />
+      </section>
+      {connection.asksForCredentials && <Credentials />}
+    </div>
+  );
+}
+
+function Credentials() {
+  const t = useText();
+  const { connection } = useApi();
   const { origins } = connection;
   const [chosenOrigin, setChosenOrigin] = useState<string>();
   const sendToId = useId();
@@ -19,35 +33,29 @@ export function ConnectionSettings() {
   const schemes = Object.entries(connection.securitySchemes);
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-4">
-        <h3 className="font-medium">{t.server}</h3>
-        <ServerForm />
-      </section>
-      <section className="flex flex-col gap-4">
-        <h3 className="font-medium">{t.credentials}</h3>
-        {schemes.length === 0 && <p className="text-muted-foreground">{t.noSchemes}</p>}
-        {schemes.length > 0 && !origin && <p className="text-muted-foreground">{t.chooseServerFirst}</p>}
-        {schemes.length > 0 && origin && (
-          <>
-            <p className="text-muted-foreground wrap-anywhere">{t.credentialsStay(origin)}</p>
-            {origins.length > 1 && (
-              <Field>
-                <FieldLabel htmlFor={sendToId}>{t.sendCredentialsTo}</FieldLabel>
-                <NativeSelect id={sendToId} className="w-full" value={origin} onChange={(event) => setChosenOrigin(event.target.value)}>
-                  {origins.map((value) => (
-                    <NativeSelectOption key={value}>{value}</NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </Field>
-            )}
-            {schemes.map(([name, scheme]) => (
-              <CredentialEntry key={`${origin} ${name}`} origin={origin} name={name} scheme={scheme} />
-            ))}
-          </>
-        )}
-      </section>
-    </div>
+    <section className="flex flex-col gap-4">
+      <h3 className="font-medium">{t.credentials}</h3>
+      {schemes.length === 0 && <p className="text-muted-foreground">{t.noSchemes}</p>}
+      {schemes.length > 0 && !origin && <p className="text-muted-foreground">{t.chooseServerFirst}</p>}
+      {schemes.length > 0 && origin && (
+        <>
+          <p className="text-muted-foreground wrap-anywhere">{t.credentialsStay(origin)}</p>
+          {origins.length > 1 && (
+            <Field>
+              <FieldLabel htmlFor={sendToId}>{t.sendCredentialsTo}</FieldLabel>
+              <NativeSelect id={sendToId} className="w-full" value={origin} onChange={(event) => setChosenOrigin(event.target.value)}>
+                {origins.map((value) => (
+                  <NativeSelectOption key={value}>{value}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          )}
+          {schemes.map(([name, scheme]) => (
+            <CredentialEntry key={`${origin} ${name}`} origin={origin} name={name} scheme={scheme} />
+          ))}
+        </>
+      )}
+    </section>
   );
 }
 

@@ -69,7 +69,19 @@ describe('bodies [spec: requests/body-as-declared]', () => {
     expect(request.headers['content-type']).toMatch(/^multipart\/form-data; boundary=/);
     expect([...form.keys()]).toEqual(['name', 'tags', 'tags', 'more', 'file']);
     expect(form.getAll('tags')).toEqual(['a', 'b']);
-    expect((form.get('more') as Blob).type).toBe('application/json');
+    expect(form.get('more')).toBe('{"a":1}');
+  });
+
+  it('an object among the parts is no file [spec: requests/object-in-a-form-in-parts]', async () => {
+    const file = new File(['x'], 'a "b".png', { type: 'image/png' });
+    const encoding = { nested: { style: 'deepObject', explode: true } };
+    const request = await send({ 'multipart/form-data': { schema: person, encoding } }, { more: { a: 1 }, nested: { b: 2 }, file });
+    const form = request.body as FormData;
+
+    expect(request.parts).toContain('name="more"\r\nContent-Type: application/json\r\n\r\n{"a":1}\r\n');
+    expect(request.parts!.match(/filename=/g)).toHaveLength(1);
+    expect(form.get('nested[b]')).toBe('2');
+    expect(form.get('file')).toMatchObject({ name: 'a "b".png', type: 'image/png', size: 1 });
   });
 
   it('Stripe and Twilio receive forms', async () => {
@@ -262,6 +274,37 @@ describe('refusals [spec: requests/reasons-in-any-shape]', () => {
     expect(await refuse(new Response('{', { headers: { 'content-type': 'application/json' } }))).toMatchObject({ status: 200, message: 'The response could not be read as JSON.' });
     const kit = connect(read({ paths: { '/people': { get: listOf(person) } } }), [() => json({ people: [] })]);
     await expect(kit.client.list(kit.resource('/people'), { pageSize: 1 })).rejects.toMatchObject({ status: 200, message: 'The document says that the response has a list, and it has none.' });
+  });
+});
+
+describe('long numbers [spec: requests/long-numbers-kept]', () => {
+  const answer = '{"id":9223372000001089349,"name":"9223372000001089350","price":1.50,"count":7}';
+  const big = '9223372000001089349';
+  const record = { ...answers(person), parameters: [{ name: 'id', in: 'path', required: true, schema: {} }] };
+  const paths = { '/people': { get: listOf(person) }, '/people/{id}': { get: record, put: { ...record, requestBody: { content: { 'application/json': { schema: person } } } } } };
+
+  it('address the record they came from, and go back as they were', async () => {
+    const kit = connect(read({ paths }), [`[${answer}]`, answer].map((text) => () => new Response(text, { headers: { 'content-type': 'application/json' } })));
+    const people = kit.resource('/people');
+    const [listed] = (await kit.client.list(people, { pageSize: 10 })).records;
+    expect(listed).toEqual({ id: big, name: '9223372000001089350', price: 1.5, count: 7 });
+
+    const opened = await kit.client.read(people, people.operations.read!, { path: { id: listed.id } });
+    await kit.client.send(people.operations.replace!, { path: { id: opened.id }, body: { ...opened, tags: [big] } });
+
+    expect(kit.sent[1].url).toBe(`${HOME}/people/${big}`);
+    expect(kit.sent[2].body).toBe(`{"id":${big},"name":"9223372000001089350","price":1.5,"count":7,"tags":["${big}"]}`);
+  });
+
+  it.each(['application/json', 'multipart/form-data'])('are numbers again wherever %s takes one', async (type) => {
+    const owner = { type: 'object', properties: { id: { type: 'integer' } } };
+    const schema = { type: 'object', properties: { owner: { oneOf: [owner, { type: 'object', properties: { name: { type: 'string' } } }] }, owners: { type: 'array', items: owner } } };
+    const kit = connect(read({ paths: { '/people': { get: listOf(person), post: { ...answers(person), requestBody: { content: { [type]: { schema } } } } } } }));
+
+    await kit.client.send(kit.resource('/people').operations.create!, { body: { owner: { id: big }, owners: [{ id: big }] } });
+
+    const { body, parts = body } = kit.sent[0];
+    expect(String(parts).split(`{"id":${big}}`)).toHaveLength(3);
   });
 });
 

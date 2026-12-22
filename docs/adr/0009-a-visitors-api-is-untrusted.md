@@ -9,7 +9,7 @@ The site opens an API from a document and an adapter that a visitor gives, and l
 
 ## Decision
 
-**A link opens a page that says where it leads, and nothing is loaded until the visitor agrees.** The page names the document, says whether there is an adapter, and shows the one address that requests and credentials go to. A link cannot open the admin directly: `/own` shows only what this tab was given at `/try`.
+**A link opens a page that says where it leads, and nothing is loaded until the visitor agrees.** The page names the document, says whether there is an adapter, and shows the one address that requests and credentials go to. A link cannot open the admin directly: `/own` shows only what this tab was given at `/try`. `/try?api=<preset>` uses the site's own document and adapter, and the visitor types the address of the server, so such a link cannot carry one.
 
 **The address of the API is part of the trial, and it overrides the document.** It is passed to the admin as `server`. Otherwise a document could change its servers after the visitor had looked.
 

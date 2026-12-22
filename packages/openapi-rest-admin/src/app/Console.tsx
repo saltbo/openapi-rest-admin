@@ -39,7 +39,7 @@ export function createConsole({ title, introduction, oidc, services }: ConsoleCo
     const send = code?.fetch ?? (forwarded ? forwardedFetch(`${home}forward/${id}`) : undefined);
     const usesSignIn = way === 'oidc';
     return createService(
-      { siteTitle: name, openapiDocUrl, adapter, server, fetch: send, hooks: code?.hooks },
+      { siteTitle: name, openapiDocUrl, adapter, server, fetch: send, hooks: code?.hooks, asksForCredentials: code?.asksForCredentials },
       usesSignIn ? sharedSession(auth, server) : NO_SESSION,
       usesSignIn,
     );

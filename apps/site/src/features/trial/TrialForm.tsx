@@ -1,22 +1,17 @@
 import { cn } from 'cn';
-import type { Adapter, Api } from 'openapi-rest-admin';
 import { type FormEvent, useId, useState } from 'react';
 import { useText } from '~/shared/lib/language';
 import { Button, buttonVariants } from '~/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '~/shared/ui/field';
 import { Input } from '~/shared/ui/input';
 import { Textarea } from '~/shared/ui/textarea';
-import { openDocument } from './openDocument';
+import { explain, fieldOf } from './explain';
+import { openDocument, type OpenedDocument } from './openDocument';
+import { ServerField } from './ServerForm';
 import { readAdapter, readDocumentAddress, readServer, type Trial, type TrialDocument, TrialProblem } from './trial';
 
-interface Opened {
-  document: TrialDocument;
-  adapter?: Adapter;
-  api: Api;
-}
-
 export function TrialForm({ onOpen }: { onOpen: (trial: Trial) => void }) {
-  const [opened, setOpened] = useState<Opened>();
+  const [opened, setOpened] = useState<OpenedDocument>();
   const [address, setAddress] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [adapterText, setAdapterText] = useState('');
@@ -34,7 +29,7 @@ interface DocumentStepProps {
   setFile: (file: File | null) => void;
   adapterText: string;
   setAdapterText: (text: string) => void;
-  onRead: (opened: Opened) => void;
+  onRead: (opened: OpenedDocument) => void;
 }
 
 function DocumentStep({ address, setAddress, file, setFile, adapterText, setAdapterText, onRead }: DocumentStepProps) {
@@ -138,7 +133,7 @@ function DocumentStep({ address, setAddress, file, setFile, adapterText, setAdap
   );
 }
 
-function RecordsStep({ opened, onBack, onOpen }: { opened: Opened; onBack: () => void; onOpen: (trial: Trial) => void }) {
+function RecordsStep({ opened, onBack, onOpen }: { opened: OpenedDocument; onBack: () => void; onOpen: (trial: Trial) => void }) {
   const t = useText();
   const id = useId();
   const { document, adapter, api } = opened;
@@ -175,27 +170,7 @@ function RecordsStep({ opened, onBack, onOpen }: { opened: Opened; onBack: () =>
           ))}
         </FieldSet>
         {!isSimulated && (
-          <Field data-invalid={error ? true : undefined}>
-            <FieldLabel htmlFor={`${id}-server`}>{t.server}</FieldLabel>
-            <Input
-              id={`${id}-server`}
-              type="url"
-              list={`${id}-servers`}
-              value={server}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={`${id}-server-hint`}
-              onChange={(event) => setServer(event.target.value)}
-            />
-            <datalist id={`${id}-servers`}>
-              {addresses.map((choice) => (
-                <option key={choice} value={choice} />
-              ))}
-            </datalist>
-            <div id={`${id}-server-hint`} className="flex flex-col gap-1">
-              <FieldDescription>{t.serverHint}</FieldDescription>
-              {error && <FieldError>{explain(error, t.problems)}</FieldError>}
-            </div>
-          </Field>
+          <ServerField value={server} onChange={setServer} suggested={addresses} hint={t.serverHint} problem={error && explain(error, t.problems)} />
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="submit">{t.openAdmin}</Button>
@@ -206,14 +181,4 @@ function RecordsStep({ opened, onBack, onOpen }: { opened: Opened; onBack: () =>
       </FieldGroup>
     </form>
   );
-}
-
-const fieldOf = (error: Error) => {
-  if (error instanceof TrialProblem) return error.field;
-  return error.name === 'AdapterError' ? 'adapter' : 'document';
-};
-
-function explain(error: Error, problems: Parameters<TrialProblem['explain']>[0]): string {
-  if (error instanceof TrialProblem) return error.explain(problems);
-  return fieldOf(error) === 'adapter' ? problems.adapterMisfit(error.message) : problems.notADocument(error.message);
 }

@@ -103,3 +103,9 @@ Feature: Adapters
     When the admin calls the API
     Then the API receives the request as that code changed it
     And the admin reads the response as that code changed it
+
+  @adapters/credentials-of-the-api @unit
+  Scenario: An adapter says which credentials an API takes
+    Given a document that leaves out a way to authenticate, or describes one that people cannot use as it stands
+    When an adapter adds the way, replaces it, or leaves it out
+    Then the admin asks for the credentials as the adapter says

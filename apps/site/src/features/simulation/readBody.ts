@@ -24,16 +24,11 @@ function readForm(text: string, requestBody: Operation['requestBody']): Fields {
   return fields;
 }
 
-async function readParts(form: FormData): Promise<Fields> {
+function readParts(form: FormData): Fields {
   const parts: Fields = {};
   for (const name of new Set(form.keys())) {
-    const values = await Promise.all(form.getAll(name).map(readPart));
+    const values = form.getAll(name).map((part) => (typeof part === 'string' ? part : part.name));
     parts[name] = values.length === 1 ? values[0] : values;
   }
   return parts;
-}
-
-async function readPart(part: FormDataEntryValue): Promise<unknown> {
-  if (typeof part === 'string') return part;
-  return part.type === 'application/json' ? JSON.parse(await part.text()) : part.name;
 }

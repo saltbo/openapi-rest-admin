@@ -50,6 +50,21 @@ export function readPage(resource: Resource, position: PagePosition, pageSize: n
   return { records: answer.records, pageSize, isNumbered, ...(hasTotal && { total }), ...(typeof next === 'string' ? { deadEnd: next } : next && { next }) };
 }
 
+export function pageOfWhole<T>(answer: ResourcePage<T>, position: PagePosition, pageSize: number): ResourcePage<T> | undefined {
+  const total = answer.records.length;
+  const isPart = answer.next || answer.deadEnd || (answer.total ?? total) > total;
+  if (isPart || !('page' in position)) return undefined;
+  if (total <= pageSize && position.page === 1) return answer;
+  const end = position.page * pageSize;
+  return {
+    records: answer.records.slice(end - pageSize, end),
+    total,
+    pageSize,
+    isNumbered: true,
+    ...(end < total && { next: { page: position.page + 1 } }),
+  };
+}
+
 function findNext(resource: Resource, position: PagePosition, pageSize: number, answer: PageAnswer, total?: number): PagePosition | DeadEnd | undefined {
   const { pagination } = resource;
   const saysWhere = pagination.isDeclared && (pagination.style === 'none' || pagination.nextAt || (pagination.totalAt && pagination.style !== 'cursor'));

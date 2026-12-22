@@ -8,6 +8,7 @@ export interface ApiSource {
   fetch?: typeof fetch;
   adapter?: string | Adapter;
   hooks?: RequestHooks;
+  asksForCredentials?: boolean;
 }
 
 export interface OpenedApi {
@@ -17,10 +18,10 @@ export interface OpenedApi {
 }
 
 export async function openApi(source: ApiSource, session: SessionSource): Promise<OpenedApi> {
-  const { openapiDocUrl, server, fetch: send = globalThis.fetch, adapter, hooks } = source;
+  const { openapiDocUrl, server, fetch: send = globalThis.fetch, adapter, hooks, asksForCredentials } = source;
   const request = (target: string | Request) => send.call(globalThis, target);
   const parser = new OpenAPIDocumentParser();
   await parser.parseDocument(openapiDocUrl, adapter, request);
-  const connection = new ApiConnection(parser.getApi(), session, server);
+  const connection = new ApiConnection(parser.getApi(), session, server, asksForCredentials);
   return { parser, connection, client: new ApiClient(connection, request, hooks) };
 }

@@ -84,7 +84,7 @@ The page's content security policy allows `'unsafe-eval'` for scripts, because f
 
 ## In a Page of Your Own
 
-`createConsoleInterface` from the npm package shows the same console in any page. It takes the configuration or its address, and the options `basename` and `codeOf`, which gives [code](ADAPTERS.md#changing-requests-and-responses-with-code) for a service:
+`createConsoleInterface` from the npm package shows the same console in any page. It takes the configuration or its address, and the options `basename` and `codeOf`, which gives [code](ADAPTERS.md#changing-requests-and-responses-with-code) for a service, and says with `asksForCredentials: false` that the page takes care of its credentials:
 
 ```javascript
 import { createConsoleInterface } from 'openapi-rest-admin';

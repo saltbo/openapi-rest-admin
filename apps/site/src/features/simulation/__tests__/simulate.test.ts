@@ -303,8 +303,8 @@ describe('what was entered', () => {
 
   it('is kept when it comes as a form in parts [spec: simulation/kept-as-entered]', async () => {
     const { call } = await open(collection('/books', { mediaType: 'multipart/form-data' }));
-    const part = (name: string, value: string, type = '') => `--parts-of-the-form-of-one-book\r\nContent-Disposition: form-data; name="${name}"${type}\r\n\r\n${value}\r\n`;
-    const form = [part('title', 'Emma'), part('pages', '320'), part('tags', '["a","b"]', '; filename="blob"\r\nContent-Type: application/json'), '--parts-of-the-form-of-one-book--\r\n'].join('');
+    const part = (name: string, value: string) => `--parts-of-the-form-of-one-book\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
+    const form = [part('title', 'Emma'), part('pages', '320'), part('tags', 'a'), part('tags', 'b'), '--parts-of-the-form-of-one-book--\r\n'].join('');
 
     expect((await call('POST', '/books', form)).body).toMatchObject({ title: 'Emma', pages: 320, tags: ['a', 'b'] });
   });

@@ -12,6 +12,13 @@
       "description": "The version of this format.",
       "const": 1
     },
+    "securitySchemes": {
+      "description": "Security schemes beside those of the document, written as OpenAPI writes them. One with the name of a scheme in the document replaces it, and null leaves that one out.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/securityScheme"
+      }
+    },
     "defaults": {
       "description": "Rules for every resource they fit. A rule of a resource wins over them.",
       "type": "object",
@@ -386,6 +393,62 @@
       "else": {
         "required": [
           "parameter"
+        ]
+      }
+    },
+    "securityScheme": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "apiKey",
+            "http"
+          ]
+        },
+        "in": {
+          "enum": [
+            "header",
+            "query",
+            "cookie"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scheme": {
+          "enum": [
+            "basic",
+            "bearer"
+          ]
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "type": {
+            "const": "apiKey"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "in",
+          "name"
+        ]
+      },
+      "else": {
+        "required": [
+          "scheme"
         ]
       }
     }

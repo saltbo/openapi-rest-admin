@@ -37,11 +37,11 @@ An API follows the conventions when its document shows the following.
 
 **The identifier is the field that the address parameter names.** `{id}` names `id`. `{userId}` names `userId`, or else `id`, because the rest of the name is the resource. `{user}` names `id` when their types agree. A record that keeps its name in a `metadata` object is identified by the field there that has the parameter's name. When no field matches, the identifier is not recognized.
 
-**Paging is by page number, by offset, or by cursor**, told by the names of the list's query parameters. A page number starts at one unless the parameter's default, or else its minimum, is zero. The next page is the one the response names: in a `Link` header, or in a field such as `next_cursor` or `next`. A cursor list that only says whether there is more, as in `has_more`, continues after the identifier of its last record.
+**Paging is by page number, by offset, or by cursor**, told by the names of the list's query parameters. A page number starts at one unless the parameter's default, or else its minimum, is zero. The next page is the one the response names: in a `Link` header, or in a field such as `next_cursor` or `next`. A cursor list that only says whether there is more, as in `has_more`, continues after the identifier of its last record. A list without any of these comes whole, and the admin divides it into pages.
 
 **Requests follow the document.** Parameters are written in their declared style, and a record is sent as JSON or as a form, whichever the operation takes. JSON is used when it takes both. An operation's own servers come before those of the document.
 
-**Credentials are those the operation's security requirements name**: an API key, basic authentication, or a token for bearer, OAuth 2, and OpenID Connect. When the document declares schemes and no requirement, one that was entered is sent. How they are held is in [ADR 0004](../docs/adr/0004-credentials-stay-in-memory-and-with-one-origin.md).
+**Credentials are those the operation's security requirements name**: an API key, basic authentication, or a token for bearer, OAuth 2, and OpenID Connect. When the document declares schemes and no requirement, one that was entered is sent. An adapter can add, replace, and leave out schemes. How they are held is in [ADR 0004](../docs/adr/0004-credentials-stay-in-memory-and-with-one-origin.md).
 
 ## Records
 

@@ -1,6 +1,8 @@
 import { serializeArrayParam, serializeObjectParam } from 'openapi-fetch';
 import qs from 'qs';
-import type { ApiOperation, ApiParameter, ApiRequestBody, FieldEncoding } from '../openapi';
+import type { ApiOperation, ApiParameter, ApiRequestBody, FieldEncoding, Schema } from '../openapi';
+import { writeJson } from './exactJson';
+import { type Part, writeParts } from './multipart';
 
 export type Values = Record<string, unknown>;
 
@@ -52,11 +54,11 @@ function writeField(name: string, value: unknown, { style = 'form', explode = st
 
 export function writeBody(described: ApiRequestBody | undefined, value: unknown): { body: BodyInit; contentType?: string } {
   const mediaType = described?.mediaType ?? 'application/json';
-  if (/^multipart\/form-data/i.test(mediaType)) return { body: writeMultipart(value as Values) };
+  if (/^multipart\/form-data/i.test(mediaType)) return writeParts(partsOf(value as Values, described!));
   if (/^application\/x-www-form-urlencoded/i.test(mediaType)) {
     return { body: writeForm(value as Values, described!.encoding), contentType: 'application/x-www-form-urlencoded' };
   }
-  return { body: JSON.stringify(value), contentType: mediaType.includes('*') ? 'application/json' : mediaType };
+  return { body: writeJson(value, described?.form), contentType: mediaType.includes('*') ? 'application/json' : mediaType };
 }
 
 function writeForm(fields: Values, encoding: Record<string, FieldEncoding>): string {
@@ -71,15 +73,19 @@ function writeForm(fields: Values, encoding: Record<string, FieldEncoding>): str
     .join('&');
 }
 
-function writeMultipart(fields: Values): FormData {
-  const form = new FormData();
-  for (const [name, value] of Object.entries(fields)) {
-    if (!isGiven(value)) continue;
-    for (const item of [value].flat()) {
-      if (item instanceof Blob) form.append(name, item);
-      else if (typeof item === 'object') form.append(name, new Blob([JSON.stringify(item)], { type: 'application/json' }));
-      else form.append(name, String(item));
-    }
-  }
-  return form;
+function partsOf(fields: Values, { form, encoding }: ApiRequestBody): Part[] {
+  return Object.entries(fields)
+    .filter(([, value]) => isGiven(value))
+    .flatMap(([name, value]): Part[] => {
+      const isObject = typeof value === 'object' && !Array.isArray(value) && !(value instanceof Blob);
+      if (isObject && encoding[name]?.style === 'deepObject') {
+        return [...new URLSearchParams(qs.stringify({ [name]: value }, { skipNulls: true }))].map(([inner, text]) => ({ name: inner, content: text }));
+      }
+      const field = form.properties?.[name] as (Schema & { items?: Schema }) | undefined;
+      const described = Array.isArray(value) ? field?.items : field;
+      return [value].flat().map((item) => {
+        if (typeof item !== 'object' || item === null || item instanceof Blob) return { name, content: item instanceof Blob ? item : String(item) };
+        return { name, content: writeJson(item, described), contentType: 'application/json' };
+      });
+    });
 }

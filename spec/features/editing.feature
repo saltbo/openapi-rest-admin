@@ -35,3 +35,10 @@ Feature: Editing
     When a person opens it to edit another field
     Then those fields are empty and do not keep the form from being sent
     And they are sent only when the person fills them in
+
+  @editing/change-without-named-fields @unit
+  Scenario: A record is edited by its fields when the document names them only for replacing it
+    Given a resource whose document names no fields for a change, and names them for replacing the record
+    When a person edits a record
+    Then the form has these fields
+    And the record is sent back whole, with the change in it

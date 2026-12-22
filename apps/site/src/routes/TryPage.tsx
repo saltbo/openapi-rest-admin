@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { readLink, SharedTrial, type Trial, TRIAL_HOME, TrialForm } from '~/features/trial';
+import { openDocument, type OpenedDocument, readLink, ServerForm, SharedTrial, type Trial, TRIAL_HOME, TrialForm } from '~/features/trial';
+import { adapterOf, documentOf, loadJson, type Preset, site } from '~/shared/config/site';
 import { useText } from '~/shared/lib/language';
 import { SitePage } from './SitePage';
+
+const presetOf = (search: string) => site.presets.find(({ id, own }) => own && id === new URLSearchParams(search).get('api'));
 
 type Shared = Awaited<ReturnType<typeof readLink>>;
 
@@ -27,11 +30,19 @@ export function TryPage({ isGone, onOpen }: { isGone: boolean; onOpen: (trial: T
     };
   }, [hash]);
 
+  const own = presetOf(location.search);
   if (hash.length > 1 && !shared) return null;
   if (shared && shared !== 'broken') {
     return (
       <SitePage title={t.sharedTitle} hint={t.sharedHint}>
         <SharedTrial trial={shared.trial} onOpen={() => onOpen(shared.trial, shared.page)} />
+      </SitePage>
+    );
+  }
+  if (own && !shared && !isGone) {
+    return (
+      <SitePage title={t.ownTitle(own.name)} hint={t.ownHint}>
+        <OwnServer preset={own} onOpen={(trial) => onOpen(trial, TRIAL_HOME)} />
       </SitePage>
     );
   }
@@ -45,4 +56,21 @@ export function TryPage({ isGone, onOpen }: { isGone: boolean; onOpen: (trial: T
       <TrialForm onOpen={(trial) => onOpen(trial, TRIAL_HOME)} />
     </SitePage>
   );
+}
+
+function OwnServer({ preset: { id }, onOpen }: { preset: Preset; onOpen: (trial: Trial) => void }) {
+  const t = useText();
+  const [opened, setOpened] = useState<OpenedDocument>();
+  const [problem, setProblem] = useState<Error>();
+  useEffect(() => {
+    const read = async () => {
+      const document = { url: location.origin + documentOf(id) };
+      const adapter = await loadJson(adapterOf(id));
+      return { document, adapter, api: await openDocument(document, adapter) };
+    };
+    read().then(setOpened, setProblem);
+  }, [id]);
+  if (problem) return <p role="alert">{t.notLoaded}</p>;
+  if (!opened) return <p role="status">{t.reading}</p>;
+  return <ServerForm opened={opened} hint={t.ownServer[id](location.origin)} onOpen={onOpen} />;
 }

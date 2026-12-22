@@ -27,6 +27,8 @@ export interface RuntimeConfig {
   adapter?: string | Adapter;
   /** Code that changes each request before it is sent, and each response before it is read. */
   hooks?: RequestHooks;
+  /** false when the requests need no credentials from the person, because the page adds them or answers the requests itself. The admin then asks for none. */
+  asksForCredentials?: boolean;
 }
 
 /** Shows the admin inside the first element that the selector finds, in place of what the element holds. */

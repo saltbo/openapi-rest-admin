@@ -70,10 +70,17 @@ export interface ResourceRules extends SharedRules {
   actions?: Record<string, ActionRule | null>;
 }
 
+/** A way to authenticate, written as OpenAPI writes a security scheme. */
+export type SecuritySchemeRule =
+  | { type: 'apiKey'; in: 'header' | 'query' | 'cookie'; name: string; description?: string }
+  | { type: 'http'; scheme: 'basic' | 'bearer'; description?: string };
+
 /** Says how an API departs from the conventions. adapter.schema.json describes the same format. */
 export interface Adapter {
   $schema?: string;
   version: 1;
+  /** Security schemes beside those of the document. One with the name of a scheme in the document replaces it, and null leaves that one out. */
+  securitySchemes?: Record<string, SecuritySchemeRule | null>;
   defaults?: DefaultRules;
   /** Rules by the address of the resource. */
   resources?: Record<string, ResourceRules>;

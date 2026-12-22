@@ -12,19 +12,29 @@ export const zhCN: Dictionary = {
   useSimulated: '改用模拟',
   useInProject: '用到你的项目',
   share: '分享',
+  notVerified: '未经真实验证',
+  notVerifiedHint: '需要你自己的密钥。本站没有用账号验证过。',
+  accountHint: '需要你自己的密钥，它只留在本页，只发往这个 API。',
+  connectOwn: '连接你自己的服务器',
   tryYourOwn: '试试你的 API',
   allApis: '所有 API',
   close: '关闭',
 
-  dataSimulated: '模拟数据',
-  dataBoth: '模拟或真实数据',
-  dataReal: '真实数据',
+  states: {
+    changed: '真实 API 已匿名验证：可读取、新增、修改、删除',
+    read: '真实 API 已匿名验证：只读',
+    account: '真实 API 可填你自己的密钥，未经真实验证',
+    'account-verified': '真实 API 可填你自己的密钥，已用账号验证',
+    own: '真实 API 是你自己的服务器，已在本地服务器上验证',
+    blocked: '真实 API 未经真实验证：它不允许其他网站的请求',
+    down: '真实 API 未经真实验证：它的公开测试服务器没有响应',
+  },
   introduction: `根据 API 的 OpenAPI 文档生成管理后台：记录的列表、表单和操作都有，不必为每种资源写代码。它不是 API 文档阅读器。
 
 可以嵌入一个服务，作为这个服务的后台；也可以部署成管理多个服务的总控台，就像这里。打开下面任意一个 API，动手改改它的记录，或者[试试你自己的 API](/try)。
 
 各名称归其所有者所有，本站与它们没有隶属关系。[文档来源与许可](/sources)`,
-  introductionLive: `这些后台连接的是真实的公开 API，你的改动对所有人生效。`,
+  introductionLive: `这些后台连接的是真实的公开 API，你的改动对使用它的所有人生效。需要密钥的 API 由你在页面上填写，刷新后即忘记。`,
   service: (resources, share, version, isAdapted, data) =>
     [`${number(resources)} 个资源`, `覆盖 ${share}% 的接口`, `版本 ${version}`, isAdapted ? '使用适配文件' : '无需适配', data].join(' · '),
 
@@ -50,6 +60,15 @@ export const zhCN: Dictionary = {
   serverHint: '请求和你输入的凭据只会发往这个地址。',
   openAdmin: '打开后台',
   startOver: '换一份文档',
+
+  ownTitle: (name) => `连接你自己的 ${name}`,
+  ownHint: '管理后台从这个浏览器直接连接你的服务器，不经过本站。',
+  ownServer: {
+    kubernetes: (site) =>
+      `API server 的地址，例如 https://cluster.example.com:6443。启动它时需要加上 --cors-allowed-origins=${site.replaceAll('.', '\\.')}$，并且这个浏览器要信任它的证书。`,
+    gitea: (site) =>
+      `你的 Gitea 地址，以 /api/v1 结尾。它的配置在 [cors] 下需要 ENABLED = true、ALLOW_DOMAIN = ${site}、METHODS = GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS 和 HEADERS = Content-Type,Authorization。`,
+  },
 
   sharedTitle: '有人与你分享了一个后台',
   sharedHint: '它由创建链接的人配置，不是本站提供的。',

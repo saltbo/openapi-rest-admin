@@ -39,3 +39,10 @@ Feature: Paging
     When a person goes on to the next page
     Then they are told that there are no more records
     And they can go back to the page before
+
+  @paging/whole-list-in-pages @unit
+  Scenario: A long list that the API gives all at once is shown in pages
+    Given a list that the API cannot page and that holds more records than a page shows
+    When a person goes from page to page or chooses another page size
+    Then they see one page at a time, with the number of all records
+    And the API is asked once

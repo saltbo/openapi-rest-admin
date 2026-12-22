@@ -4,13 +4,14 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { RequestError } from '~/features/connection';
 import { ActionPanel, CreatePanel, DeleteDialog, usePanel } from '~/features/editing';
-import { listOptionsOf, prepareRequest, type Resource, type ResourcePage, useApi } from '~/shared/api';
+import { listOptionsOf, pageOfWhole, prepareRequest, type Resource, type ResourcePage, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { titleOf } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
 import { Panel } from '~/shared/ui/panel';
 import { canEdit, recordActionsOf } from './abilities';
+import { ActionButtons } from './ActionButtons';
 import { RecordFields } from './FieldValue';
 import { Filters } from './Filters';
 import { Heading } from './Heading';
@@ -39,21 +40,24 @@ export function RecordsPage({ resource, address }: { resource: Resource; address
   const { list, create } = resource.operations;
   const identifier = resource.identifier;
 
-  const page = useQuery<ResourcePage<Raw>>({
-    queryKey: ['records', resource.id, address, state, version],
+  const comesWhole = resource.pagination.style === 'none' && 'page' in state.position;
+  const { position, pageSize, ...narrowing } = state;
+  const answer = useQuery<ResourcePage<Raw>>({
+    queryKey: ['records', resource.id, address, comesWhole ? narrowing : state, version],
     queryFn: async () => {
       const { options: request } = prepareRequest(resource, 'list', address);
-      return client.list(resource, { ...request, query: queryOf(state, options), position: state.position, pageSize: state.pageSize });
+      return client.list(resource, { ...request, query: queryOf(state, options), position, pageSize });
     },
     placeholderData: keepPreviousData,
   });
+  const whole = answer.data && comesWhole ? pageOfWhole(answer.data, position, pageSize) : undefined;
+  const shown = whole ?? answer.data;
 
   const goTo = (changed: Partial<ListState>, nextTrail: string[] = []) =>
     setParams(writeListState(params, { ...state, position: { page: 1 }, ...changed }, connection.securitySchemes), { state: { trail: nextTrail } });
   const goBack = () => {
-    const { position } = state;
     if ('page' in position) {
-      const { isNumbered, total = 0, pageSize = state.pageSize } = page.data ?? {};
+      const { isNumbered, total = 0, pageSize = state.pageSize } = shown ?? {};
       const last = isNumbered ? Math.max(1, Math.ceil(total / pageSize)) : position.page;
       return goTo({ position: { page: Math.min(position.page - 1, last) } });
     }
@@ -64,24 +68,20 @@ export function RecordsPage({ resource, address }: { resource: Resource; address
 
   const isNarrowed = Boolean(state.search) || Object.keys(state.filters).length > 0;
   const sizeParameter = list.parameters.find(({ name, in: place }) => place === 'query' && name === resource.pagination.sizeParameter);
-  const sizes = sizeParameter && resource.pagination.style !== 'none' ? PAGE_SIZES.filter((size) => size <= (sizeParameter.schema.maximum ?? Number.POSITIVE_INFINITY)) : [];
-  const viewed = panel?.kind === 'view' ? page.data?.records[Number(panel.record)] : undefined;
+  const takesSize = sizeParameter && resource.pagination.style !== 'none';
+  const largest = sizeParameter?.schema.maximum ?? Number.POSITIVE_INFINITY;
+  const sizes = whole ? PAGE_SIZES : takesSize ? PAGE_SIZES.filter((size) => size <= largest) : [];
+  const viewed = panel?.kind === 'view' ? shown?.records[Number(panel.record)] : undefined;
   const listAction = panel?.kind === 'action' && resource.actions.find((action) => action.name === panel.action && !action.onRecord);
   const opensRecord = (panel?.kind === 'edit' && canEdit(resource)) || (panel?.kind === 'action' && recordActionsOf(resource).some((action) => action.name === panel.action));
 
   return (
     <div className="flex flex-col gap-5">
       <Heading resource={resource} address={address} title={title} detail={decodeURI(address)}>
-        <Button variant="ghost" size="icon" aria-label={t.refresh} onClick={() => void page.refetch()}>
-          <RefreshCwIcon className={page.isFetching ? 'motion-safe:animate-spin' : undefined} />
+        <Button variant="ghost" size="icon" aria-label={t.refresh} onClick={() => void answer.refetch()}>
+          <RefreshCwIcon className={answer.isFetching ? 'motion-safe:animate-spin' : undefined} />
         </Button>
-        {resource.actions
-          .filter((action) => !action.onRecord)
-          .map((action) => (
-            <Button key={action.name} variant="outline" onClick={() => open({ kind: 'action', action: action.name })}>
-              {action.title}
-            </Button>
-          ))}
+        <ActionButtons actions={resource.actions.filter((action) => !action.onRecord)} />
         {create && (
           <Button onClick={() => open({ kind: 'new' })}>
             <PlusIcon data-icon="inline-start" />
@@ -91,18 +91,18 @@ export function RecordsPage({ resource, address }: { resource: Resource; address
       </Heading>
       <Filters name={title} options={options} state={state} onChange={goTo} />
 
-      {page.error ? (
-        <RequestError error={page.error} onRetry={() => void page.refetch()} />
-      ) : !page.data ? (
+      {answer.error ? (
+        <RequestError error={answer.error} onRetry={() => void answer.refetch()} />
+      ) : !shown ? (
         <TableSkeleton />
-      ) : page.data.records.length === 0 ? (
+      ) : shown.records.length === 0 ? (
         <NoRecords isFirst={isFirstPage(state.position)} isNarrowed={isNarrowed} onBack={goBack} onClear={() => goTo({ search: '', filters: {} })} />
       ) : (
-        <div className={`flex flex-col gap-4 transition-opacity ${page.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={page.isFetching}>
+        <div className={`flex flex-col gap-4 transition-opacity ${answer.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={answer.isFetching}>
           <RecordTable
             resource={resource}
             page={address}
-            records={page.data.records}
+            records={shown.records}
             label={title}
             sorts={options.sorts}
             sort={state.sort}
@@ -115,12 +115,12 @@ export function RecordsPage({ resource, address }: { resource: Resource; address
             }
           />
           <Pager
-            shown={page.data}
+            shown={shown}
             state={state}
             sizes={sizes}
             canGoBack={canGoBack}
             onPrevious={goBack}
-            onNext={() => goTo({ position: page.data.next }, [...trail, location.search])}
+            onNext={() => goTo({ position: shown.next }, [...trail, location.search])}
             onChange={goTo}
           />
         </div>
@@ -138,7 +138,7 @@ export function RecordsPage({ resource, address }: { resource: Resource; address
         </Panel>
       )}
       {listAction && <ActionPanel resource={resource} action={listAction} page={address} name="" onClose={close} />}
-      {opensRecord && panel && <ListedRecordPanel resource={resource} page={address} panel={panel} listed={page.data?.records} onClose={close} />}
+      {opensRecord && panel && <ListedRecordPanel resource={resource} page={address} panel={panel} listed={shown?.records} onClose={close} />}
       {deleting && (
         <DeleteDialog
           resource={resource}

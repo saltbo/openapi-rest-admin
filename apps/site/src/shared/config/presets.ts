@@ -6,6 +6,12 @@ export const GROUPS = {
   public: { en: 'Public data', 'zh-CN': '公共数据' },
 } as const;
 
+export const OPEN = ['changed', 'read'] as const;
+export const WITH_ACCOUNT = ['account', 'account-verified'] as const;
+export const CLOSED = ['own', 'blocked', 'down'] as const;
+
+export type RealState = (typeof OPEN | typeof WITH_ACCOUNT | typeof CLOSED)[number];
+
 export interface Preset {
   id: string;
   name: string;
@@ -15,8 +21,11 @@ export interface Preset {
   license: string;
   licenseText?: string;
   version?: string;
-  live?: boolean;
+  real: RealState;
+  own?: boolean;
 }
+
+export const isLive = ({ real }: Preset): boolean => !CLOSED.some((state) => state === real);
 
 export interface Coverage {
   version: string;

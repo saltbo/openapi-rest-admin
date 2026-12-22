@@ -1,7 +1,7 @@
-import type { Coverage, Preset } from './presets';
+import type { Coverage, Preset, RealState } from './presets';
 
-export type { Coverage, Preset };
-export { GROUPS } from './presets';
+export type { Coverage, Preset, RealState };
+export { GROUPS, isLive } from './presets';
 
 export interface Site {
   retrieved: string;

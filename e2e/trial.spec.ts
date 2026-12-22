@@ -55,3 +55,25 @@ test('a document that other sites may not read is uploaded [spec: trial/refused-
   await expect(page.getByRole('row')).not.toHaveCount(1);
   await expect(page.getByRole('complementary', { name: 'Data source' })).toContainText('Simulated data');
 });
+
+test('a preset connects to a server of the visitor [spec: trial/own-server-of-a-preset]', async ({ page, baseURL }) => {
+  const server = 'https://cluster.example.com:6443';
+  await page.route(`${server}/**`, async (route) => {
+    const headers = { 'access-control-allow-origin': new URL(baseURL!).origin, 'access-control-allow-headers': 'authorization' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const isKnown = route.request().headers().authorization === 'Bearer token-of-the-cluster';
+    return route.fulfill({ status: isKnown ? 200 : 401, headers, json: isKnown ? { kind: 'NamespaceList', metadata: {}, items: [{ metadata: { name: 'kube-system' } }] } : { message: 'Unauthorized' } });
+  });
+
+  await page.goto('/s/kubernetes');
+  await page.getByRole('link', { name: 'Connect your own server' }).click();
+  await page.getByLabel('Address of the API').fill(server);
+  await page.getByRole('button', { name: 'Open the admin' }).click();
+  await expect(page.getByRole('complementary', { name: 'Data source' })).toContainText('Real API');
+  await page.getByRole('searchbox', { name: 'Search resources' }).fill('/api/v1/namespaces');
+  await page.getByRole('link', { name: '/api/v1/namespaces', exact: false }).first().click();
+  await page.getByRole('alert').getByRole('button', { name: 'Server and credentials' }).click();
+  await page.getByLabel('Access token').fill('token-of-the-cluster');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('row').filter({ hasText: 'kube-system' })).toBeVisible();
+});

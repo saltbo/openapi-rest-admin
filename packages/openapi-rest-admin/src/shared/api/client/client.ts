@@ -3,6 +3,7 @@ import type { ApiOperation, ApiParameter, Resource } from '../openapi';
 import { sendWithHooks } from '../requestHooks';
 import { addressWithoutQuery, type ApiConnection } from './ApiConnection';
 import { ApiError, MissingParametersError, readRefusal } from './ApiError';
+import { readJson } from './exactJson';
 import { isWithin } from './isWithin';
 import { type PagePosition, pageSizeOf, readPage, type ResourcePage, valueAt, writePosition } from './paging';
 import { isMissing, type Values, writeBody, writeHeader, writePath, writeQuery } from './serialize';
@@ -169,7 +170,7 @@ export class ApiClient {
     if (text === '') return { ...answer, body: undefined };
     if (contentType && !JSON_TYPE.test(contentType)) return { ...answer, body: text };
     try {
-      return { ...answer, body: JSON.parse(text) };
+      return { ...answer, body: readJson(text) };
     } catch {
       throw new ApiError('The response could not be read as JSON.', { kind: 'unreadable', status });
     }

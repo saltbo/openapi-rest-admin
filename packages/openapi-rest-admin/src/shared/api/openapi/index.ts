@@ -20,6 +20,6 @@ export interface ApiDescription extends ApiModel, ResourceMap {
 export function describeApi(document: SourceDocument, documentUrl: string | null, adapter?: unknown): ApiDescription {
   const adaptation = readAdaptation(document.source, adapter);
   const reader = new SchemaReader(document.root);
-  const api = readApi(document, reader, documentUrl);
+  const api = readApi(document, reader, documentUrl, adaptation.securitySchemes);
   return { ...api, ...inferResources(api.operations, reader, adaptation), problems: reader.problems };
 }

@@ -1,6 +1,12 @@
 import { type Adapter, type Api, readApi } from 'openapi-rest-admin';
 import { type TrialDocument, TrialProblem } from './trial';
 
+export interface OpenedDocument {
+  document: TrialDocument;
+  adapter?: Adapter;
+  api: Api;
+}
+
 export async function loadDocument(document: TrialDocument): Promise<string> {
   if ('text' in document) return document.text;
   let response: Response;
