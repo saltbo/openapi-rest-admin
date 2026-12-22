@@ -15,9 +15,9 @@ Definitions are resolved one level at a time, when something asks, and each resu
 
 Standard work is left to libraries:
 
-- `@scalar/openapi-upgrader` for the versions. `swagger2openapi` covers only 2.0 and has had no release since 2022.
-- `js-yaml` for YAML. `yaml` took eight times as long on documents of five megabytes.
-- `json-schema-merge-allof` for `allOf`. It has had no release since 2022 either, and is used because the form library already ships it.
+- `@scalar/openapi-upgrader` for the versions. `swagger2openapi` covers only 2.0 and has had no release since 2021.
+- `js-yaml` for YAML. `yaml` took seven times as long on a document of five megabytes.
+- `json-schema-merge-allof` for `allOf`. It has had no release since 2021 either, and is used because the form library already ships it.
 
 Parsers that also validate or bundle, such as `@apidevtools/swagger-parser`, were left out: they reject documents that can be used in part, and expand everything in advance.
 
