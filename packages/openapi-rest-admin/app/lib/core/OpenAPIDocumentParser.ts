@@ -1,8 +1,10 @@
 import {
+  AdapterError,
   type ApiDescription,
   type DocumentProblem,
   describeApi,
   matchPath,
+  parseText,
   type Resource,
   readDocumentObject,
   readDocumentText,
@@ -30,10 +32,13 @@ export interface ResourceLocation {
 export class OpenAPIDocumentParser {
   private described: ApiDescription | null = null;
 
-  async parseDocument(source: string | object): Promise<void> {
+  async parseDocument(source: string | object, adapter?: string | object): Promise<void> {
+    const rules = typeof adapter === 'string' ? await fetchAdapter(adapter) : adapter;
     try {
-      this.described = typeof source === 'string' ? await fetchApi(source) : describeApi(readDocumentObject(structuredClone(source)), null);
+      this.described =
+        typeof source === 'string' ? await fetchApi(source, rules) : describeApi(readDocumentObject(structuredClone(source)), null, rules);
     } catch (error) {
+      if (error instanceof AdapterError) throw error;
       throw new Error(`Failed to parse OpenAPI document: ${(error as Error).message}`, { cause: error });
     }
   }
@@ -71,7 +76,7 @@ export class OpenAPIDocumentParser {
     const [closest] = this.api.resources
       .flatMap((resource) => [
         { resource, showsRecord: false, template: resource.id },
-        ...(resource.operations.read ? [{ resource, showsRecord: true, template: resource.operations.read.path }] : []),
+        ...(resource.recordAddress ? [{ resource, showsRecord: true, template: resource.recordAddress }] : []),
       ])
       .filter(({ template }) => matchPath(template, path))
       .sort((a, b) => a.template.split('{').length - b.template.split('{').length);
@@ -80,7 +85,9 @@ export class OpenAPIDocumentParser {
 
   getResourceStatistics(): ResourceStatistics {
     const { resources, unassigned, pathCount } = this.api;
-    const operations = resources.flatMap((resource) => Object.values(resource.operations));
+    const operations = [
+      ...new Set(resources.flatMap((resource) => [...Object.values(resource.operations), ...resource.actions.map((action) => action.operation)])),
+    ];
     return {
       totalResources: resources.length,
       totalPaths: pathCount,
@@ -97,11 +104,21 @@ export class OpenAPIDocumentParser {
   }
 }
 
-async function fetchApi(source: string): Promise<ApiDescription> {
+async function fetchAdapter(source: string): Promise<unknown> {
+  const response = await fetch(new URL(source, document.baseURI).href);
+  if (!response.ok) throw new Error(`Failed to fetch the adapter ${source}: ${response.status} ${response.statusText}`);
+  try {
+    return parseText(await response.text());
+  } catch (error) {
+    throw new Error(`Failed to read the adapter ${source}: ${(error as Error).message}`, { cause: error });
+  }
+}
+
+async function fetchApi(source: string, adapter: unknown): Promise<ApiDescription> {
   const url = new URL(source, document.baseURI).href;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Failed to fetch OpenAPI document: ${response.statusText}`);
-  return describeApi(readDocumentText(await response.text()), url);
+  return describeApi(readDocumentText(await response.text()), url, adapter);
 }
 
 function countBy(values: string[]): Record<string, number> {

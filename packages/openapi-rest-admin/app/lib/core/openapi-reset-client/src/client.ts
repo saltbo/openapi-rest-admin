@@ -7,6 +7,7 @@
 
 import type { OpenAPIV3 } from "openapi-types";
 import type { ApiOperation } from "../../openapi";
+import type { RequestHooks } from "../../../../../adapter.d.ts";
 import type {
   ResourceRequestOptions,
   ListRequestOptions,
@@ -19,8 +20,8 @@ import { BaseOpenapiClient } from "./base";
 export class OpenapiRestClient extends BaseOpenapiClient {
   private responseTransformer: ResponseTransformer;
 
-  constructor(baseURL: string) {
-    super(baseURL);
+  constructor(baseURL: string, hooks?: RequestHooks) {
+    super(baseURL, hooks);
     this.responseTransformer = new ResponseTransformer();
   }
 

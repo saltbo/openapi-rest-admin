@@ -1,0 +1,125 @@
+# Adapters
+
+An adapter tells the admin how an API departs from the [conventions](../spec/README.md#conventions). It names only the differences: whatever it leaves out is still inferred from the document.
+
+[Petstore 3](https://petstore3.swagger.io) has no address that lists its pets. It finds them by status, and replaces a pet with `PUT /pet`. This adapter makes its pets a resource, and is kept in [example/adapters/petstore3.json](../example/adapters/petstore3.json):
+
+```json
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "resources": {
+    "/pet": {
+      "operations": {
+        "list": { "operation": "GET /pet/findByStatus", "query": { "status": "available" } },
+        "replace": "PUT /pet"
+      },
+      "actions": {
+        "changeStatus": { "operation": "POST /pet/{petId}", "title": "Change name or status" }
+      },
+      "fields": { "order": ["id", "name", "status"] }
+    },
+    "/pet/findByTags": { "hidden": true }
+  }
+}
+```
+
+`POST /pet`, `GET /pet/{petId}`, and `DELETE /pet/{petId}` are not mentioned, because the conventions already give them to a resource at `/pet`.
+
+## Where it is written
+
+For a document you do not own, pass the adapter to `createAdminInterface` as an object, or as the address of a JSON or YAML file:
+
+```js
+OpenAPIRestAdmin.createAdminInterface('#app', {
+  openapiDocUrl: 'https://petstore3.swagger.io/api/v3/openapi.json',
+  adapter: '/adapters/petstore3.json',
+});
+```
+
+In a document you own, write the same members at its root with the prefix `x-admin-`:
+
+```yaml
+openapi: 3.1.0
+x-admin-version: 1
+x-admin-defaults:
+  postToRecord: update
+x-admin-resources:
+  /pet/findByTags: { hidden: true }
+```
+
+## Rules for one resource
+
+`resources` is keyed by the address of the resource, which is also its address in the admin. Without a `list` operation of its own, the address must be one that the document lists records at.
+
+| Member | Says |
+| --- | --- |
+| `operations` | Which operation does `list`, `create`, `read`, `replace`, `update`, and `delete`. A value is `"GET /pet/findByStatus"`, or an object with `operation`, `query`, or both. `null` says that the resource has no such operation. |
+| `actions` | What else can be done, by name: an `operation`, and optionally a `title` and `query`. It acts on one record when its address asks for one more value than the resource gives. |
+| `identifier` | The field whose value stands for the record in its address. |
+| `listAt`, `recordAt` | Where the records are in the response of the list, and where the record is in the response that reads one. |
+| `pagination` | A `style` of `page`, `offset`, `cursor`, or `none`, the query `parameter` that turns the page, the `sizeParameter`, and where the total (`totalAt`) and the next cursor (`nextAt`) are. |
+| `fields` | The fields that come first (`order`), and the fields that are not shown (`hide`). A hidden field is absent from forms as well, so hiding one that the API requires makes creating a record fail. |
+| `hidden` | `true` leaves the resource out of the admin. |
+
+An operation is named by its method and its address, spelled as in the document. An operation belongs to one resource. A field or a place in a response is a name, such as `"data"`, or the names on the way to it, such as `["result", "items"]`. An empty array is the whole response.
+
+`query` holds values that are sent when no other value is chosen.
+
+## Rules for every resource
+
+`defaults` takes `identifier`, `listAt`, `recordAt`, `pagination`, and `fields`, and two members of its own:
+
+- `query` gives a value to every operation that has a parameter of that name.
+- `postToRecord` says what `POST` on the address of a record does: `update` or `replace`. The conventions leave this operation out, because in some APIs it starts an action. Stripe, OpenAI, and Twilio change their records with it:
+
+```json
+{ "version": 1, "defaults": { "postToRecord": "update" } }
+```
+
+A default holds for each resource it fits, meaning that the document has the field, the parameter, or the place it names. Elsewhere the conventions stay in force.
+
+## Which rule wins
+
+1. A rule for the resource, in the separate adapter.
+2. A rule for the resource, in the document.
+3. A default, in the separate adapter.
+4. A default, in the document.
+5. The conventions.
+
+This is decided for each setting. `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, `fields.order`, and `fields.hide` are each one setting, and so is every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
+
+## When an adapter does not fit
+
+The admin does not start with an adapter that names something the document does not have, or with a default that fits no resource. It shows every mistake with its place, written as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), in which `~1` stands for `/`:
+
+```
+adapter#/resources/~1pet/operations/replace: The document has no operation "PUT /pets".
+```
+
+`document#` in place of `adapter#` means the `x-admin-` members of the document. An editor that understands `$schema` finds mistakes of form while you write.
+
+`version` is the version of this format. An admin refuses a version it does not know.
+
+## Changing requests and responses with code
+
+What an adapter cannot express, such as signing a request, is done by a page that embeds the admin, with two functions:
+
+```js
+OpenAPIRestAdmin.createAdminInterface('#app', {
+  openapiDocUrl: '/openapi.json',
+  hooks: {
+    beforeRequest: async (request, operation) => {
+      const headers = new Headers(request.headers);
+      headers.set('X-Signature', await sign(operation.method, request.url, await request.clone().text()));
+      return new Request(request, { headers });
+    },
+    afterResponse: async (response, operation) => {
+      const body = await response.json();
+      return Response.json(body.payload, { status: body.ok ? 200 : 400 });
+    },
+  },
+});
+```
+
+Both receive standard [`Request`](https://developer.mozilla.org/docs/Web/API/Request) and [`Response`](https://developer.mozilla.org/docs/Web/API/Response) objects and must return one. `operation` holds the `method`, `path`, and `operationId` of the document. `beforeRequest` runs last before the request is sent, so it sees the credentials of the person signed in and must not pass them to another host. `afterResponse` also gets failed responses, and runs before the admin reads the status. Reading the API document and the adapter goes through neither.

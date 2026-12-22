@@ -1,0 +1,86 @@
+Feature: Adapters
+  An API that departs from the conventions is connected by an adapter that says how it differs, without changing the API.
+
+  @adapters/collection-without-a-list @e2e
+  Scenario: Records that have no list of their own can be managed through an adapter
+    Given an API that finds records only by their status, and an adapter that takes this search for the list
+    When an administrator opens the admin
+    Then they can browse, open, add, change, and delete the records
+
+  @adapters/in-the-document-or-apart @unit
+  Scenario: An adapter means the same inside the API document and apart from it
+    Given one set of rules, written once in the document and once as a file of its own
+    When the admin reads each
+    Then both give the same resources
+
+  @adapters/apart-wins-over-the-document @unit
+  Scenario: A rule in a separate adapter wins over the same rule in the document
+    Given a document with rules of its own and a separate adapter that changes one of them
+    When the admin reads both
+    Then the changed rule is the adapter's
+    And the other rules of the document still hold
+
+  @adapters/one-rule-for-every-resource @unit
+  Scenario: One rule can hold for every resource of an API
+    Given an API that changes each kind of record in the same unconventional way
+    When an adapter says so once
+    Then the records of every resource it fits can be changed
+
+  @adapters/resource-wins-over-the-whole @unit
+  Scenario: A rule for one resource wins over the rule for every resource
+    Given a rule for every resource and a different one for a single resource
+    When the admin reads the adapter
+    Then the single resource follows its own rule
+    And the others follow the common one
+
+  @adapters/corrected-resource @unit
+  Scenario: An adapter corrects what the admin inferred about a resource
+    Given a resource whose identifier, paging, or place of its records was not recognized
+    When an adapter names them
+    Then the resource has them as the adapter says
+
+  @adapters/values-sent-with-a-request @unit
+  Scenario: An adapter gives the values that an operation needs
+    Given a list that answers only when a value is chosen
+    When an adapter gives that value
+    Then the list is asked for with it
+
+  @adapters/fields-in-order @unit
+  Scenario: An adapter decides which fields are shown and which come first
+    Given a record with many fields
+    When an adapter orders some and hides others
+    Then the ordered fields come first
+    And the hidden ones are not shown
+
+  @adapters/hidden-resource @unit
+  Scenario: A resource that an adapter hides is not in the admin
+    Given an adapter that hides a resource
+    When the admin reads the document
+    Then the resource is absent
+    And its operations say that the adapter hides them
+
+  @adapters/actions @unit
+  Scenario: An adapter names what else can be done with a record
+    Given an operation that is neither reading nor changing a record
+    When an adapter names it as an action of the resource
+    Then the resource offers the action for its records
+
+  @adapters/mistake-says-where @unit
+  Scenario: A mistake in an adapter is refused with its place
+    Given an adapter that names an operation, a field, or a setting that does not exist
+    When the admin reads it
+    Then it is refused
+    And every mistake is reported with its place in the adapter
+
+  @adapters/other-version-is-refused @unit
+  Scenario: An adapter of an unknown version is refused
+    Given an adapter written for a version that this admin does not know
+    When the admin reads it
+    Then it is refused with the version that is expected
+
+  @adapters/requests-changed-by-code @unit
+  Scenario: A page that embeds the admin can change requests and responses with its own code
+    Given a page that embeds the admin and gives it code for requests and responses
+    When the admin calls the API
+    Then the API receives the request as that code changed it
+    And the admin reads the response as that code changed it

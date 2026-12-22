@@ -99,7 +99,7 @@ export function ErrorPage({
         <Result
           status={errorConfig.status}
           title={errorConfig.title}
-          subTitle={errorConfig.subTitle}
+          subTitle={<span style={{ whiteSpace: 'pre-line' }}>{errorConfig.subTitle}</span>}
           icon={errorConfig.icon}
           extra={actions}
         />

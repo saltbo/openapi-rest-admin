@@ -64,6 +64,12 @@ Feature: Resources
     When the admin reads the document
     Then the resource says that its identifier is not recognized, and why
 
+  @resources/identifier-given-when-adding @unit
+  Scenario: The identifier of a new record can be given when the API takes one
+    Given an API that takes the identifier of a record when it is added
+    When an administrator adds a record
+    Then they can give its identifier
+
   @resources/paging-from-the-document @unit
   Scenario: The way a list is paged is taken from its document
     Given lists that are paged by number, by offset, by cursor, and not at all

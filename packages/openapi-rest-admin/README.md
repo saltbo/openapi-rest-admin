@@ -31,4 +31,4 @@ With a script tag:
 </script>
 ```
 
-The options, including signing in through OIDC, are in the [usage guide](https://github.com/saltbo/openapi-rest-admin/blob/master/docs/STANDALONE_USAGE.md).
+The options, including signing in through OIDC, are in the [usage guide](https://github.com/saltbo/openapi-rest-admin/blob/master/docs/STANDALONE_USAGE.md). An API without conventional lists or operations is connected with an [adapter](https://github.com/saltbo/openapi-rest-admin/blob/master/docs/ADAPTERS.md).

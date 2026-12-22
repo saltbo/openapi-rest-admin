@@ -11,7 +11,7 @@ It is used in two forms:
 
 ### Which APIs it supports
 
-It reads OpenAPI 2.0, 3.0, 3.1, and 3.2, in JSON or YAML, as long as the document is one file. It promises to work for APIs that follow its [conventions](#conventions). An API that departs from them is connected through adapter configuration that says how it differs. The admin does not guess: what it cannot tell from the document it leaves out, and says why.
+It reads OpenAPI 2.0, 3.0, 3.1, and 3.2, in JSON or YAML, as long as the document is one file. It promises to work for APIs that follow its [conventions](#conventions). An API that departs from them is connected through an [adapter](../docs/ADAPTERS.md) that says how it differs. The admin does not guess: what it cannot tell from the document it leaves out, and says why.
 
 ### What it does not do
 
@@ -28,7 +28,7 @@ An API follows the conventions when its document shows the following.
 
 **The address is what makes a resource unique**, not its name. A format at the end, such as `.json`, and a closing slash make no difference to which operations belong together.
 
-**Operations have one purpose each.** On the list, `GET` lists and `POST` creates. On the address of a record, which is the address of the list and one parameter, `GET` reads, `PUT` replaces, `PATCH` updates, and `DELETE` deletes. `POST` on a record is left out, because some APIs change the record with it and others start an action.
+**Operations have one purpose each.** On the list, `GET` lists and `POST` creates. On the address of a record, which is the address of the list and one parameter, `GET` reads, `PUT` replaces, `PATCH` updates, and `DELETE` deletes. `POST` on a record is left out, because some APIs change the record with it and others start an action. An adapter can say which.
 
 **A collection whose address goes through a record belongs to that record's resource.** `/users/{id}/posts` is a child of `/users`, also when fixed words stand between them. When nothing lists the records it goes through, as with `/repos/{owner}/{repo}/issues`, the resource says which values must be given.
 

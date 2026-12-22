@@ -89,6 +89,8 @@ The `createAdminInterface` function accepts the following configuration options:
 | `oidcResponseType` | `string` | OIDC response type | - |
 | `oidcScope` | `string` | OIDC scope | - |
 | `oidcAudience` | `string` | OIDC audience | - |
+| `adapter` | `object` or `string` | How the API departs from the conventions, or the address of a file that says so. See [adapters](ADAPTERS.md) | - |
+| `hooks` | `object` | [Functions](ADAPTERS.md#changing-requests-and-responses-with-code) that change requests and responses | - |
 
 ## Examples
 

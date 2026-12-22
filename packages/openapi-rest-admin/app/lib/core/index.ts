@@ -7,11 +7,13 @@
 import { OpenapiRestClient } from "./openapi-reset-client/src";
 import { OpenAPIDocumentParser, type ResourceLocation } from "./OpenAPIDocumentParser";
 import type { Resource } from "./openapi";
+import type { Adapter, RequestHooks } from "../../../adapter.d.ts";
 import { SchemaRenderer } from "./SchemaRenderer";
 
 export { OpenAPIDocumentParser } from "./OpenAPIDocumentParser";
 export type { ResourceStatistics, ResourceDataItem, ResourceLocation } from "./OpenAPIDocumentParser";
 export type { ApiOperation, Resource } from "./openapi";
+export { prepareRequest, recordPage } from "./requests";
 
 export { SchemaRenderer } from "./SchemaRenderer";
 export { PathParamResolver } from "./PathParamResolver";
@@ -64,15 +66,18 @@ export class OpenAPIService {
   /**
    * 初始化服务（解析 OpenAPI 文档）
    */
-  async initialize(apiDocumentUrl: string): Promise<void> {
-    await this.parser.parseDocument(apiDocumentUrl);
+  async initialize(
+    apiDocumentUrl: string,
+    { adapter, hooks }: { adapter?: string | Adapter; hooks?: RequestHooks } = {}
+  ): Promise<void> {
+    await this.parser.parseDocument(apiDocumentUrl, adapter);
 
     // 初始化API客户端
     const servers = this.parser.getServers();
     if (servers.length === 0) {
       throw new Error("No servers defined in OpenAPI document");
     }
-    this.apiClient = new OpenapiRestClient(servers[0] || "");
+    this.apiClient = new OpenapiRestClient(servers[0] || "", hooks);
   }
 
   /**
@@ -101,21 +106,6 @@ export class OpenAPIService {
    */
   getTopLevelResources(): Resource[] {
     return this.parser.getTopLevelResources();
-  }
-
-  /**
-   * 获取记录的标识符，用于填充资源地址中的路径参数
-   */
-  getRecordParams(resource: Resource, data: any): Record<string, string> {
-    const { identifier } = resource;
-    if (!identifier.recognized) {
-      throw new Error(`Resource '${resource.id}': ${identifier.message}`);
-    }
-    const value = identifier.at.reduce((node, field) => node?.[field], data);
-    if (value === undefined || value === null) {
-      throw new Error(`Resource '${resource.id}': the record has no value for '${identifier.at.join(".")}'`);
-    }
-    return { [identifier.parameter]: String(value) };
   }
 
   /**
@@ -154,8 +144,10 @@ export class OpenAPIService {
         ...rest,
       });
     } else {
+      const { identifier, takesIdentifier } = resource;
       formSchemaResult = this.renderer.getCreateFormSchema(resourceSchema, {
         excludeFields,
+        identifierField: identifier.recognized && takesIdentifier ? identifier.at[0] : undefined,
         ...rest,
       });
     }
