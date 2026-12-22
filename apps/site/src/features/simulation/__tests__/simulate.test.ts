@@ -54,10 +54,11 @@ describe('the first records', () => {
     }
   });
 
-  it.each<[string, { type: string; pattern?: string; minLength?: number; example?: string; enum?: string[] }, number]>([
+  it.each<[string, { type: string; pattern?: string; minLength?: number; maxLength?: number; example?: string; enum?: string[] }, number]>([
     ['a constant example', { type: 'string', example: 'bk_1' }, 24],
     ['a pattern', { type: 'string', pattern: '^bk_[0-9a-f]{8}$' }, 24],
     ['a length', { type: 'string', minLength: 32 }, 24],
+    ['a greatest length', { type: 'string', maxLength: 6 }, 24],
     ['a closed set of values', { type: 'string', enum: ['first', 'second'] }, 2],
   ])('have identifiers of their own under %s [spec: simulation/records-fit-the-document]', async (_, id, count) => {
     const { call } = await open(collection('/books', { record: { ...book, properties: { ...book.properties, id } } }));
@@ -67,7 +68,34 @@ describe('the first records', () => {
     for (const record of body) {
       if (id.pattern) expect(record.id).toMatch(new RegExp(id.pattern));
       expect(record.id.length).toBeGreaterThanOrEqual(id.minLength ?? 1);
+      expect(record.id.length).toBeLessThanOrEqual(id.maxLength ?? 100);
     }
+  });
+
+  it.each<[string, object, (value: any) => boolean]>([
+    ['a narrow range', { type: 'number', minimum: 0.5, maximum: 0.9 }, (value) => value >= 0.5 && value <= 0.9],
+    ['an open range', { type: 'integer', exclusiveMinimum: 0, maximum: 1 }, (value) => value === 1],
+    ['a range below zero', { type: 'integer', maximum: -5 }, (value) => value <= -5],
+    ['a fractional step', { type: 'number', multipleOf: 0.01, maximum: 1 }, (value) => value <= 1 && String(value).length <= 4],
+    ['a least number of items', { type: 'array', minItems: 3, items: { type: 'string' } }, (value) => value.length === 3],
+    ['a greatest number of items', { type: 'array', maxItems: 1, items: { type: 'string' } }, (value) => value.length === 1],
+    ['items that differ', { type: 'array', minItems: 2, uniqueItems: true, items: { type: 'boolean' } }, (value) => new Set(value).size === value.length],
+    ['a short email', { type: 'string', format: 'email', maxLength: 5 }, (value) => value.length > 0 && value.length <= 5],
+    ['a format with a pattern', { type: 'string', format: 'hostname', pattern: '^[a-z]+\\.example\\.com$' }, (value) => /^[a-z]+\.example\.com$/.test(value)],
+  ])('stay within %s [spec: simulation/records-fit-the-document]', async (_, field, isWithin) => {
+    const { call } = await open(collection('/books', { record: { ...book, properties: { ...book.properties, field } } }));
+
+    const { body } = await call('GET', '/books');
+    expect(body.map((record: { field: unknown }) => record.field).filter((value: unknown) => !isWithin(value))).toEqual([]);
+  });
+
+  it('differ from the example they follow [spec: simulation/examples-first]', async () => {
+    const examples = [{ id: 7, title: 'Dune', author: 'Frank Herbert', pages: 612 }];
+    const { call } = await open(collection('/books', { list: answers({ type: 'array', items: book }, examples) }));
+
+    const { body } = await call('GET', '/books');
+    expect(new Set(body.map(({ author }: { author: string }) => author)).size).toBeGreaterThan(12);
+    expect(new Set(body.map(({ pages }: { pages: number }) => pages)).size).toBeGreaterThan(12);
   });
 
   it('come back after a reload [spec: simulation/reload-starts-over]', async () => {
@@ -130,6 +158,14 @@ describe('paging', () => {
     expect(seen).toEqual(every);
   });
 
+  it('counts the records of a list without pages [spec: simulation/paged-as-declared]', async () => {
+    const { call } = await open(collection('/books', { list: envelope({ total: { type: 'integer' } }) }));
+
+    const answer = await call('GET', '/books');
+    expect(idsOf(answer)).toEqual(every);
+    expect(answer.body.total).toBe(24);
+  });
+
   it('links to the next page when the response has no place for it [spec: simulation/paged-as-declared]', async () => {
     const { call } = await open(collection('/books', { parameters: [query('after'), size] }));
 
@@ -158,8 +194,18 @@ describe('narrowing', () => {
     const { call } = await open(collection('/books', { parameters: [query('q')] }));
     await call('POST', '/books', { title: 'Middlemarch' });
 
-    expect(titles((await call('GET', '/books?q=MIDDLE')).body)).toEqual(['Middlemarch']);
+    expect(titles((await call('GET', '/books?q=MIDDLEM')).body)).toEqual(['Middlemarch']);
     expect((await call('GET', '/books?q=nothing%20like%20it')).body).toEqual([]);
+  });
+
+  it('looks into lists of values, and not into nested records [spec: simulation/narrowed-by-a-field]', async () => {
+    const record = { ...book, properties: { ...book.properties, publisher: { type: 'object', properties: { city: { type: 'string' } } } } };
+    const { call } = await open(collection('/books', { record, parameters: [query('q'), query('tags', { type: 'array', items: { type: 'string' } })] }));
+    await call('POST', '/books', { title: 'Emma', tags: ['mantua', 'verona'] });
+
+    expect(titles((await call('GET', '/books?tags=mantua')).body)).toEqual(['Emma']);
+    expect(titles((await call('GET', '/books?q=verona')).body)).toEqual(['Emma']);
+    expect((await call('GET', '/books?q=%5Bobject')).body).toEqual([]);
   });
 
   it('gives a list that needs a value records with that value [spec: simulation/narrowed-by-a-field]', async () => {
@@ -180,6 +226,49 @@ describe('what was entered', () => {
     expect(created.body).toEqual({ id: 25, title: 'Emma', pages: 320, inPrint: true, tags: ['a', 'b'], createdAt: expect.any(String) });
     expect((await call('GET', '/books')).body[0]).toEqual(created.body);
     expect((await call('PATCH', '/books/25', 'inPrint=false&tags=only')).body).toEqual({ ...created.body, inPrint: false, tags: ['only'] });
+  });
+
+  it.each([
+    ['form', ','],
+    ['pipeDelimited', '|'],
+    ['spaceDelimited', '%20'],
+  ])('is kept when a form joins its values the %s way [spec: simulation/kept-as-entered]', async (style, separator) => {
+    const paths = collection('/books', { mediaType: 'application/x-www-form-urlencoded' });
+    Object.assign((paths['/books'] as any).post.requestBody.content['application/x-www-form-urlencoded'], { encoding: { tags: { style, explode: false } } });
+    const { call } = await open(paths);
+
+    expect((await call('POST', '/books', `title=Emma&tags=a%2C1${separator}b`)).body.tags).toEqual(['a,1', 'b']);
+  });
+
+  it('is kept in its own type when the document allows several [spec: simulation/kept-as-entered]', async () => {
+    const value = { anyOf: [{ type: 'string' }, { type: 'integer' }, { type: 'boolean' }] };
+    const record = { type: 'object', properties: { id: { type: 'integer' }, value } };
+    const { call } = await open({ '/marks': { get: answers({ type: 'array', items: record }), post: { ...takes(record), ...answers(record) } } });
+
+    const kept = [];
+    for (const entered of [5, true, 'five']) kept.push((await call('POST', '/marks', { value: entered })).body.value);
+    expect(kept).toEqual([5, true, 'five']);
+  });
+
+  it('is not made up when it was left empty [spec: simulation/kept-as-entered]', async () => {
+    const { call } = await open(collection('/books', { mediaType: 'application/x-www-form-urlencoded' }));
+
+    expect((await call('POST', '/books', 'title=Emma&pages=')).body).not.toHaveProperty('pages');
+  });
+
+  it('gives way when it took the next identifier [spec: simulation/kept-as-entered]', async () => {
+    const record = { type: 'object', properties: { id: { type: 'integer' }, title: { type: 'string' } } };
+    const { call } = await open({ '/marks': { get: answers({ type: 'array', items: record }), post: { ...takes(record), ...answers(record) } }, '/marks/{id}': { parameters: [at('id')], get: answers(record) } });
+
+    await call('POST', '/marks', { id: 26, title: 'chosen' });
+    expect((await call('POST', '/marks', { title: 'next' })).body).toEqual({ id: 27, title: 'next' });
+  });
+
+  it('is answered even when it is not what the document describes [spec: simulation/kept-as-entered]', async () => {
+    const record = { type: 'object', properties: { id: { type: 'integer' }, meta: { type: 'object' } } };
+    const { call } = await open({ '/marks': { get: answers({ type: 'array', items: record }), post: { ...takes(record, 'application/x-www-form-urlencoded'), ...answers(record) } } });
+
+    expect((await call('POST', '/marks', 'meta=%7Boops')).status).toBe(200);
   });
 
   it('is kept when it comes as a form in parts [spec: simulation/kept-as-entered]', async () => {
@@ -222,11 +311,19 @@ it('keeps the records under each record apart [spec: simulation/records-under-a-
     '/books/{bookId}/chapters': { parameters: [at('bookId')], get: answers({ type: 'array', items: chapter }), post: { ...takes(chapter), ...answers(chapter) } },
   });
 
-  await call('POST', '/books/1/chapters', { title: 'Epilogue' });
+  const added = await call('POST', '/books/1/chapters', { title: 'Epilogue' });
+  expect(added.body.bookId).toBe(1);
   const [ofFirst, ofSecond] = [(await call('GET', '/books/1/chapters')).body, (await call('GET', '/books/2/chapters')).body];
   expect(titles(ofFirst)).toContain('Epilogue');
   expect(titles(ofSecond)).not.toContain('Epilogue');
   expect(ofSecond.every(({ bookId }: { bookId: number }) => bookId === 2)).toBe(true);
+});
+
+it('is reached under an address that needs encoding [spec: simulation/paged-as-declared]', async () => {
+  const { call } = await open(collection('/bücher'), { servers: [{ url: 'https://api.example.com/my api' }] });
+
+  expect((await call('GET', 'https://api.example.com/my api/bücher')).body).toHaveLength(24);
+  expect((await call('GET', 'https://api.example.com/my api/bücher/2')).status).toBe(200);
 });
 
 it('manages the records an adapter describes [spec: simulation/kept-as-entered]', async () => {
@@ -246,6 +343,6 @@ it('refuses what it does not simulate [spec: simulation/refuses-the-rest]', asyn
 
   const refused = await call('POST', '/books/1/print');
   expect(refused.status).toBe(501);
-  expect(refused.body.message).toContain('POST /v1/books/1/print');
+  expect(refused.body.message).toContain('POST /v1/books/1/print is not simulated');
   expect((await call('GET', '/unknown')).status).toBe(404);
 });

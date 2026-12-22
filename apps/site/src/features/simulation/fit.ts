@@ -6,7 +6,7 @@ export function fit(value: unknown, schema: Schema | undefined): unknown {
   if (value === null) return null;
   if (value === '' && schema.type !== 'string' && schema.nullable) return null;
   const variants = (schema.oneOf ?? schema.anyOf) as Schema[] | undefined;
-  if (variants && !schema.type) return variants.map((variant) => fit(value, variant)).find((fitted) => fitted !== undefined);
+  if (variants && !schema.type) return [...variants.filter(({ type }) => isOfType(value, type)), ...variants].map((variant) => fit(value, variant)).find((fitted) => fitted !== undefined);
   if (schema.type === 'object') return fitObject(value, schema);
   if (schema.type === 'array') return fitArray(value, schema.items as Schema);
   if (schema.type === undefined) return value;
@@ -17,10 +17,24 @@ export function fit(value: unknown, schema: Schema | undefined): unknown {
 }
 
 function fitObject(value: unknown, { properties = {}, additionalProperties }: Schema): unknown {
-  const fields = typeof value === 'string' && value.startsWith('{') ? JSON.parse(value) : value;
+  const fields = typeof value === 'string' ? readObject(value) : value;
   if (!isObject(fields)) return undefined;
   const others = isObject(additionalProperties) ? (additionalProperties as Schema) : undefined;
   return Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, fit(field, (properties[name] as Schema | undefined) ?? others)]));
+}
+
+function readObject(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function isOfType(value: unknown, type: string | undefined): boolean {
+  if (type === 'integer') return Number.isInteger(value);
+  if (type === 'array') return Array.isArray(value);
+  return type === 'object' ? isObject(value) : typeof value === type;
 }
 
 function fitArray(value: unknown, items: Schema | undefined): unknown {

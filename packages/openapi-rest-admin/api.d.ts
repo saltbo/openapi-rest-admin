@@ -17,6 +17,13 @@ export interface Server {
   url: string;
 }
 
+/** How a form writes a field, as the document says it. */
+export interface FieldEncoding {
+  style?: string;
+  explode?: boolean;
+  allowReserved?: boolean;
+}
+
 export interface Operation {
   method: string;
   /** The address as the document writes it, such as "/pet/{petId}", without the server. */
@@ -25,7 +32,7 @@ export interface Operation {
   /** The servers of this operation, when it has its own. */
   servers?: Server[];
   parameters: Parameter[];
-  requestBody?: { mediaType: string; readonly form: Schema };
+  requestBody?: { mediaType: string; readonly form: Schema; encoding: Record<string, FieldEncoding> };
   /** The successful response: its status as the document writes it, and the first example the document gives for it. */
   response?: { status: string; mediaType: string; example?: unknown };
 }

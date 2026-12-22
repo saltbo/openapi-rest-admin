@@ -23,12 +23,12 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
     const route = findRoute(api, request.method, url.pathname);
     if (!route) return refuse(404, `The document has no operation ${call}.`);
     const { operation, resource, role } = route;
-    if (!resource || !role) return refuse(501, `Simulated data can be listed, opened, added, changed, and deleted. ${call} does something else.`);
+    if (!resource || !role) return refuse(501, `Simulated data can be listed, opened, added, changed, and deleted. ${call} is not simulated.`);
 
     const { collectionValues, identifier: addressed } = placeOfRecord(resource, route);
     if (role === 'list') return answerList(resource, collectionAt(resource, collectionValues!), url);
 
-    const body = request.body ? await readBody(request) : {};
+    const body = request.body ? await readBody(request, operation) : {};
     const answer = (record: unknown) => {
       const status = Number(operation.response?.status);
       return Response.json(place(record, resource.recordAt ?? []), { status: status || (role === 'create' ? 201 : 200) });

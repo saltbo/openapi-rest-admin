@@ -7,12 +7,13 @@ const PAGE_SIZE = 10;
 const SEARCH_PARAMETERS = ['search', 'q', 'query', 'keyword', 'keywords'];
 const VALUE_TYPES = ['string', 'integer', 'number', 'boolean'];
 
+const textsOf = (value: unknown) => [value].flat().filter((item) => typeof item !== 'object').map(String);
+
 export function answerList(resource: Resource, collection: Collection, url: URL): Response {
   const { listAt, pagination, operations } = resource;
   const records = select(resource, collection, url.searchParams);
-  if (pagination.style === 'none' && !pagination.nextAt) return Response.json(place(records, listAt));
-
-  const size = sizeOf(operations.list, pagination.sizeParameter, url.searchParams);
+  const isWhole = pagination.style === 'none' && !pagination.nextAt;
+  const size = isWhole ? records.length : sizeOf(operations.list, pagination.sizeParameter, url.searchParams);
   const start = startOf(resource, collection, records, size, url.searchParams);
   const end = start + size;
   const hasMore = end < records.length;
@@ -29,19 +30,21 @@ function select({ operations, schema, pagination }: Resource, collection: Collec
   const filters = operations.list.parameters.flatMap((parameter) => {
     const field = schema.properties?.[parameter.name] as Schema | undefined;
     const given = query.getAll(parameter.name).flatMap((value) => (parameter.schema.type === 'array' ? value.split(',') : [value]));
-    const isFilter = parameter.in === 'query' && given.length > 0 && !paging.includes(parameter.name) && VALUE_TYPES.includes(field?.type ?? '');
+    const isFilter = parameter.in === 'query' && given.length > 0 && !paging.includes(parameter.name) && VALUE_TYPES.includes(typeOfValues(field) ?? '');
     return isFilter ? [{ ...parameter, field, given }] : [];
   });
-  const found = () => collection.records.filter((record) => filters.every(({ name, given }) => given.includes(String(record[name]))));
+  const found = () => collection.records.filter((record) => filters.every(({ name, given }) => textsOf(record[name]).some((text) => given.includes(text))));
   if (found().length === 0) {
     const owners = filters.filter(({ required, field }) => required && field?.type !== 'boolean' && !field?.enum);
-    if (owners.length > 0) collection.addMatching(Object.fromEntries(owners.map(({ name, given, field }) => [name, fit(given[0], field)])));
+    if (owners.length > 0) collection.addMatching(Object.fromEntries(owners.map(({ name, given, field }) => [name, fit(field?.type === 'array' ? given : given[0], field)])));
   }
 
   const search = operations.list.parameters.find(({ name, in: place }) => place === 'query' && SEARCH_PARAMETERS.includes(name.toLowerCase()));
   const text = (search && query.get(search.name)?.toLowerCase()) ?? '';
-  return found().filter((record) => Object.values(record).some((value) => String(value).toLowerCase().includes(text)));
+  return found().filter((record) => !text || Object.values(record).flatMap(textsOf).some((value) => value.toLowerCase().includes(text)));
 }
+
+const typeOfValues = (field: Schema | undefined) => (field?.type === 'array' ? (field.items as Schema | undefined)?.type : field?.type);
 
 function sizeOf({ parameters }: Operation, name: string | undefined, query: URLSearchParams): number {
   const declared = parameters.find((parameter) => parameter.in === 'query' && parameter.name === name)?.schema.default;

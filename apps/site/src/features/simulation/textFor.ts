@@ -7,7 +7,7 @@ const TEXTS: [RegExp, (faker: Faker) => string][] = [
   [/(^| )e ?mail( address)?$/, (faker) => faker.internet.email().toLowerCase()],
   [/^(first|given) name$/, (faker) => faker.person.firstName()],
   [/^(last|family) name$|^surname$/, (faker) => faker.person.lastName()],
-  [/^full name$/, (faker) => faker.person.fullName()],
+  [/^(full name|author|assignee|patient|employee)$/, (faker) => faker.person.fullName()],
   [/^(user name|username|login|nickname|nick name)$/, (faker) => faker.internet.username().toLowerCase()],
   [/^(company|organi[sz]ation|business)( name)?$/, (faker) => faker.company.name()],
   [/(^| )(phone|mobile|fax)( number)?$/, (faker) => faker.phone.number({ style: 'international' })],

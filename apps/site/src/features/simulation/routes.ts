@@ -35,7 +35,7 @@ export function findRoute(api: Api, method: string, pathname: string): Route | u
 const patternOf = (template: string, value: string) =>
   template
     .split(PARAMETER)
-    .map((part, index) => (index % 2 ? value : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+    .map((part, index) => (index % 2 ? value : part.replace(/[^\x21-\x7e]+/g, encodeURIComponent).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
     .join('');
 
 function readValues({ path, parameters }: Operation, match: RegExpExecArray | null): Record<string, string> | undefined {

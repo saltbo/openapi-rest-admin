@@ -5,6 +5,7 @@ import { type Fields, isObject, place, schemaAt, valueAt } from './places';
 import { generate, generateIdentifier, startSeries } from './generate';
 
 const FIRST_RECORDS = 24;
+const NAMES_OF_THE_PARENT = ['id', 'name'];
 
 export class Collection {
   records: Fields[] = [];
@@ -39,14 +40,15 @@ export class Collection {
 
   create(body: Fields, operation: Operation): Fields | undefined {
     const { given, accepted } = this.unwrap(body, operation);
-    const generated = this.generateRecord();
+    const generated = this.generateUnusedRecord();
     const record: Fields = {};
     for (const [name, schema] of this.fields) {
       const fitted = schema.readOnly ? undefined : fit(given[name], schema);
       if (fitted !== undefined) record[name] = fitted;
-      else if (given[name] !== undefined) record[name] = generated[name];
+      else if (given[name] !== undefined && given[name] !== '') record[name] = generated[name];
       else if (!accepted.includes(name) && this.resource.schema.required?.includes(name)) record[name] = schema.nullable ? null : generated[name];
     }
+    Object.assign(record, this.addressFields());
     const identified = this.identifierOf(record) === undefined ? this.withIdentifierOf(record, generated) : record;
     if (this.find(this.identifierOf(identified))) return undefined;
     this.records.unshift(identified);
@@ -62,6 +64,7 @@ export class Collection {
       if (fitted !== undefined) changed[name] = fitted;
       else if (given[name] === undefined && operation === this.resource.operations.replace && accepted.includes(name)) delete changed[name];
     }
+    Object.assign(changed, this.addressFields());
     const identified = this.identifierOf(changed) === undefined ? this.withIdentifierOf(changed, current) : changed;
     const other = this.find(this.identifierOf(identified));
     if (other && other !== current) return undefined;
@@ -90,9 +93,27 @@ export class Collection {
 
   private recordExample(): Fields | undefined {
     const { operations, recordAt, schema } = this.resource;
-    const [listed] = this.listedExamples();
+    const examples = this.listedExamples();
+    const listed = examples[this.made % examples.length];
     const read = recordAt ? valueAt(operations.read?.response?.example, recordAt) : undefined;
     return [listed, read, schema.example].find(isObject);
+  }
+
+  private generateUnusedRecord(): Fields {
+    let record = this.generateRecord();
+    for (let taken = this.records.length; taken > 0 && this.find(this.identifierOf(record)); taken -= 1) record = this.generateRecord();
+    return record;
+  }
+
+  private addressFields(): Fields {
+    const { identifier } = this.resource;
+    const own = identifier.recognized ? [...NAMES_OF_THE_PARENT, identifier.at[0]] : NAMES_OF_THE_PARENT;
+    const fields = this.fields.flatMap(([field, schema]) => {
+      const [, value] = Object.entries(this.addressValues).find(([parameter]) => plain(parameter) === plain(field)) ?? [];
+      const fitted = own.includes(field) ? undefined : fit(value, schema);
+      return fitted === undefined ? [] : [[field, fitted] as const];
+    });
+    return Object.fromEntries(fields);
   }
 
   private generateRecord(): Fields {
@@ -101,12 +122,7 @@ export class Collection {
     const { schema, identifier, name } = this.resource;
     const example = this.recordExample();
     const isExample = this.made === 1 && this.listedExamples().length === 0;
-    const record = generate(schema, { name, owner: name, example, isExample }) as Fields;
-    for (const [field, fieldSchema] of this.fields) {
-      const value = Object.entries(this.addressValues).find(([parameter]) => plain(parameter) === plain(field))?.[1];
-      const fitted = fit(value, fieldSchema);
-      if (fitted !== undefined) record[field] = fitted;
-    }
+    const record = { ...(generate(schema, { name, owner: name, example, isExample }) as Fields), ...this.addressFields() };
     if (!identifier.recognized) return record;
     const given = valueAt(example, identifier.at) ?? schemaAt(schema, identifier.at)?.example;
     if (isExample && given !== undefined) return record;
@@ -114,8 +130,14 @@ export class Collection {
   }
 
   private nextIdentifier(schema: Schema | undefined): string | number {
+    const [variant] = (schema?.type ? undefined : (schema?.oneOf ?? schema?.anyOf)) ?? [];
+    if (variant) return this.nextIdentifier(variant as Schema);
     if (schema?.enum) return schema.enum[(this.made - 1) % schema.enum.length];
-    if (schema?.type === 'integer' || schema?.type === 'number') return this.made;
+    if (schema?.type === 'integer' || schema?.type === 'number') {
+      const { maximum = Number.POSITIVE_INFINITY } = schema;
+      const first = Math.min(Math.max(schema.minimum ?? 1, 1), maximum);
+      return first + ((this.made - 1) % (maximum - first + 1));
+    }
     return generateIdentifier(schema, `${pluralize.singular(this.resource.name)}-${this.made}`);
   }
 
