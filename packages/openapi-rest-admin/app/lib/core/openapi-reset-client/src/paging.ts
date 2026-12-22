@@ -43,7 +43,7 @@ export function readPage(resource: Resource, position: PagePosition, pageSize: n
   const total = pagination.totalAt && Number(valueAt(answer.body, pagination.totalAt) ?? Number.NaN);
   const hasTotal = total !== undefined && Number.isFinite(total);
   const isNumbered = hasTotal && 'page' in position && pagination.sizeParameter !== undefined && ['page', 'offset'].includes(pagination.style);
-  const next = findNext(resource, position, pageSize, answer, isNumbered ? total : undefined);
+  const next = findNext(resource, position, pageSize, answer, hasTotal ? total : undefined);
   return { records: answer.records, pageSize, isNumbered, ...(hasTotal && { total }), ...(next && { next }) };
 }
 
@@ -54,12 +54,19 @@ function findNext(resource: Resource, position: PagePosition, pageSize: number, 
     const [next] = LinkHeader.parse(answer.link).rel('next');
     return next && { url: next.uri };
   }
-  if (total !== undefined && 'page' in position) return position.page * pageSize < total ? { page: position.page + 1 } : undefined;
+  if (total !== undefined && 'page' in position && pagination.sizeParameter && ['page', 'offset'].includes(pagination.style)) {
+    return position.page * pageSize < total ? { page: position.page + 1 } : undefined;
+  }
   const hasMore = pagination.moreAt ? valueAt(answer.body, pagination.moreAt) : undefined;
   if (hasMore === false) return undefined;
   if (pagination.nextAt) return readNext(valueAt(answer.body, pagination.nextAt), pagination.nextAt.at(-1)!, pagination.style);
   if (pagination.style === 'cursor') return hasMore ? followRecord(resource, answer.records) : undefined;
+  if (pagination.style === 'offset' && !pagination.sizeParameter) {
+    const end = ('at' in position ? Number(position.at) : 0) + answer.records.length;
+    return answer.records.length > 0 && !(total !== undefined && end >= total) ? { at: end } : undefined;
+  }
   if (pagination.style === 'none' || !('page' in position)) return undefined;
+  if (total !== undefined && position.page * answer.records.length >= total) return undefined;
   const isFull = answer.records.length > 0 && (!pagination.sizeParameter || answer.records.length >= pageSize);
   return hasMore || isFull ? { page: position.page + 1 } : undefined;
 }

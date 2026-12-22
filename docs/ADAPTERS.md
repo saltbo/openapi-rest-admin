@@ -66,7 +66,7 @@ An operation is named by its method and its address, spelled as in the document.
 
 `query` holds values that are sent when no other value is chosen. What a person fills in or searches for wins over them, and so do the page and its size. They win over the default that the document gives a parameter.
 
-With `pagination`, the next page is read from `totalAt` or `nextAt`, whatever else the response says. When neither is named, a `Link` header in the response still leads to it. `none` turns paging off, unless `nextAt` names the address of the next page.
+With `pagination`, `totalAt` or `nextAt` says whether and where there is a next page, and a `Link` header in the response does not count. When neither is named, such a header still leads to the next page. A response that says it has no more, as in `has_more`, ends a list without a total. Name the `sizeParameter` when the list has one: without it, a list by number may offer one empty page at its end. `none` turns paging off, unless `nextAt` names the address of the next page.
 
 ## Rules for every resource
 

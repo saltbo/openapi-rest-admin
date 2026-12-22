@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RequestHooks, ResourceRules } from '../../../../../adapter.d.ts';
+import type { PaginationRule, RequestHooks, ResourceRules } from '../../../../../adapter.d.ts';
 import { answers, listOf, person } from '../../openapi/__tests__/sampleApi';
 import type { PagePosition } from '../src';
 import { connect, describe as read, HOME, json } from './sampleConnection';
@@ -43,6 +43,19 @@ describe('what an adapter says about a list is what is asked for and read [spec:
 
   it('by offset', async () => {
     expect((await open({ style: 'offset', parameter: 'from', sizeParameter: 'max' }, hits(), { page: 3 })).asked).toBe('?from=4&max=2');
+  });
+
+  it('by its total, when the list has no parameter for the size', async () => {
+    const byNumber: PaginationRule = { style: 'page', parameter: 'from', totalAt: ['hits', 'count'] };
+    const byOffset: PaginationRule = { ...byNumber, style: 'offset' };
+
+    expect((await open(byNumber, hits({ count: 2 }))).page).toEqual({ records: people, total: 2, pageSize: 2, isNumbered: false });
+    expect((await open(byNumber, hits({ count: 5 }), { page: 2 })).page.next).toEqual({ page: 3 });
+    expect((await open(byNumber, hits({ count: 4 }), { page: 2 })).page.next).toBeUndefined();
+    expect(await (await open(byOffset, hits({ count: 5 }))).follow()).toBe('?from=2');
+    expect((await open(byOffset, hits({ count: 5 }), { at: 2 })).page.next).toEqual({ at: 4 });
+    expect((await open(byOffset, hits({ count: 4 }), { at: 2 })).page.next).toBeUndefined();
+    expect((await open({ style: 'offset', parameter: 'from' }, hits())).page.next).toEqual({ at: 2 });
   });
 
   it('by cursor, from its place', async () => {
