@@ -62,11 +62,12 @@ x-admin-resources:
 
 ## Rules for one resource
 
-`resources` is keyed by the address of the resource, which is also its address in the admin. Without a `list` operation of its own, the address must be one that the document lists records at.
+`resources` is keyed by the address of the resource, which is also its address in the admin. Without a `list` or `read` operation of its own, the address must be one that the document reads.
 
 | Member | Says |
 | --- | --- |
-| `operations` | Which operation does `list`, `create`, `read`, `replace`, `update`, and `delete`. A value is `"GET /pet/findByStatus"`, or an object with `operation`, `query`, or both. `null` says that the resource has no such operation. Only `list` cannot be `null`, because a resource without a list is none: `hidden` leaves it out. |
+| `title` | What the admin calls the resource, in place of the name from the document. |
+| `operations` | Which operation does `list`, `create`, `read`, `replace`, `update`, and `delete`. A value is `"GET /pet/findByStatus"`, or an object with `operation`, `query`, or both. `null` says that the resource has no such operation. A resource with `"list": null` opens its records by their identifier. Without a list, a `read` whose address asks for no value beyond those of the resource makes it a single object. |
 | `actions` | What else can be done, by name: an `operation`, and optionally a `title` and `query`. Each is a button in the admin, and with more than three on a record all but the first two are in a menu. Those with an `operation` come first, in the order written here. An action acts on one record when its address asks for one more value than the resource gives. The conventions already give an action for `POST` on a word under a record, named by that word. Without an `operation`, a rule changes its `title` or `query`, and `null` removes it. |
 | `identifier` | The field whose value stands for the record in its address. |
 | `listAt`, `recordAt` | Where the records are in the response of the list, and where the record is in the response that reads one. |
@@ -85,13 +86,23 @@ With `pagination`, `nextAt` says where the next page is, and `totalAt` says whet
 `defaults` takes `identifier`, `listAt`, `recordAt`, `pagination`, and `fields`, and two members of its own:
 
 - `query` gives a value to every operation that has a parameter of that name.
-- `postToRecord` says what `POST` on the address of a record does: `update` or `replace`. The conventions leave this operation out, because in some APIs it starts an action. Stripe, OpenAI, and Twilio change their records with it:
+- `postToRecord` says what `POST` on the address of a record or of a single object does: `update` or `replace`. The conventions leave this operation out, because in some APIs it starts an action. Stripe, OpenAI, and Twilio change their records with it:
 
 ```json stripe
 { "version": 1, "defaults": { "postToRecord": "update" } }
 ```
 
 A default holds for each resource it fits, meaning that the document has the field, the parameter, or the place it names. Elsewhere the conventions stay in force.
+
+## Addresses to leave out
+
+`leaveOut` lists addresses whose operations stay out of the admin, where `*` stands for any text. Kubernetes streams the changes of every list at an address of its own, which would otherwise look like one more thing to open:
+
+```json kubernetes
+{ "version": 1, "leaveOut": ["*/watch/*"] }
+```
+
+The admin lists these operations with the others that it leaves out. To remove one resource with everything it does, use `hidden`.
 
 ## Credentials
 
@@ -117,7 +128,7 @@ Kubernetes declares its token as a header, for which a person would have to type
 4. A default, in the document.
 5. The conventions.
 
-This is decided for each setting. `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, `fields.order`, and `fields.hide` are each one setting, and so is every security scheme, every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
+This is decided for each setting. `title`, `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, `fields.order`, and `fields.hide` are each one setting, and so is every security scheme, every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
 
 ## When an adapter does not fit
 

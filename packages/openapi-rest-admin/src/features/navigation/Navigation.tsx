@@ -1,5 +1,5 @@
 import { ChevronRightIcon, SearchIcon } from 'lucide-react';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
@@ -43,16 +43,16 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
       {wanted ? (
         <Results entries={entries} query={wanted} onNavigate={onNavigate} />
       ) : groups.length === 1 && groups[0].tag === '' ? (
-        <Entries entries={groups[0].entries} onNavigate={onNavigate} current={top} />
+        <GroupEntries group={groups[0]} onNavigate={onNavigate} current={top} />
       ) : (
         <div className="flex flex-col gap-1">
           {groups.map((group) => isNamedByItsEntry(group) ? (
             <Entries key={group.tag} entries={group.entries} current={top} onNavigate={onNavigate} />
           ) : (
             <Group
-              key={`${group.tag} ${group.entries.some(({ resource }) => resource === top)}`}
+              key={`${group.tag} ${holds(group, top)}`}
               group={group}
-              isOpen={isSmall || group.entries.some(({ resource }) => resource === top)}
+              isOpen={isSmall || holds(group, top)}
               current={top}
               onNavigate={onNavigate}
             />
@@ -67,6 +67,8 @@ function topOf(resource: Resource | null): Resource | null {
   return resource?.parent ? topOf(resource.parent) : resource;
 }
 
+const holds = ({ entries, details }: ResourceGroup, current: Resource | null) => [...entries, ...details].some(({ resource }) => resource === current);
+
 interface EntriesProps {
   entries: IndexedResource[];
   current: Resource | null;
@@ -76,14 +78,35 @@ interface EntriesProps {
 function Group({ group, isOpen, current, onNavigate }: { group: ResourceGroup; isOpen: boolean; current: Resource | null; onNavigate?: () => void }) {
   const t = useText();
   return (
+    <Section title={group.tag || t.other} isOpen={isOpen}>
+      <GroupEntries group={group} current={current} onNavigate={onNavigate} />
+    </Section>
+  );
+}
+
+function GroupEntries({ group: { entries, details }, current, onNavigate }: { group: ResourceGroup; current: Resource | null; onNavigate?: () => void }) {
+  const t = useText();
+  const isCurrent = details.some(({ resource }) => resource === current);
+  return (
+    <>
+      <Entries entries={entries} current={current} onNavigate={onNavigate} />
+      {details.length > 0 && (
+        <Section key={String(isCurrent)} title={t.settingsAndDetails} isOpen={isCurrent}>
+          <Entries entries={details} current={current} onNavigate={onNavigate} />
+        </Section>
+      )}
+    </>
+  );
+}
+
+function Section({ title, isOpen, children }: { title: string; isOpen: boolean; children: ReactNode }) {
+  return (
     <Collapsible defaultOpen={isOpen}>
       <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger w-full justify-start px-2 text-muted-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted" />}>
         <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
-        <span className="truncate">{group.tag || t.other}</span>
+        <span className="truncate">{title}</span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="pt-0.5 pb-2 pl-4">
-        <Entries entries={group.entries} current={current} onNavigate={onNavigate} />
-      </CollapsibleContent>
+      <CollapsibleContent className="pt-0.5 pb-2 pl-4">{children}</CollapsibleContent>
     </Collapsible>
   );
 }

@@ -1,17 +1,15 @@
 import type { ActionRule, OperationRule, QueryValues } from '../../../../adapter.d.ts';
 import { type Adaptation, AdapterError, type DefaultSettings, type Placed, type ResourceSettings } from './adapter';
-import { type Address, parseAddress, recordParametersOf } from './addresses';
-import type { ApiOperation, DocumentProblem, OperationRole, ResourceAction } from './types';
-
-type Named = Partial<Record<OperationRole, ApiOperation>>;
+import { type Address, baseKeyOf, endsInParameter, fitsPattern, parseAddress, recordParametersOf } from './addresses';
+import type { ApiOperation, DocumentProblem, OperationRole, Operations, ResourceAction } from './types';
 
 export interface Declaration {
   id: string;
   at: string;
   address: Address;
   settings: ResourceSettings;
-  list: ApiOperation;
-  named: Named;
+  list?: ApiOperation;
+  named: Operations;
   actions: ResourceAction[];
 }
 
@@ -26,6 +24,7 @@ export class AdapterRules {
   private readonly fitting = new Set<string>();
   private readonly conventional: { at: string; name: string }[] = [];
   private readonly owners = new Map<ApiOperation, string>();
+  private readonly shortcuts = new Set<ApiOperation>();
   private readonly hiddenKeys = new Set<string>();
   private readonly bySignature: Map<string, ApiOperation>;
 
@@ -42,16 +41,28 @@ export class AdapterRules {
     }
   }
 
+  leavesOut({ path }: ApiOperation): boolean {
+    const fitting = this.adaptation.leaveOut.filter(({ value }) => fitsPattern(value, path));
+    for (const rule of fitting) this.fits(rule);
+    return fitting.length > 0;
+  }
+
   settingsOf(id: string): ResourceSettings {
     return this.adaptation.resources.get(id)?.value ?? NOTHING;
   }
 
   isNamed(operation: ApiOperation): boolean {
-    return this.owners.has(operation);
+    return this.owners.has(operation) && !this.shortcuts.has(operation);
   }
 
-  hides(operation: ApiOperation, collectionKey: string): boolean {
-    return this.hiddenKeys.has(this.owners.get(operation) ?? collectionKey);
+  isShortcut(operation: ApiOperation): boolean {
+    return this.shortcuts.has(operation);
+  }
+
+  hides(operation: ApiOperation, address: Address): boolean {
+    const owner = this.owners.get(operation);
+    if (owner !== undefined) return this.hiddenKeys.has(owner);
+    return this.hiddenKeys.has(address.key) || (endsInParameter(address) && this.hiddenKeys.has(baseKeyOf(address)));
   }
 
   choose<T, R>(own: Placed<T> | undefined, shared: Placed<T> | undefined, fit: (value: T) => R | string): R | undefined {
@@ -89,7 +100,7 @@ export class AdapterRules {
     return { ...Object.fromEntries(shared.map(([name, { value }]) => [name, value])), ...own };
   }
 
-  queriesOf(id: string, operations: Named): Partial<Record<OperationRole, QueryValues>> {
+  queriesOf(id: string, operations: Operations): Partial<Record<OperationRole, QueryValues>> {
     const rules = this.settingsOf(id).operations;
     for (const role of Object.keys(rules) as OperationRole[]) {
       const { value } = rules[role]!;
@@ -125,6 +136,9 @@ export class AdapterRules {
     for (const { at } of shared) {
       if (!this.fitting.has(at)) this.report(at, 'No resource of this document fits this rule.');
     }
+    for (const { at, value } of this.adaptation.leaveOut) {
+      if (!this.fitting.has(at)) this.report(at, `The document has no address that fits "${value}".`);
+    }
     for (const { at, name } of this.conventional) {
       if (!this.fitting.has(at)) this.report(at, `By the conventions this resource has no action "${name}". Name one in "operation".`);
     }
@@ -132,7 +146,7 @@ export class AdapterRules {
   }
 
   private declare(id: string, at: string, address: Address, settings: ResourceSettings): void {
-    const named: Named = {};
+    const named: Operations = {};
     for (const [role, { value, at: place }] of Object.entries(settings.operations) as [OperationRole, Placed<OperationRule | null>][]) {
       const signature = typeof value === 'string' ? value : value?.operation;
       if (signature === undefined) continue;
@@ -140,13 +154,23 @@ export class AdapterRules {
       if (operation && this.asksForRecord(id, operation, role, place)) named[role] = operation;
     }
     const actions = Object.entries(settings.actions).flatMap(([name, placed]) => this.readAction(id, address, name, placed));
-    if (settings.hidden?.value) this.hiddenKeys.add(address.key);
+    if (settings.hidden?.value) return this.hide(id, at, address);
 
-    const list = named.list ?? this.bySignature.get(`GET ${id}`);
-    if (list) {
-      if (!settings.hidden?.value) this.declarations.push({ id, at, address, settings, list, named, actions });
-    } else if (!settings.operations.list) {
-      this.report(at, `The document has no operation "GET ${id}". Name the one that lists these records in "operations", under "list".`);
+    const leavesOutList = settings.operations.list?.value === null;
+    const list = leavesOutList ? undefined : (named.list ?? this.bySignature.get(`GET ${id}`));
+    const isMistaken = (role: OperationRole) => this.namesOperation(settings, role) && !named[role];
+    if (!isMistaken('list') && (list || !isMistaken('read'))) this.declarations.push({ id, at, address, settings, list, named, actions });
+  }
+
+  private namesOperation({ operations }: ResourceSettings, role: OperationRole): boolean {
+    const value = operations[role]?.value;
+    return typeof value === 'string' || value?.operation !== undefined;
+  }
+
+  private hide(id: string, at: string, address: Address): void {
+    this.hiddenKeys.add(address.key);
+    if (!this.operations.some((operation) => this.hides(operation, parseAddress(operation.path)))) {
+      this.report(at, `The document has no operation at "${id}", so there is nothing to hide.`);
     }
   }
 
@@ -157,6 +181,7 @@ export class AdapterRules {
     }
     const operation = this.claim(value.operation, `${at}/operation`, id, address);
     if (!operation) return [];
+    this.shortcuts.add(operation);
     const asked = recordParametersOf(id, operation.path);
     if (asked.length > 1) this.report(`${at}/operation`, tooManyValues(operation, asked, id));
     return [{
@@ -188,9 +213,16 @@ export class AdapterRules {
     const allowed = role === 'list' || role === 'create' ? 0 : 1;
     if (asked.length > allowed) this.report(at, tooManyValues(operation, asked, id));
     else if ((role === 'list' || role === 'read') && !READING.includes(operation.method)) this.report(at, `${signatureOf(operation)} may change something, and the admin sends this request on its own. Name an operation that only reads.`);
-    else if (role === 'read' && asked.length === 0) this.report(at, `The address of ${signatureOf(operation)} does not say which record to read.`);
+    else if (role === 'read' && asked.length === 0 && this.lists(id, operation)) this.report(at, `The address of ${signatureOf(operation)} does not say which record to read.`);
     else return true;
     return false;
+  }
+
+  private lists(id: string, read: ApiOperation): boolean {
+    const rule = this.settingsOf(id).operations.list;
+    if (rule) return rule.value !== null;
+    const own = this.bySignature.get(`GET ${id}`);
+    return own !== undefined && own !== read;
   }
 
   private suggest(signature: string): string {

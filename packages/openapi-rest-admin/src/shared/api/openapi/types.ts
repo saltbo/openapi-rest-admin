@@ -91,7 +91,7 @@ export type OperationRole = 'list' | 'create' | 'read' | 'replace' | 'update' | 
 
 export type Identifier =
   | { recognized: true; at: string[]; parameter: string }
-  | { recognized: false; reason: 'no-record-address' | 'no-matching-field'; message: string; parameter?: string };
+  | { recognized: false; reason: 'no-record-address' | 'no-matching-field' | 'single-object'; message: string; parameter?: string };
 
 interface PagingFields {
   isDeclared?: true;
@@ -123,14 +123,20 @@ export interface ResourceAction {
   onRecord: boolean;
 }
 
+export type ResourceKind = 'records' | 'object';
+
+export type Operations = Partial<Record<OperationRole, ApiOperation>>;
+
 export interface Resource {
   id: string;
+  kind: ResourceKind;
   name: string;
+  title: string;
   parent: Resource | null;
   children: Resource[];
   missingParameters: string[];
   tags: string[];
-  operations: { list: ApiOperation } & Partial<Record<OperationRole, ApiOperation>>;
+  operations: Operations;
   query: Partial<Record<OperationRole, QueryValues>>;
   actions: ResourceAction[];
   recordAddress: string | null;
@@ -143,18 +149,21 @@ export interface Resource {
   pagination: Pagination;
 }
 
+export type ListedResource = Resource & { operations: { list: ApiOperation } };
+
+export const hasList = (resource: Resource): resource is ListedResource => resource.operations.list !== undefined;
+
 export type UnassignedReason =
   | 'method-outside-conventions'
   | 'response-not-described'
-  | 'not-a-list'
+  | 'plain-value'
   | 'list-unclear'
   | 'records-without-fields'
-  | 'not-a-record'
-  | 'no-list'
   | 'list-not-recognized'
+  | 'never-read'
   | 'acts-on-whole-collection'
   | 'posts-to-a-record'
-  | 'neither-collection-nor-record'
+  | 'stands-alone'
   | 'address-already-taken'
   | 'hidden'
   | 'left-out';

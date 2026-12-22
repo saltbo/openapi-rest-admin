@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ApiAnswer, Resource, ResourceAction } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
-import { Button } from '~/shared/ui/button';
 import { Confirm } from '~/shared/ui/confirm';
 import { FieldGroup } from '~/shared/ui/field';
 import { Markdown } from '~/shared/ui/markdown';
@@ -9,6 +8,7 @@ import { Panel } from '~/shared/ui/panel';
 import { useToastManager } from '~/shared/ui/toast';
 import { type FieldText, isFieldEmpty, readFieldText, ValueField, writeFieldText } from '~/shared/ui/value-field';
 import { RequestError } from '~/features/connection';
+import { AnswerPanel, isEmptyAnswer } from './AnswerPanel';
 import { BodyForm } from './BodyForm';
 import { FormFooter } from './FormFooter';
 import { describeForm, describesNoFields } from './formSchema';
@@ -38,20 +38,12 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
   const run = useChange({ resource, page, record }, action, (given) => {
     hasChanges.current = false;
     toasts.add({ type: 'success', title: t.ran(title) });
-    if (given.body !== undefined && given.body !== null && given.body !== '') setAnswer(given);
+    if (!isEmptyAnswer(given.body)) setAnswer(given);
     else onClose();
   });
 
   if (answer) {
-    return (
-      <Panel title={t.ran(title)} isOpen onClose={onClose}>
-        <div className="flex flex-col items-start gap-4">
-          <h3 className="font-medium">{t.answerOfAction}</h3>
-          <pre className="w-full overflow-x-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 font-mono text-xs">{typeof answer.body === 'string' ? answer.body : JSON.stringify(answer.body, null, 2)}</pre>
-          <Button onClick={onClose}>{t.done}</Button>
-        </div>
-      </Panel>
-    );
+    return <AnswerPanel title={t.ran(title)} answer={answer.body} onClose={onClose} />;
   }
 
   const question = t.runQuestion(title, name);

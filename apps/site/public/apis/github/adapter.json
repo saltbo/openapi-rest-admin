@@ -112,7 +112,7 @@
       "fields": { "order": ["id", "name", "status", "conclusion", "started_at", "completed_at", "runner_name"] }
     },
     "/repos/{owner}/{repo}/commits/{ref}/check-runs": {
-      "operations": { "read": "GET /repos/{owner}/{repo}/check-runs/{check_run_id}" },
+      "operations": { "read": "GET /repos/{owner}/{repo}/check-runs/{check_run_id}", "update": "PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}" },
       "identifier": "id",
       "fields": { "order": ["id", "name", "status", "conclusion", "started_at", "completed_at"] }
     }

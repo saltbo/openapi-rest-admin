@@ -91,3 +91,32 @@ test('any resource of a very large document is found by search [spec: browsing/f
   await navigation.getByRole('link', { name: /^Zones 799/ }).click();
   await expect(page.getByRole('heading', { name: 'Zones 799' })).toBeVisible();
 });
+
+test('records without a list are opened by their identifier [spec: browsing/record-without-a-list]', async ({ page }) => {
+  await page.goto('/s/petstore3');
+  await page.getByRole('navigation', { name: 'Resources' }).getByRole('link', { name: 'User', exact: true }).click();
+  await page.getByLabel('username').fill('theUser');
+  await page.getByRole('button', { name: 'Open' }).click();
+  await expect(page).toHaveURL(/\/r\/user\/theUser$/);
+  await expect(page.getByText('john@email.com')).toBeVisible();
+
+  await page.getByRole('main').getByRole('link', { name: 'User', exact: true }).click();
+  const before = page.getByRole('region', { name: 'Opened before' });
+  await expect(before.getByRole('link')).toHaveText(['theUser']);
+  await page.reload();
+  await expect(page.getByLabel('username')).toBeVisible();
+  await expect(before).toHaveCount(0);
+});
+
+test('what belongs to a record is found among hundreds [spec: browsing/many-related-resources]', async ({ page }) => {
+  await page.goto('/s/cloudflare/r/accounts');
+  await page.getByRole('row').nth(1).getByRole('link').first().click();
+  const related = page.getByRole('region', { name: 'Related' });
+  await expect(related.getByRole('status')).toHaveText(/^\d{3} related resources$/);
+  await expect(related.getByRole('link')).toHaveCount(0);
+
+  await related.getByRole('searchbox').fill('members');
+  await related.getByRole('link', { name: /accounts\/\{account_id\}\/members$/ }).click();
+  await expect(page).toHaveURL(/\/r\/accounts\/[^/{]+\/members$/);
+  await expect(page.getByRole('row').nth(1)).toBeVisible();
+});

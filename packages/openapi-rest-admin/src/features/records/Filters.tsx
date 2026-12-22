@@ -19,12 +19,14 @@ import type { ListState } from './listState';
 
 interface FiltersProps {
   name: string;
+  label?: string;
+  hint?: string;
   options: ListOptions;
   state: ListState;
   onChange: (changed: Partial<ListState>) => void;
 }
 
-export function Filters({ name, options, state, onChange }: FiltersProps) {
+export function Filters({ name, label, hint, options, state, onChange }: FiltersProps) {
   const t = useText();
   const [isOpen, setIsOpen] = useState(false);
   const { search, sorts, filters } = options;
@@ -37,7 +39,7 @@ export function Filters({ name, options, state, onChange }: FiltersProps) {
         {filters.length > 0 && (
           <Button variant="outline" onClick={() => setIsOpen(true)}>
             <ListFilterIcon data-icon="inline-start" />
-            {t.filter}
+            {label ?? t.filter}
           </Button>
         )}
         {sorts.length > 0 && (
@@ -88,11 +90,11 @@ export function Filters({ name, options, state, onChange }: FiltersProps) {
           )}
         </ul>
       )}
-      <Panel title={t.filters} description={t.filtersHint} isOpen={isOpen} onClose={() => setIsOpen(false)}>
+      <Panel title={label ?? t.filters} description={hint ?? t.filtersHint} isOpen={isOpen} onClose={() => setIsOpen(false)}>
         <ValueForm
           asked={filters}
           initial={Object.fromEntries(applied.map(([filter, values]) => [filter, values.length > 1 ? values : values[0]]))}
-          submit={t.applyFilters}
+          submit={label ? t.apply : t.applyFilters}
           onSubmit={(texts) => {
             setIsOpen(false);
             onChange({ filters: Object.fromEntries(Object.entries(texts).map(([filter, text]) => [filter, [text].flat()])) });

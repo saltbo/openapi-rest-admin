@@ -19,6 +19,15 @@
         "$ref": "#/definitions/securityScheme"
       }
     },
+    "leaveOut": {
+      "description": "Addresses whose operations the admin leaves out, as the document writes them. In them, * stands for any text, so \"*/watch/*\" leaves out every address that has the word \"watch\" on its way.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[/*]"
+      },
+      "minItems": 1
+    },
     "defaults": {
       "description": "Rules for every resource they fit. A rule of a resource wins over them.",
       "type": "object",
@@ -65,7 +74,7 @@
           "$ref": "#/definitions/fields"
         },
         "postToRecord": {
-          "description": "What POST on the address of a record does, in an API that changes its records that way.",
+          "description": "What POST on the address of a record or of a single object does, in an API that changes them that way.",
           "enum": [
             "update",
             "replace"
@@ -95,6 +104,11 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "title": {
+          "description": "What the admin calls the resource.",
+          "type": "string",
+          "minLength": 1
+        },
         "hidden": {
           "description": "Leaves the resource out of the admin.",
           "type": "boolean"
@@ -105,10 +119,11 @@
           "additionalProperties": false,
           "properties": {
             "list": {
-              "description": "The operation that lists the records.",
+              "description": "The operation that lists the records. null says that the resource has none.",
               "type": [
                 "string",
-                "object"
+                "object",
+                "null"
               ],
               "pattern": "^(GET|PUT|POST|DELETE|PATCH|OPTIONS|HEAD|TRACE|QUERY) /",
               "minProperties": 1,
@@ -142,7 +157,7 @@
               }
             },
             "read": {
-              "description": "The operation that reads one record. null says that the resource has none.",
+              "description": "The operation that reads one record. For a resource without a list, one whose address asks for no record reads the single object. null says that the resource has none.",
               "type": [
                 "string",
                 "object",

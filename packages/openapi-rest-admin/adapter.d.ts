@@ -49,17 +49,19 @@ export interface SharedRules {
 
 /** Rules for every resource they fit. */
 export interface DefaultRules extends SharedRules {
-  /** What POST on the address of a record does. */
+  /** What POST on the address of a record or of a single object does. */
   postToRecord?: 'update' | 'replace';
   query?: QueryValues;
 }
 
 /** Rules for one resource, which win over the default rules. */
 export interface ResourceRules extends SharedRules {
+  /** What the admin calls the resource. */
+  title?: string;
   hidden?: boolean;
-  /** The conventions give the operations that are not named here. null says that the resource has none. Every resource has a list, so hidden leaves out a whole resource. */
+  /** The conventions give the operations that are not named here. null says that the resource has none. A resource without a list is opened by the identifier of a record, or is a single object when its read operation asks for no record. */
   operations?: {
-    list?: OperationRule;
+    list?: OperationRule | null;
     create?: OperationRule | null;
     read?: OperationRule | null;
     replace?: OperationRule | null;
@@ -81,6 +83,8 @@ export interface Adapter {
   version: 1;
   /** Security schemes beside those of the document. One with the name of a scheme in the document replaces it, and null leaves that one out. */
   securitySchemes?: Record<string, SecuritySchemeRule | null>;
+  /** Addresses whose operations the admin leaves out. In them, * stands for any text, as in "/api/watch/*". */
+  leaveOut?: string[];
   defaults?: DefaultRules;
   /** Rules by the address of the resource. */
   resources?: Record<string, ResourceRules>;

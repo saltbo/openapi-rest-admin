@@ -25,6 +25,7 @@ export type ResourceSettings = Members<Omit<ResourceRules, 'fields' | 'operation
 
 export interface Adaptation {
   securitySchemes: Record<string, SecuritySchemeRule | null>;
+  leaveOut: Placed<string>[];
   defaults: DefaultSettings;
   resources: Map<string, Placed<ResourceSettings>>;
 }
@@ -54,15 +55,16 @@ export function readAdaptation(root: Record<string, unknown>, configured: unknow
 
   return sources
     .map(({ adapter, prefix }) => placeRules(adapter as Adapter, prefix))
-    .reduce(combine, { securitySchemes: {}, defaults: placeMembers({}, '', DEFAULT_GROUPS), resources: new Map() });
+    .reduce(combine, { securitySchemes: {}, leaveOut: [], defaults: placeMembers({}, '', DEFAULT_GROUPS), resources: new Map() });
 }
 
 const explainPattern = ({ propertyName }: ErrorObject) =>
   propertyName === undefined ? 'This must be a method and an address, such as "GET /pets".' : `The address "${propertyName}" must start with "/".`;
 
-function placeRules({ securitySchemes = {}, defaults = {}, resources = {} }: Adapter, prefix: string): Adaptation {
+function placeRules({ securitySchemes = {}, leaveOut = [], defaults = {}, resources = {} }: Adapter, prefix: string): Adaptation {
   return {
     securitySchemes,
+    leaveOut: leaveOut.map((value, index) => ({ value, at: `${prefix}leaveOut/${index}` })),
     defaults: placeMembers(defaults, `${prefix}defaults`, DEFAULT_GROUPS),
     resources: new Map(
       Object.entries(resources).map(([address, rules]) => {
@@ -87,7 +89,12 @@ function combine(lower: Adaptation, upper: Adaptation): Adaptation {
     const known = resources.get(address);
     resources.set(address, { at, value: known ? overlay(known.value, value, RESOURCE_GROUPS) : value });
   }
-  return { securitySchemes: { ...lower.securitySchemes, ...upper.securitySchemes }, defaults: overlay(lower.defaults, upper.defaults, DEFAULT_GROUPS), resources };
+  return {
+    securitySchemes: { ...lower.securitySchemes, ...upper.securitySchemes },
+    leaveOut: [...lower.leaveOut, ...upper.leaveOut],
+    defaults: overlay(lower.defaults, upper.defaults, DEFAULT_GROUPS),
+    resources,
+  };
 }
 
 function overlay<T extends object>(lower: T, upper: T, groups: string[]): T {

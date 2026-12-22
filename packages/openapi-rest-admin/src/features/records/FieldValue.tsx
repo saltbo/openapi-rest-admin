@@ -1,10 +1,17 @@
+import { ChevronRightIcon } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import type { RecordField, Schema } from '~/shared/api';
 import { useLanguage, useText } from '~/shared/lib/language';
 import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
 import { plainText } from '~/shared/ui/markdown';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 
 type Raw = Record<string, unknown>;
+
+const MOST_OPEN_LEVELS = 3;
+const MOST_ITEMS = 20;
 
 const LINK = /^https?:\/\/\S+$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+$/;
@@ -47,7 +54,7 @@ interface Entry {
   description?: string;
 }
 
-function FieldList({ entries }: { entries: Entry[] }) {
+function FieldList({ entries, level = 0 }: { entries: Entry[]; level?: number }) {
   return (
     <dl className="grid grid-cols-1 @2xl:grid-cols-[minmax(9rem,14rem)_minmax(0,1fr)]">
       {entries.map(({ name, value, schema, description }) => (
@@ -59,7 +66,7 @@ function FieldList({ entries }: { entries: Entry[] }) {
             {name}
           </dt>
           <dd className="min-w-0 pt-0.5 pb-2.5 wrap-anywhere @2xl:border-t @2xl:pt-2.5 @2xl:group-first/entry:border-t-0">
-            <FullValue value={value} schema={schema} />
+            <FullValue value={value} schema={schema} level={level + 1} />
           </dd>
         </div>
       ))}
@@ -67,21 +74,49 @@ function FieldList({ entries }: { entries: Entry[] }) {
   );
 }
 
-export function FullValue({ value, schema }: { value: unknown; schema: Schema }) {
-  if (Array.isArray(value)) return <ListValue values={value} schema={itemsOf(schema)} />;
+export function FullValue({ value, schema, level = 0 }: { value: unknown; schema: Schema; level?: number }) {
+  const t = useText();
+  if (Array.isArray(value)) return <ListValue values={value} schema={itemsOf(schema)} level={level} />;
   if (!isObject(value)) return <PlainValue value={value} schema={schema} />;
   const entries = entriesOf(value, schema);
   if (entries.length === 0) return <Nothing />;
-  return (
+  const fields = (
     <div className="@container rounded-lg border px-3">
-      <FieldList entries={entries} />
+      <FieldList entries={entries} level={level} />
+    </div>
+  );
+  return level > MOST_OPEN_LEVELS ? <Closed label={t.fieldCount(entries.length)}>{fields}</Closed> : fields;
+}
+
+function Closed({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Collapsible>
+      <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group/trigger -ml-2.5" />}>
+        <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
+        {label}
+      </CollapsibleTrigger>
+      <CollapsibleContent>{children}</CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+function ListValue({ values: all, schema, level }: { values: unknown[]; schema: Schema; level: number }) {
+  const t = useText();
+  const [showsAll, setShowsAll] = useState(false);
+  if (all.length === 0) return <Nothing />;
+  if (showsAll || all.length <= MOST_ITEMS) return <Items values={all} schema={schema} level={level} />;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <Items values={all.slice(0, MOST_ITEMS)} schema={schema} level={level} />
+      <Button variant="link" className="px-0" onClick={() => setShowsAll(true)}>
+        {t.showAll(all.length)}
+      </Button>
     </div>
   );
 }
 
-function ListValue({ values, schema }: { values: unknown[]; schema: Schema }) {
+function Items({ values, schema, level }: { values: unknown[]; schema: Schema; level: number }) {
   const t = useText();
-  if (values.length === 0) return <Nothing />;
   if (values.every((value) => typeof value !== 'object' || value === null)) {
     return (
       <ul className="flex flex-col gap-1">
@@ -101,14 +136,14 @@ function ListValue({ values, schema }: { values: unknown[]; schema: Schema }) {
         {values.map((value, index) => (
           <li key={index} className="flex flex-col gap-1">
             <span className="text-xs text-muted-foreground">{t.item(index + 1)}</span>
-            <FullValue value={value} schema={schema} />
+            <FullValue value={value} schema={schema} level={level + 1} />
           </li>
         ))}
       </ol>
     );
   }
   return (
-    <div className="rounded-lg border">
+    <div className="w-full rounded-lg border">
       <Table>
         <TableHeader>
           <TableRow>

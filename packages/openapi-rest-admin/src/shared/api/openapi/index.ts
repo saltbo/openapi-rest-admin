@@ -12,6 +12,7 @@ export { parseText, readDocumentObject, readDocumentText } from './readDocument'
 export { AdapterError } from './adapter';
 export { describeErrors } from './describeErrors';
 export type * from './types';
+export { hasList } from './types';
 
 export interface ApiDescription extends ApiModel, ResourceMap {
   problems: DocumentProblem[];

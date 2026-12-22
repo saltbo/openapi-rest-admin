@@ -17,15 +17,16 @@ interface DeleteDialogProps {
 export function DeleteDialog({ resource, page, record, name, onDeleted, onClose }: DeleteDialogProps) {
   const t = useText();
   const toasts = useToastManager();
+  const isObject = resource.kind === 'object';
   const remove = useChange({ resource, page, record }, 'delete', () => {
-    toasts.add({ type: 'success', title: t.deleted });
+    toasts.add({ type: 'success', title: isObject ? t.objectDeleted : t.deleted });
     onDeleted();
   });
   return (
     <Confirm
       isOpen
       title={t.deleteQuestion(name)}
-      description={t.deleteHint}
+      description={isObject ? [resource.operations.delete!.summary?.replace(/\.?\s*$/, '.'), t.deleteObjectHint].filter(Boolean).join(' ') : t.deleteHint}
       confirm={t.deleteRecord}
       isDestructive
       isWorking={remove.isPending}

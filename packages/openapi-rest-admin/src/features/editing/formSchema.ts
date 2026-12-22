@@ -37,9 +37,12 @@ export function describesNoFields({ schema, fields }: FormDescription): boolean 
   return fields.length === 0 && schema.type === 'object' && !schema.additionalProperties && !schema.oneOf && !schema.anyOf;
 }
 
-export function acceptedPart(operation: ApiOperation, record: Raw): Raw {
+export function acceptedPart(operation: ApiOperation, record: Raw): { values: Raw; unfit: string[] } {
   const form = operation.requestBody?.form;
-  return form?.properties ? (writablePart(record, form) as Raw) : record;
+  if (!form?.properties) return { values: record, unfit: [] };
+  const unfit = new Set<string>();
+  const values = writablePart(record, form, { path: [], unfit }) as Raw;
+  return { values, unfit: [...unfit] };
 }
 
 export function changedPart(operation: ApiOperation, before: Raw, after: Raw): Raw {
@@ -49,11 +52,25 @@ export function changedPart(operation: ApiOperation, before: Raw, after: Raw): R
   return Object.fromEntries(changed.map((name) => [name, after[name] === undefined ? cleared : after[name]]));
 }
 
-function writablePart(value: unknown, schema: Schema): unknown {
+interface Position {
+  path: string[];
+  unfit: Set<string>;
+}
+
+function writablePart(read: unknown, schema: Schema, position: Position): unknown {
+  const value = switchedValue(read, schema);
+  if (!fits(value, schema)) {
+    position.unfit.add(position.path.join('.'));
+    return undefined;
+  }
   if (typeof value !== 'object' || value === null) return value;
   const variant = closestVariant(value, schema);
-  if (variant) return writablePart(value, variant);
-  if (Array.isArray(value)) return value.map((item) => writablePart(item, ((schema as Raw).items ?? {}) as Schema));
+  if (variant) return writablePart(value, variant, position);
+  if (Array.isArray(value)) {
+    const items = ((schema as Raw).items ?? {}) as Schema;
+    const written = value.map((item) => writablePart(item, items, position));
+    return position.unfit.has(position.path.join('.')) ? undefined : written;
+  }
   const others = typeof schema.additionalProperties === 'object' ? (schema.additionalProperties as Schema) : undefined;
   if (!schema.properties && !others) return value;
   const properties = (schema.properties ?? {}) as Record<string, Schema>;
@@ -65,9 +82,27 @@ function writablePart(value: unknown, schema: Schema): unknown {
   return Object.fromEntries(
     Object.entries(value)
       .filter(([name, inner]) => isWritable(name, inner))
-      .map(([name, inner]) => [name, writablePart(inner, properties[name] ?? others ?? {})]),
+      .map(([name, inner]) => [name, writablePart(inner, properties[name] ?? others ?? {}, { ...position, path: [...position.path, name] })])
+      .filter(([, inner]) => inner !== undefined),
   );
 }
+
+function switchedValue(value: unknown, schema: Schema): unknown {
+  if (schema.type !== 'boolean' || !isGroup(value)) return value;
+  const switches = Object.values(value).filter((inner) => typeof inner === 'boolean');
+  return switches.length === 1 ? switches[0] : value;
+}
+
+function fits(value: unknown, schema: Schema): boolean {
+  if (value === null || value === undefined) return true;
+  const variants = variantsOf([...(schema.anyOf ?? []), ...(schema.oneOf ?? [])] as Schema[]);
+  if (!schema.type && variants.length > 0) return variants.some((variant) => fits(value, variant));
+  if (!schema.type) return true;
+  if (Array.isArray(value)) return schema.type === 'array';
+  return isGroup(value) === (schema.type === 'object') && schema.type !== 'array';
+}
+
+const isGroup = (value: unknown): value is object => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function closestVariant(value: object, schema: Schema): Schema | undefined {
   if (schema.properties) return undefined;
@@ -135,12 +170,12 @@ function writeVariants(source: Schema, variants: Schema[], name = ''): RJSFSchem
     variants.map(({ description }) => (description && description.length <= LONGEST_NAME ? description : undefined)),
   ];
   const nameAt = (place: number) => names.find((given) => given[place] && given.filter((other) => other === given[place]).length === 1)?.[place];
-  const isGroup = variants.every((variant) => variant.type === 'object' || variant.type === 'array');
+  const holdsMore = variants.every((variant) => variant.type === 'object' || variant.type === 'array');
   const labelledInside = source.type !== 'object' && source.type !== 'array';
   return variants.map((variant, index) => ({
     ...writeSchema(variant),
     title: nameAt(index),
-    ...(labelledInside && { [VARIANT]: isGroup ? name : '' }),
+    ...(labelledInside && { [VARIANT]: holdsMore ? name : '' }),
   }));
 }
 

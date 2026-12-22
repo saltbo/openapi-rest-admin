@@ -52,3 +52,23 @@ Feature: Browsing
     Given records that hold their identifier inside an object
     When a person opens the list
     Then the first column shows the identifier and leads to the record
+
+  @browsing/record-without-a-list @e2e
+  Scenario: Records that the API does not list are opened by their identifier
+    Given an API that can read a user by name and does not list its users
+    When a person enters a name
+    Then they see that user
+    And the users they opened are offered again until the page is reloaded
+
+  @browsing/objects-in-the-navigation @unit
+  Scenario: Many single objects do not crowd out the collections
+    Given a tag with collections and many single objects
+    When a person looks at the navigation
+    Then the collections come first
+    And the objects are in a section of their own
+
+  @browsing/many-related-resources @e2e
+  Scenario: What belongs to a record is found among hundreds
+    Given an account with hundreds of resources under it
+    When a person opens the account and searches what belongs to it
+    Then they see only what matches, and can open it for that account

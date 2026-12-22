@@ -16,7 +16,7 @@ export function answerList(resource: Resource, collection: Collection, url: URL)
   const { listAt, pagination, operations } = resource;
   const records = select(resource, collection, url.searchParams);
   const isWhole = pagination.style === 'none' && !pagination.nextAt;
-  const size = isWhole ? records.length : sizeOf(operations.list, pagination.sizeParameter, url.searchParams);
+  const size = isWhole ? records.length : sizeOf(operations.list!, pagination.sizeParameter, url.searchParams);
   const start = startOf(resource, collection, records, size, url.searchParams);
   const end = start + size;
   const hasMore = end < records.length;
@@ -31,7 +31,7 @@ export function answerList(resource: Resource, collection: Collection, url: URL)
 function select(resource: Resource, collection: Collection, query: URLSearchParams): Fields[] {
   const { operations, schema, pagination } = resource;
   const paging = [pagination.parameter, pagination.sizeParameter];
-  const filters = operations.list.parameters.flatMap((parameter) => {
+  const filters = operations.list!.parameters.flatMap((parameter) => {
     const field = schema.properties?.[parameter.name] as Schema | undefined;
     const given = query.getAll(parameter.name).flatMap((value) => (parameter.schema.type === 'array' ? value.split(SEPARATORS[parameter.style ?? 'form'] ?? ',') : [value]));
     const isAll = given.some((value) => asksForAll(value, valuesOf(parameter.schema), valuesOf(field)));
@@ -44,7 +44,7 @@ function select(resource: Resource, collection: Collection, query: URLSearchPara
     if (owners.length > 0) collection.addMatching(Object.fromEntries(owners.map(({ name, given, field }) => [name, fit(field?.type === 'array' ? given : given[0], field)])));
   }
 
-  const search = operations.list.parameters.find(({ name, in: place }) => place === 'query' && SEARCH_PARAMETERS.includes(name.toLowerCase()));
+  const search = operations.list!.parameters.find(({ name, in: place }) => place === 'query' && SEARCH_PARAMETERS.includes(name.toLowerCase()));
   const text = (search && query.get(search.name)?.toLowerCase()) ?? '';
   const narrowed = found().filter((record) => !text || Object.values(record).flatMap(textsOf).some((value) => value.toLowerCase().includes(text)));
   return sortRecords(resource, narrowed, query);

@@ -10,7 +10,7 @@ const PLAIN_JSON = /^application\/json\s*(;|$)/i;
 const LIST_OF_CHANGES = /^application\/json-patch\+json/i;
 const MAP_FEATURES = /^application\/(vnd\.)?geo\+json/i;
 const JSON_MEDIA_TYPE = /^(application\/json|[^/]+\/([^;]+\+)?json|\*\/\*|application\/\*)\s*(;|$)/i;
-const FORM_LEVELS = 3;
+const FORM_LEVELS = 4;
 const FORM_MEDIA_TYPE = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i;
 
 export function readApi(document: SourceDocument, reader: SchemaReader, documentUrl: string | null, adapted: Raw = {}): ApiModel {

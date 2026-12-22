@@ -1,7 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { missingValuesOf, PathParamResolver, type Resource, useApi } from '~/shared/api';
-import { titleOf } from '~/shared/lib/names';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from '~/shared/ui/breadcrumb';
 
 interface HeadingProps {
@@ -45,7 +44,7 @@ export function Heading({ resource, address, showsRecord = false, title, detail,
 
 function trailOf(resource: Resource, address: string, showsRecord: boolean): { name: string; to: string }[] {
   const at = (template: string) => PathParamResolver.buildPath(template, PathParamResolver.extractPathParams(address, template));
-  const own = showsRecord ? [{ name: titleOf(resource.name), to: at(resource.id) }] : [];
+  const own = showsRecord ? [{ name: resource.title, to: at(resource.id) }] : [];
   const { parent } = resource;
   if (!parent) return own;
   const record = parent.recordAddress && missingValuesOf(parent.recordAddress, address).length === 0 && at(parent.recordAddress);

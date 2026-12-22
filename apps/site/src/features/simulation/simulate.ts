@@ -5,6 +5,8 @@ import { place } from './places';
 import { readBody } from './readBody';
 import { findRoute, isListedByPlace, placeOfRecord } from './routes';
 
+const ONLY = '';
+
 const refuse = (status: number, message: string) => Response.json({ message }, { status });
 
 export function simulate(api: Api): (request: Request) => Promise<Response> {
@@ -24,7 +26,7 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
     if (!route) return refuse(404, `The document has no operation ${call}.`);
     const { operation, resource, role } = route;
     const action = api.resources.flatMap((candidate) => candidate.actions).find((candidate) => candidate.operation === operation);
-    if (action) return refuse(501, `${action.title} is not simulated. Simulated data can only be listed, opened, added, changed, and deleted.`);
+    if (action && !role) return refuse(501, `${action.title} is not simulated. Simulated data can only be listed, opened, added, changed, and deleted.`);
     if (!resource || !role) return refuse(501, `Simulated data can be listed, opened, added, changed, and deleted. ${call} is not simulated.`);
 
     const { collectionValues, identifier: addressed } = isListedByPlace(resource) ? placeOfRecord(resource, route) : { ...placeOfRecord(resource, route), collectionValues: {} };
@@ -36,6 +38,16 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
       const status = Number(operation.response?.status);
       return Response.json(place(record, resource.recordAt ?? []), { status: status || (role === 'create' ? 201 : 200) });
     };
+    if (resource.kind === 'object') {
+      const object = ownCollection();
+      const { create, replace, update } = resource.operations;
+      const current = object.find(ONLY);
+      if (role === 'read') return current ? answer(current) : refuse(404, `${resource.title}: there is nothing here now.`);
+      if (role !== 'delete') return answer(current ? object.change(ONLY, body, operation) : object.createAt(ONLY, body, operation));
+      if (create ?? replace ?? update) object.delete(ONLY);
+      else object.reset(ONLY);
+      return new Response(null, { status: 204 });
+    }
     if (role === 'create') {
       const created = ownCollection().create(body, operation);
       return created ? answer(created) : refuse(409, `This ${resource.name} record already exists.`);
@@ -44,7 +56,7 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
     const candidates = collectionValues ? [collectionAt(resource, collectionValues)] : openedCollectionsOf(resource);
     const identifier = addressed ?? candidates[0]?.identifierIn(body, operation);
     const collection = candidates.find((candidate) => candidate.find(identifier));
-    if (!collection) return refuse(404, `${resource.name} has no record ${identifier}. Simulated data starts over when the page is reloaded.`);
+    if (!collection) return refuse(404, describeMissing(resource, identifier, collectionValues && ownCollection()));
     if (role === 'read') return answer(collection.find(identifier));
     if (role === 'delete') {
       collection.delete(identifier);
@@ -53,4 +65,10 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
     const changed = collection.change(identifier, body, operation);
     return changed ? answer(changed) : refuse(409, `This ${resource.name} record already exists.`);
   };
+}
+
+function describeMissing({ name, operations }: Resource, identifier: string | undefined, collection: Collection | undefined): string {
+  const known = operations.list ? [] : (collection?.someIdentifiers ?? []);
+  const others = known.length > 0 ? ` It has ${known.join(', ')}.` : '';
+  return `${name} has no record ${identifier}.${others} Simulated data starts over when the page is reloaded.`;
 }

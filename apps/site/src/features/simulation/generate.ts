@@ -14,6 +14,7 @@ export interface Subject {
 
 const FROM = '2025-01-01T00:00:00.000Z';
 const TO = '2026-01-01T00:00:00.000Z';
+const ENTRIES_OF_A_MAP = 3;
 const EARLIEST_MOMENT = 100_000_000;
 const MOMENT = /(^|_)(at|on|date|time|timestamp|created|updated|modified|expires|expiry|start|end)$|[a-z](At|On|Date|Time|Timestamp)$/;
 
@@ -37,6 +38,12 @@ export function generate(schema: Schema, subject: Subject): unknown {
   if (schema.type === 'integer' || schema.type === 'number') return generateNumber(schema, subject.name, example);
   if (schema.type === 'string') return generateText(schema, subject, example);
   return example;
+}
+
+export function generateMap({ additionalProperties }: Schema): Record<string, unknown> {
+  if (!isObject(additionalProperties)) return {};
+  const names = Array.from({ length: ENTRIES_OF_A_MAP }, () => faker.word.noun());
+  return Object.fromEntries(names.map((name) => [name, generate(additionalProperties as Schema, { name, owner: name, isExample: false })]));
 }
 
 function generateObject({ properties = {} }: Schema, { name, isExample }: Subject, example: unknown): unknown {

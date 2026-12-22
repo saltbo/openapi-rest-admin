@@ -1,7 +1,7 @@
 import { ChevronRightIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { type Resource, type UnassignedOperation, type UnassignedReason, useApi } from '~/shared/api';
+import { hasList, recordParametersOf, type Resource, type UnassignedOperation, type UnassignedReason, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
@@ -28,16 +28,32 @@ export function ResourceOverview() {
       ) : (
         <div className="flex flex-col gap-8">
           {alone.length > 0 && <Entries entries={alone.flatMap((group) => group.entries)} />}
-          {groups.filter((group) => !alone.includes(group)).map(({ tag, entries }) => (
+          {groups.filter((group) => !alone.includes(group)).map(({ tag, entries, details }) => (
             <section key={tag} aria-label={tag || t.other} className="flex flex-col gap-2">
               {(tag || groups.length > 1) && <h2 className="font-medium text-muted-foreground">{tag || t.other}</h2>}
               <Entries entries={entries} />
+              {details.length > 0 && <Details entries={details} />}
             </section>
           ))}
         </div>
       )}
       {unassigned.length > 0 && <LeftOut operations={unassigned} />}
     </div>
+  );
+}
+
+function Details({ entries }: { entries: IndexedResource[] }) {
+  const t = useText();
+  return (
+    <Collapsible>
+      <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger -ml-2.5 text-muted-foreground" />}>
+        <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
+        {t.settingsAndDetails} ({entries.length})
+      </CollapsibleTrigger>
+      <CollapsibleContent className="pl-5">
+        <Entries entries={entries} />
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -56,7 +72,14 @@ function Entries({ entries }: { entries: IndexedResource[] }) {
 function ResourceLink({ resource, title }: { resource: Resource; title: string }) {
   const t = useText();
   const { pageOf } = useApi();
-  const { missingParameters, children } = resource;
+  const { missingParameters, children, recordAddress } = resource;
+  const isUnlisted = resource.kind === 'records' && !hasList(resource);
+  const hint =
+    missingParameters.length > 0
+      ? t.needsValues(missingParameters.join(', '))
+      : isUnlisted
+        ? t.openedBy(recordParametersOf(resource.id, recordAddress!)[0])
+        : children.length > 0 && t.relatedCount(children.length);
   return (
     <Link
       to={pageOf(resource.id)}
@@ -64,11 +87,7 @@ function ResourceLink({ resource, title }: { resource: Resource; title: string }
     >
       <span className="font-medium group-hover/link:text-primary">{title}</span>
       <span className="font-mono text-xs wrap-anywhere text-muted-foreground">{resource.id}</span>
-      {(missingParameters.length > 0 || children.length > 0) && (
-        <span className="text-xs text-muted-foreground">
-          {missingParameters.length > 0 ? t.needsValues(missingParameters.join(', ')) : t.relatedCount(children.length)}
-        </span>
-      )}
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </Link>
   );
 }

@@ -35,7 +35,7 @@ export function sortRecords(resource: Resource, records: Fields[], query: URLSea
 }
 
 function ordersOf({ operations }: Resource, query: URLSearchParams): Order[] {
-  const parameters = operations.list.parameters.filter(({ in: place }) => place === 'query');
+  const parameters = operations.list!.parameters.filter(({ in: place }) => place === 'query');
   const direction = parameters.find((parameter) => DIRECTION.includes(plain(parameter.name)) && isDirection(parameter));
   const sort = parameters.find((parameter) => SORT.includes(plain(parameter.name)) && parameter !== direction && choicesOf(parameter.schema).length > 0);
   if (!sort) return [];

@@ -96,7 +96,7 @@ describe('what an edited record sends', () => {
   it('starts from the fields the operation accepts', () => {
     const { operation } = createOf({ properties });
     const read = { id: 7, name: null, note: null, home: { city: 'London', code: 'x' }, created: 'today' };
-    expect(acceptedPart(operation, read)).toEqual({ note: null, home: { city: 'London' } });
+    expect(acceptedPart(operation, read).values).toEqual({ note: null, home: { city: 'London' } });
   });
 
   it('leaves out what a record holds as null and the form does not take [spec: editing/nothing-where-a-value-belongs]', () => {
@@ -111,12 +111,21 @@ describe('what an edited record sends', () => {
     });
     const read = { city: 'London', line2: null, note: null };
     const kept = { city: 'London', note: null };
-    expect(acceptedPart(operation, { address: read, lines: [read], labels: { a: 'x', b: null }, custom: { rows: [read] } })).toEqual({
+    expect(acceptedPart(operation, { address: read, lines: [read], labels: { a: 'x', b: null }, custom: { rows: [read] } }).values).toEqual({
       address: kept,
       lines: [kept],
       labels: { a: 'x' },
       custom: { rows: [kept] },
     });
+  });
+
+  it('names the values whose form the operation does not take [spec: editing/values-in-another-form]', () => {
+    const names = { type: 'array', items: { type: 'string' } };
+    const { operation } = createOf({
+      properties: { locked: { type: 'boolean' }, limits: { type: 'object', properties: { people: names, teams: names } }, owner: { anyOf: [{ type: 'string' }, names] } },
+    });
+    const read = { locked: { url: 'x', enabled: true }, limits: { people: [{ id: 1 }, { id: 2 }], teams: ['a'] }, owner: { id: 1 } };
+    expect(acceptedPart(operation, read)).toEqual({ values: { locked: true, limits: { teams: ['a'] } }, unfit: ['limits.people', 'owner'] });
   });
 
   it('names only what changed, and clears what was emptied', () => {

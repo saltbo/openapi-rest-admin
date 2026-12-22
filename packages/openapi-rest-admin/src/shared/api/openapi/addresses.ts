@@ -37,6 +37,10 @@ export function matchPath(template: string, path: string): Record<string, string
   return match && Object.fromEntries(names.map((name, index) => [name, decodeURIComponent(match[index + 1])]));
 }
 
+export function fitsPattern(pattern: string, path: string): boolean {
+  return new RegExp(`^${pattern.split('*').map(literal).join('.*')}$`).test(path);
+}
+
 export function wordsOf(name: string): string[] {
   return name
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -70,4 +74,12 @@ export function recordParametersOf(collection: string, path: string): string[] {
 
 export function isUnder(path: string, collection: string): boolean {
   return `${parseAddress(path).key}/`.startsWith(`${parseAddress(collection).key}/`);
+}
+
+export function baseKeyOf(address: Address): string {
+  return collectionKeyOf(address, address.segments.length - 1);
+}
+
+export function parametersIn(segment: string): string[] {
+  return [...segment.matchAll(/\{([^{}]+)\}/g)].map(([, name]) => name);
 }

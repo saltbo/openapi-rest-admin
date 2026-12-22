@@ -1,5 +1,5 @@
 import { RequestError } from '~/features/connection';
-import { ActionPanel, EditPanel, type PanelAddress } from '~/features/editing';
+import { ActionPanel, DeletePanel, EditPanel, type PanelAddress } from '~/features/editing';
 import { recordPageOf, type Resource } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Panel } from '~/shared/ui/panel';
@@ -27,6 +27,7 @@ export function ListedRecordPanel({ resource, page, panel, listed, onClose }: Li
 
   if (record && action) return <ActionPanel resource={resource} action={action} page={page} record={record} name={id} onClose={onClose} />;
   if (record && panel.kind === 'edit') return <EditPanel resource={resource} page={page} record={record} name={id} onClose={onClose} />;
+  if (record && panel.kind === 'delete') return <DeletePanel resource={resource} page={page} record={record} name={id} onDeleted={onClose} onClose={onClose} />;
   return (
     <Panel title={id} isOpen onClose={onClose}>
       {read.error ? (

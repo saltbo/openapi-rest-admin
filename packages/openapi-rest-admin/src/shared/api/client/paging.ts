@@ -111,5 +111,5 @@ function followRecord(resource: Resource, records: unknown[]): PagePosition | De
 }
 
 function sizeParameterOf({ pagination, operations }: Resource): ApiParameter | undefined {
-  return operations.list.parameters.find((parameter) => parameter.in === 'query' && parameter.name === pagination.sizeParameter);
+  return operations.list?.parameters.find((parameter) => parameter.in === 'query' && parameter.name === pagination.sizeParameter);
 }

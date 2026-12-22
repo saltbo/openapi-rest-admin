@@ -15,9 +15,9 @@
   "GET /stations": "list of /stations",
   "GET /trips": "list of /trips",
   "GET /bookings": "list of /bookings",
-  "POST /bookings": "create of /bookings",
   "GET /bookings/{bookingId}": "read of /bookings",
   "DELETE /bookings/{bookingId}": "delete of /bookings",
+  "POST /bookings": "create of /bookings",
   "POST /bookings/{bookingId}/payment": "payment of /bookings"
  },
  "leftOut": {

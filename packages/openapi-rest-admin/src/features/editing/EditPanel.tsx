@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { type ApiOperation, recordParametersOf, type Resource } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
+import { Alert, AlertDescription, AlertTitle } from '~/shared/ui/alert';
 import { Panel } from '~/shared/ui/panel';
 import { useToastManager } from '~/shared/ui/toast';
 import { BodyForm } from './BodyForm';
@@ -20,11 +21,11 @@ interface EditPanelProps {
   onClose: () => void;
 }
 
-const namesFields = (operation: ApiOperation) => Object.keys(operation.requestBody?.form.properties ?? {}).length > 0;
+export const takesValues = (operation: ApiOperation | undefined) => Object.keys(operation?.requestBody?.form.properties ?? {}).length > 0;
 
 export function editRoleOf({ operations: { update, replace } }: Resource): 'update' | 'replace' {
   if (!update) return 'replace';
-  return !namesFields(update) && replace && namesFields(replace) ? 'replace' : 'update';
+  return !takesValues(update) && replace && takesValues(replace) ? 'replace' : 'update';
 }
 
 export function EditPanel({ resource, page, record, name, onClose }: EditPanelProps) {
@@ -34,7 +35,7 @@ export function EditPanel({ resource, page, record, name, onClose }: EditPanelPr
   const [isUnchanged, setIsUnchanged] = useState(false);
   const role = editRoleOf(resource);
   const operation = resource.operations[role]!;
-  const [before] = useState(() => acceptedPart(operation, record));
+  const [{ values: before, unfit }] = useState(() => acceptedPart(operation, record));
   const identifying = resource.identifier.recognized ? resource.identifier.at[0] : undefined;
   const form = useMemo(() => describeForm(operation, resource, { fixed: identifying ? [identifying] : [] }), [operation, resource, identifying]);
   const [initial] = useState(() => (form.fields.length > 0 ? pick(before, form.fields) : before));
@@ -58,6 +59,19 @@ export function EditPanel({ resource, page, record, name, onClose }: EditPanelPr
   return (
     <Panel title={t.editRecordOf(name)} description={operation.summary} isOpen onClose={onClose}>
       <SendProblem error={save.error} onRetry={() => save.mutate(save.variables!)} />
+      {unfit.length > 0 && (
+        <Alert className="mb-4">
+          <AlertTitle>{t.valuesNotFilledIn}</AlertTitle>
+          <AlertDescription>
+            <p>{role === 'replace' ? t.lostUnlessFilledIn : t.keptUnlessFilledIn}</p>
+            <ul className="mt-1 list-disc pl-5 font-mono text-xs break-all">
+              {unfit.map((field) => (
+                <li key={field}>{field}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
       <BodyForm
         form={form}
         initial={initial}

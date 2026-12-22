@@ -235,3 +235,26 @@ it('the admin shows the API in a browser that blocks storage [spec: interface/wi
   await user.click(page.getByRole('button', { name: 'Sign in' }));
   expect(await page.findByText(/^This browser keeps no data/)).toBeTruthy();
 });
+
+it('deleting asks for the values that the API takes for it [spec: editing/deleting-takes-values]', async () => {
+  const user = userEvent.setup();
+  const reason = { type: 'object', properties: { reason: { type: 'string' } } };
+  const remove = { responses: { 204: { description: 'Done' } }, requestBody: { content: { 'application/json': { schema: reason } } } };
+  const hooks = {
+    afterResponse: async (answer: Response, { method, path }: { method: string; path: string }) => {
+      if (method === 'DELETE') return new Response(null, { status: 204 });
+      return path === '/people' ? answer : Response.json((await answer.json())[0]);
+    },
+  };
+  const { service, received } = serve('ada', 1, { hooks }, paging, {}, { '/people/{id}': { get: answers(person), delete: remove } });
+  const page = show(service);
+  await user.click(await page.findByRole('button', { name: /^Actions for/ }));
+  await user.click(await page.findByRole('menuitem', { name: 'Delete' }));
+  await user.click(await page.findByLabelText('reason'));
+  await user.paste('Left');
+  await user.click(page.getByRole('button', { name: 'Delete' }));
+
+  await vi.waitFor(() => expect(received.map(({ method }) => method)).toContain('DELETE'));
+  expect(await received.find(({ method }) => method === 'DELETE')!.json()).toEqual({ reason: 'Left' });
+  await vi.waitFor(() => expect(page.queryByLabelText('reason')).toBeNull());
+});

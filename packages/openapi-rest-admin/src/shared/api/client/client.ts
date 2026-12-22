@@ -1,5 +1,5 @@
 import type { RequestHooks } from '../../../../adapter.d.ts';
-import type { ApiOperation, ApiParameter, Resource } from '../openapi';
+import type { ApiOperation, ApiParameter, ListedResource, Resource } from '../openapi';
 import { sendWithHooks } from '../requestHooks';
 import { addressWithoutQuery, type ApiConnection } from './ApiConnection';
 import { ApiError, MissingParametersError, readRefusal } from './ApiError';
@@ -35,7 +35,7 @@ export class ApiClient {
   ) {}
 
   async list(
-    resource: Resource,
+    resource: ListedResource,
     { path, preset, query, position = { page: 1 }, pageSize }: Omit<ApiRequest, 'body' | 'url'> & { position?: PagePosition; pageSize: number },
   ): Promise<ResourcePage> {
     const { list } = resource.operations;

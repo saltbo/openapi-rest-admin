@@ -2,7 +2,7 @@ export { ApiProvider, missingValuesOf, useApi } from './ApiContext';
 export { type ApiSource, type OpenedApi, openApi } from './ApiSource';
 export * from './client';
 export { forwardedFetch } from './forwardedFetch';
-export { type ListOptions, listOptionsOf, type SortChoice } from './listOptions';
+export { type ListOptions, listOptionsOf, readOptionsOf, type SortChoice } from './listOptions';
 export { OpenAPIDocumentParser, type ResourceLocation } from './OpenAPIDocumentParser';
 export {
   AdapterError,
@@ -11,6 +11,8 @@ export {
   type ApiParameter,
   describeErrors,
   type DocumentProblem,
+  hasList,
+  type ListedResource,
   parseText,
   type OperationRole,
   type RecordField,
@@ -24,4 +26,4 @@ export {
 } from './openapi';
 export { PathParamResolver } from './PathParamResolver';
 export { readApi } from './readApi';
-export { identifierOf, prepareRequest, recordPage, recordPageOf } from './requests';
+export { identifierOf, openedRecordOf, prepareRequest, recordPage, recordPageOf } from './requests';

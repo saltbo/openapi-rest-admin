@@ -1,5 +1,4 @@
-import type { Resource } from '~/shared/api';
-import { titleOf } from '~/shared/lib/names';
+import { hasList, type Resource } from '~/shared/api';
 
 export interface IndexedResource {
   resource: Resource;
@@ -11,13 +10,16 @@ export interface IndexedResource {
 export interface ResourceGroup {
   tag: string;
   entries: IndexedResource[];
+  details: IndexedResource[];
 }
+
+const MOST_BESIDE = 3;
 
 export function indexResources(resources: Resource[]): IndexedResource[] {
   return resources.map((resource) => {
-    const title = titleOf(resource.name);
-    const [tag = ''] = resource.tags;
-    return { resource, title, tag, text: `${title} ${resource.id} ${resource.tags.join(' ')}`.toLowerCase() };
+    const { id, title, tags } = resource;
+    const [tag = ''] = tags;
+    return { resource, title, tag, text: `${title} ${id} ${tags.join(' ')}`.toLowerCase() };
   });
 }
 
@@ -26,12 +28,18 @@ export function groupByTag(entries: IndexedResource[]): ResourceGroup[] {
     entries.filter(({ resource }) => !resource.parent),
     ({ tag }) => tag,
   );
-  return [...groups]
-    .map(([tag, grouped]) => ({ tag, entries: grouped }))
-    .sort((a, b) => Number(a.tag === '') - Number(b.tag === ''));
+  return [...groups].map(([tag, grouped]) => ({ tag, ...arrange(grouped) })).sort((a, b) => Number(a.tag === '') - Number(b.tag === ''));
 }
 
-export const isNamedByItsEntry = ({ tag, entries }: ResourceGroup) => entries.length === 1 && entries[0].title.toLowerCase() === tag.toLowerCase();
+function arrange(entries: IndexedResource[]): Omit<ResourceGroup, 'tag'> {
+  const rankOf = ({ resource }: IndexedResource) => (resource.kind === 'object' ? 2 : Number(!hasList(resource)));
+  const ordered = [...entries].sort((a, b) => rankOf(a) - rankOf(b));
+  const records = ordered.filter(({ resource }) => resource.kind === 'records');
+  const objects = ordered.slice(records.length);
+  return records.length > 0 && objects.length > MOST_BESIDE ? { entries: records, details: objects } : { entries: ordered, details: [] };
+}
+
+export const isNamedByItsEntry = ({ tag, entries, details }: ResourceGroup) => entries.length === 1 && details.length === 0 && entries[0].title.toLowerCase() === tag.toLowerCase();
 
 export function findResources(entries: IndexedResource[], query: string): IndexedResource[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

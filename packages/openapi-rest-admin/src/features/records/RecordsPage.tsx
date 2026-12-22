@@ -3,20 +3,20 @@ import { PlusIcon, RefreshCwIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { RequestError } from '~/features/connection';
-import { ActionPanel, CreatePanel, DeleteDialog, usePanel } from '~/features/editing';
-import { listOptionsOf, pageOfWhole, prepareRequest, type Resource, type ResourcePage, useApi } from '~/shared/api';
+import { ActionPanel, CreatePanel, DeleteDialog, takesValues, usePanel } from '~/features/editing';
+import { listOptionsOf, pageOfWhole, prepareRequest, type ListedResource, type ResourcePage, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
-import { titleOf } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
 import { Panel } from '~/shared/ui/panel';
-import { canEdit, recordActionsOf } from './abilities';
+import { can, canEdit, recordActionsOf } from './abilities';
 import { ActionButtons } from './ActionButtons';
 import { RecordFields } from './FieldValue';
 import { Filters } from './Filters';
 import { Heading } from './Heading';
 import { ListedRecordPanel } from './ListedRecordPanel';
 import { isFirstPage, type ListState, PAGE_SIZES, queryOf, readListState, writeListState } from './listState';
+import { OpenRecord } from './OpenRecord';
 import { Pager } from './Pager';
 import { RecordTable } from './RecordTable';
 import { hasRowMenu, RowMenu } from './RowMenu';
@@ -24,7 +24,7 @@ import { TableSkeleton } from './TableSkeleton';
 
 type Raw = Record<string, unknown>;
 
-export function RecordsPage({ resource, address }: { resource: Resource; address: string }) {
+export function RecordsPage({ resource, address }: { resource: ListedResource; address: string }) {
   const t = useText();
   const navigate = useNavigate();
   const location = useLocation();
@@ -34,9 +34,9 @@ export function RecordsPage({ resource, address }: { resource: Resource; address
   const [deleting, setDeleting] = useState<{ record: Raw; name: string }>();
 
   const state = readListState(params);
-  const options = useMemo(() => listOptionsOf(resource, connection.securitySchemes), [resource, connection]);
+  const options = useMemo(() => listOptionsOf(resource.operations.list, resource.pagination, connection.securitySchemes), [resource, connection]);
   const trail: string[] = location.state?.trail ?? [];
-  const title = titleOf(resource.name);
+  const title = resource.title;
   const { list, create } = resource.operations;
   const identifier = resource.identifier;
 
@@ -73,7 +73,9 @@ export function RecordsPage({ resource, address }: { resource: Resource; address
   const sizes = whole ? PAGE_SIZES : takesSize ? PAGE_SIZES.filter((size) => size <= largest) : [];
   const viewed = panel?.kind === 'view' ? shown?.records[Number(panel.record)] : undefined;
   const listAction = panel?.kind === 'action' && resource.actions.find((action) => action.name === panel.action && !action.onRecord);
-  const opensRecord = (panel?.kind === 'edit' && canEdit(resource)) || (panel?.kind === 'action' && recordActionsOf(resource).some((action) => action.name === panel.action));
+  const opensRecord = (panel?.kind === 'edit' && canEdit(resource)) ||
+    (panel?.kind === 'delete' && can(resource, 'delete') && takesValues(resource.operations.delete)) ||
+    (panel?.kind === 'action' && recordActionsOf(resource).some((action) => action.name === panel.action));
 
   return (
     <div className="flex flex-col gap-5">
@@ -126,7 +128,10 @@ export function RecordsPage({ resource, address }: { resource: Resource; address
         </div>
       )}
       {!identifier.recognized && identifier.reason === 'no-matching-field' && (
-        <p className="max-w-prose text-muted-foreground">{t.cannotIdentify(identifier.parameter!)}</p>
+        <section aria-label={t.whichRecord} className="flex max-w-xl flex-col gap-4 border-t pt-5">
+          <p className="text-muted-foreground">{t.cannotIdentify(identifier.parameter!)}</p>
+          {resource.recordAddress && <OpenRecord resource={resource} address={address} />}
+        </section>
       )}
 
       {panel?.kind === 'new' && create && <CreatePanel resource={resource} page={address} onClose={close} />}
