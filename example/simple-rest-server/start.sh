@@ -18,7 +18,7 @@ fi
 
 # 安装依赖
 echo "📦 安装依赖..."
-npm install
+pnpm install
 
 # 检查安装是否成功
 if [ $? -ne 0 ]; then

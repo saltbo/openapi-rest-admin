@@ -124,7 +124,7 @@ function main() {
     runCommand('rm -rf dist', '清理之前的构建');
     
     // 构建项目
-    runCommand('npm run build:publish', '构建项目');
+    runCommand('pnpm run build:publish', '构建项目');
     
     // 复制发布用的 README
     if (fs.existsSync('NPM_README.md')) {
@@ -152,7 +152,7 @@ function main() {
     if (isDryRun) {
       log(`发布时使用 registry: ${publishRegistry}`, 'blue');
       runCommand(`npm publish --dry-run --registry ${publishRegistry}`, '模拟发布 (dry run)');
-      log('🎉 模拟发布完成！运行 npm run publish:npm 进行实际发布', 'green');
+      log('🎉 模拟发布完成！运行 pnpm run publish:npm 进行实际发布', 'green');
     } else {
       log(`发布时使用 registry: ${publishRegistry}`, 'blue');
       runCommand(`npm publish --registry ${publishRegistry}`, '发布到 npm');

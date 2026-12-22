@@ -4,27 +4,27 @@
 
 ### 1. 模拟发布（推荐先使用）
 ```bash
-npm run publish:dry-run
+pnpm run publish:dry-run
 ```
 这个命令会模拟整个发布过程，但不会真正发布到 npm。用于检查一切是否正常。
 
 ### 2. 发布新的补丁版本（默认）
 ```bash
-npm run publish:npm
+pnpm run publish:npm
 # 或者
-npm run publish:patch
+pnpm run publish:patch
 ```
 这会增加版本号的最后一位（如 1.0.0 -> 1.0.1）
 
 ### 3. 发布新的次要版本
 ```bash
-npm run publish:minor
+pnpm run publish:minor
 ```
 这会增加版本号的中间一位（如 1.0.0 -> 1.1.0）
 
 ### 4. 发布新的主要版本
 ```bash
-npm run publish:major  
+pnpm run publish:major
 ```
 这会增加版本号的第一位（如 1.0.0 -> 2.0.0）
 

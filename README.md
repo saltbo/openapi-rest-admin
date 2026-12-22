@@ -44,7 +44,7 @@ OpenAPI Rest Admin is a **Single Page Application** that automatically creates a
    ```bash
    git clone https://github.com/your-username/openapi-rest-admin.git
    cd openapi-rest-admin
-   npm install
+   pnpm install
    ```
 
 2. **Configure your API**
@@ -62,7 +62,7 @@ OpenAPI Rest Admin is a **Single Page Application** that automatically creates a
 3. **Start development server**
 
    ```bash
-   npm run dev
+   pnpm run dev
    ```
 
 4. **Open http://localhost:5173**
@@ -97,12 +97,12 @@ This example server includes full CRUD operations for multiple resources and ser
 ```
 | Command | Description |
 |---------|-------------|
-| `npm run dev` | Start development server |
-| `npm run build` | Build for production |
-| `npm run test` | Run tests with Vitest |
-| `npm run test:ui` | Run tests with interactive UI |
-| `npm run typecheck` | TypeScript type checking |
-| `npm run config:generate` | Generate configuration files |
+| `pnpm run dev` | Start development server |
+| `pnpm run build` | Build for production |
+| `pnpm run test` | Run tests with Vitest |
+| `pnpm run test:ui` | Run tests with interactive UI |
+| `pnpm run typecheck` | TypeScript type checking |
+| `pnpm run config:generate` | Generate configuration files |
 ```
 
 ## ⚙️ Configuration
@@ -146,7 +146,7 @@ You can use OpenAPI Rest Admin as a standalone library, similar to Scalar API Re
 1. **Build the standalone version**
 
    ```bash
-   npm run build:standalone
+   pnpm run build:standalone
    ```
 
 2. **Use in your HTML**
@@ -180,7 +180,7 @@ For complete standalone usage documentation, see [docs/STANDALONE_USAGE.md](docs
 1. **Build the application**
 
    ```bash
-   npm run build
+   pnpm run build
    ```
 
 2. **Deploy to any static hosting**
@@ -253,7 +253,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 Quick start for contributors:
 
 1. Fork and clone the repository
-2. Run `npm install` and `npm run dev`
+2. Run `pnpm install` and `pnpm run dev`
 3. Make your changes and add tests
 4. Submit a pull request
 

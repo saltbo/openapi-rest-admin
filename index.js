@@ -1,6 +1,6 @@
 // Entry point for the npm package - Standalone Mode
 // This package is designed to be used as a standalone library via script tags
-// The built files are in dist/assets/ after running `npm run build:standalone`
+// The built files are in dist/assets/ after running `pnpm run build:standalone`
 
 // For standalone usage, users should include these files:
 export const standaloneAssets = {
@@ -18,7 +18,7 @@ export function getAssetUrl(baseUrl, filename) {
 export { createAdminInterface } from './dist/assets/openapi-rest-admin.js';
 /*
 Standalone Usage (Recommended):
-1. Build: npm run build:standalone
+1. Build: pnpm run build:standalone
 2. Include in your HTML:
 
 ```html

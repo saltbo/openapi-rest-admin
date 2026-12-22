@@ -55,12 +55,12 @@
 
 1. **安装依赖**
 ```bash
-npm install
+pnpm install
 ```
 
 2. **启动开发服务器**
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 3. **或者启动生产服务器**
@@ -119,7 +119,7 @@ DELETE /api/notes/:id         # 删除笔记
 
 运行单元测试：
 ```bash
-npm test
+pnpm test
 ```
 
 运行API演示脚本：

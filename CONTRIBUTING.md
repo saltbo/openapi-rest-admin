@@ -13,7 +13,7 @@ We welcome contributions to OpenAPI Admin! This guide will help you get started 
 
 3. **Install dependencies**
    ```bash
-   npm install
+   pnpm install
    ```
 
 4. **Create a feature branch**
@@ -23,7 +23,7 @@ We welcome contributions to OpenAPI Admin! This guide will help you get started 
 
 5. **Start the development server**
    ```bash
-   npm run dev
+   pnpm run dev
    ```
 
 ## 🔧 Development Workflow
@@ -33,12 +33,12 @@ We welcome contributions to OpenAPI Admin! This guide will help you get started 
 1. **Make your changes** following the existing code style
 2. **Test your changes**
    ```bash
-   npm run test
-   npm run typecheck
+   pnpm run test
+   pnpm run typecheck
    ```
 3. **Build the project** to ensure everything works
    ```bash
-   npm run build
+   pnpm run build
    ```
 
 ### Code Style
@@ -52,7 +52,7 @@ We welcome contributions to OpenAPI Admin! This guide will help you get started 
 ### Testing
 
 - Write tests for new features using Vitest
-- Run tests with `npm run test` or `npm run test:ui` for interactive testing
+- Run tests with `pnpm run test` or `pnpm run test:ui` for interactive testing
 - Ensure all existing tests still pass
 
 ## 📝 Pull Request Guidelines

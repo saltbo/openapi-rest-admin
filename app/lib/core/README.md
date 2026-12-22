@@ -373,10 +373,10 @@ function UserTable() {
 
 ```bash
 # 运行测试
-npm run test
+pnpm run test
 
 # 运行特定测试文件
-npm run test app/lib/api/__tests__/api-services.test.ts
+pnpm run test app/lib/api/__tests__/api-services.test.ts
 ```
 
 ## 迁移指南

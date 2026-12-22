@@ -7,7 +7,7 @@ This document explains how to use OpenAPI REST Admin as a standalone library, si
 First, build the standalone version of the library:
 
 ```bash
-npm run build:standalone
+pnpm run build:standalone
 ```
 
 This will generate two files in the `dist/assets/` directory:
