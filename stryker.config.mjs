@@ -30,7 +30,7 @@ export default {
   ],
   coverageAnalysis: 'perTest',
   disableBail: true,
-  ignorePatterns: ['/docs', '/e2e', '/spec', '/integrations', '/apps/site/dist', '**/reports', '/test-results', '.wrangler'],
+  ignorePatterns: ['/e2e', '/spec', '/integrations', '/apps/site/dist', '**/reports', '/test-results', '.wrangler'],
   concurrency: 4,
   reporters: ['json', 'clear-text', 'progress'],
   clearTextReporter: { logTests: false, reportTests: false, reportMutants: false },
