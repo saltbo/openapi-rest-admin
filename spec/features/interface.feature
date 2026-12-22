@@ -21,3 +21,23 @@ Feature: Interface
     When a person opens the admin
     Then it shows the API
     And signing in says that it needs the storage
+
+  @interface/descriptions-are-formatted @unit
+  Scenario: A description in the document is shown formatted
+    Given a document whose descriptions use Markdown, or the formatting of web pages
+    When a person reads them in the admin
+    Then emphasis, lists, code, tables, and links are shown formatted
+    And a heading is shown as bold text
+
+  @interface/descriptions-run-nothing @unit
+  Scenario: Nothing in a description runs or loads
+    Given a description that holds code to run, frames, styles, images, and links that run code
+    When a person reads it in the admin
+    Then only its text and its safe formatting are shown
+    And a link leads anywhere only when it is a web address or a mail address
+
+  @interface/page-can-follow @unit
+  Scenario: A page can follow the language and the theme of the admin
+    Given a page that asks to be told the language and the theme that are shown
+    When it asks, and again when a person changes either in any admin of the page, or the system changes its theme
+    Then it is told the language and the theme that are now shown

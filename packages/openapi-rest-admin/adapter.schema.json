@@ -213,10 +213,17 @@
           }
         },
         "actions": {
-          "description": "What else can be done with the resource or one of its records, by name.",
+          "description": "What else can be done with the resource or one of its records, by name. The conventions name an action by the last word of its address. null leaves one of those out, and a rule without an operation changes it.",
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/definitions/action"
+            "anyOf": [
+              {
+                "$ref": "#/definitions/action"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "identifier": {
@@ -281,9 +288,7 @@
           "$ref": "#/definitions/query"
         }
       },
-      "required": [
-        "operation"
-      ]
+      "minProperties": 1
     },
     "query": {
       "description": "Values of query parameters, sent when no other value is chosen.",

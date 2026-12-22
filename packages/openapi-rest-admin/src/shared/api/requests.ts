@@ -5,8 +5,8 @@ export function prepareRequest(resource: Resource, use: OperationRole | Resource
   const { operation, query } =
     typeof use === 'string' ? { operation: resource.operations[use], query: resource.query[use] ?? {} } : use;
   if (!operation) throw new Error(`Resource '${resource.id}' has no ${use} operation`);
-  const pageAddress = isUnder(operation.path, resource.id) ? operation.path : (resource.recordAddress ?? resource.id);
-  const path = PathParamResolver.extractPathParams(page, pageAddress);
+  const pageAddresses = isUnder(operation.path, resource.id) ? [operation.path] : [resource.id, resource.recordAddress ?? resource.id];
+  const path: Record<string, string> = Object.assign({}, ...pageAddresses.map((address) => PathParamResolver.extractPathParams(page, address)));
   if (record) {
     for (const parameter of recordParametersOf(resource.id, operation.path)) path[parameter] = identifierOf(resource, record);
   }

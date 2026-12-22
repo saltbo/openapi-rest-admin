@@ -1,0 +1,82 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "resources": {
+    "/repos/{username}": {
+      "operations": {
+        "list": "GET /users/{username}/repos",
+        "create": "POST /user/repos",
+        "read": "GET /repos/{owner}/{repo}",
+        "update": "PATCH /repos/{owner}/{repo}",
+        "delete": "DELETE /repos/{owner}/{repo}"
+      },
+      "identifier": "name",
+      "actions": {
+        "generate": null,
+        "diffpatch": { "title": "Apply a diff patch" },
+        "mirror-sync": { "title": "Sync the mirror" },
+        "push_mirrors-sync": { "title": "Sync all push mirrors" }
+      },
+      "fields": { "order": ["name", "full_name", "description", "private", "fork", "archived", "default_branch", "stars_count", "open_issues_count", "updated_at"] }
+    },
+    "/orgs": {
+      "identifier": "username",
+      "fields": { "order": ["username", "full_name", "description", "visibility", "id"] }
+    },
+    "/orgs/{org}/teams": {
+      "operations": { "read": "GET /teams/{id}", "update": "PATCH /teams/{id}", "delete": "DELETE /teams/{id}" },
+      "identifier": "id",
+      "fields": { "order": ["name", "description", "permission", "includes_all_repositories", "id"] }
+    },
+    "/orgs/{org}/members": { "identifier": "login", "fields": { "order": ["login", "full_name", "email", "id"] } },
+    "/admin/users": {
+      "operations": { "read": "GET /users/{username}" },
+      "identifier": "login",
+      "actions": { "orgs": { "title": "Create an organization" }, "repos": { "title": "Create a repository" } },
+      "fields": { "order": ["login", "full_name", "email", "is_admin", "active", "prohibit_login", "last_login", "created"] }
+    },
+    "/admin/cron": {
+      "identifier": "name",
+      "actions": { "run": { "operation": "POST /admin/cron/{task}", "title": "Run now" } }
+    },
+    "/notifications": {
+      "operations": { "read": "GET /notifications/threads/{id}", "update": "PATCH /notifications/threads/{id}" },
+      "identifier": "id",
+      "actions": { "markRead": { "operation": "PUT /notifications", "title": "Mark all as read" } }
+    },
+    "/repos/{owner}/{repo}/issues": {
+      "identifier": "number",
+      "actions": {
+        "lock": { "operation": "PUT /repos/{owner}/{repo}/issues/{index}/lock", "title": "Lock" },
+        "unlock": { "operation": "DELETE /repos/{owner}/{repo}/issues/{index}/lock", "title": "Unlock" },
+        "pin": { "operation": "POST /repos/{owner}/{repo}/issues/{index}/pin", "title": "Pin" },
+        "unpin": { "operation": "DELETE /repos/{owner}/{repo}/issues/{index}/pin", "title": "Unpin" }
+      },
+      "fields": { "order": ["number", "title", "state", "user", "labels", "assignees", "comments", "created_at", "updated_at"] }
+    },
+    "/repos/{owner}/{repo}/pulls": {
+      "identifier": "number",
+      "actions": {
+        "merge": { "operation": "POST /repos/{owner}/{repo}/pulls/{index}/merge", "title": "Merge" },
+        "update": { "title": "Update branch" }
+      },
+      "fields": { "order": ["number", "title", "state", "draft", "user", "head", "base", "merged", "mergeable", "created_at"] }
+    },
+    "/repos/{owner}/{repo}/releases": { "fields": { "order": ["tag_name", "name", "draft", "prerelease", "author", "published_at"] } },
+    "/repos/{owner}/{repo}/labels": { "fields": { "order": ["name", "color", "description", "exclusive", "id"] } },
+    "/repos/{owner}/{repo}/milestones": { "fields": { "order": ["title", "state", "open_issues", "closed_issues", "due_on", "id"] } },
+    "/repos/{owner}/{repo}/branches": { "identifier": "name", "fields": { "order": ["name", "protected", "commit", "user_can_push", "user_can_merge"] } },
+    "/repos/{owner}/{repo}/tags": { "identifier": "name", "fields": { "order": ["name", "message", "id", "commit"] } },
+    "/repos/{owner}/{repo}/commits": {
+      "operations": { "read": "GET /repos/{owner}/{repo}/git/commits/{sha}" },
+      "identifier": "sha",
+      "fields": { "order": ["sha", "commit", "author", "committer", "created"] }
+    },
+    "/repos/{owner}/{repo}/collaborators": { "identifier": "login", "fields": { "order": ["login", "full_name", "email", "id"] } },
+    "/repos/{owner}/{repo}/assignees": { "identifier": "login", "fields": { "order": ["login", "full_name", "id"] } },
+    "/repos/{owner}/{repo}/hooks": { "fields": { "order": ["id", "type", "active", "events", "config", "updated_at"] } },
+    "/repos/{owner}/{repo}/actions/runs": {
+      "fields": { "order": ["id", "display_title", "event", "status", "conclusion", "head_branch", "run_number", "created_at"] }
+    }
+  }
+}

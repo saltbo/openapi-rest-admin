@@ -46,6 +46,7 @@ export function ServiceList({ services }: { services: ServiceEntry[] }) {
                 >
                   <span className="font-medium wrap-anywhere group-hover/link:text-primary">{entry.name}</span>
                   <span className="font-mono text-xs wrap-anywhere text-muted-foreground">{hostOf(entry)}</span>
+                  {entry.description && <span className="text-muted-foreground">{entry.description}</span>}
                   {entry.usesSignIn && <span className="text-xs text-muted-foreground">{t.usesSignIn}</span>}
                 </Link>
               </li>

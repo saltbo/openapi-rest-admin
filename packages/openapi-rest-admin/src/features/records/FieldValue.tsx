@@ -1,6 +1,7 @@
 import type { RecordField, Schema } from '~/shared/api';
 import { useLanguage, useText } from '~/shared/lib/language';
 import { Badge } from '~/shared/ui/badge';
+import { plainText } from '~/shared/ui/markdown';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 
 type Raw = Record<string, unknown>;
@@ -52,7 +53,7 @@ function FieldList({ entries }: { entries: Entry[] }) {
       {entries.map(({ name, value, schema, description }) => (
         <div key={name} className="group/entry contents">
           <dt
-            title={description}
+            title={description && plainText(description)}
             className="border-t pt-2.5 pr-6 font-medium wrap-anywhere text-muted-foreground group-first/entry:border-t-0 @2xl:pb-2.5"
           >
             {name}

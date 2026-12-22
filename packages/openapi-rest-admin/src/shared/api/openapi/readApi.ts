@@ -6,6 +6,9 @@ import type { ApiBody, ApiModel, ApiOperation, ApiParameter, Schema, SecuritySch
 type Raw = Record<string, any>;
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace', 'query'];
+const PLAIN_JSON = /^application\/json\s*(;|$)/i;
+const LIST_OF_CHANGES = /^application\/json-patch\+json/i;
+const MAP_FEATURES = /^application\/(vnd\.)?geo\+json/i;
 const JSON_MEDIA_TYPE = /^(application\/json|[^/]+\/([^;]+\+)?json|\*\/\*|application\/\*)\s*(;|$)/i;
 const FORM_LEVELS = 3;
 const FORM_MEDIA_TYPE = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i;
@@ -118,8 +121,8 @@ function readResponse(responses: Raw = {}, reader: SchemaReader): ApiOperation['
 }
 
 function pickBody(described: Raw, accepted: RegExp, reader: SchemaReader): ApiBody | undefined {
-  const mediaTypes = Object.keys(described.content ?? {}).filter((mediaType) => accepted.test(mediaType));
-  const mediaType = mediaTypes.find((type) => type.startsWith('application/json')) ?? mediaTypes[0];
+  const mediaTypes = Object.keys(described.content ?? {}).filter((mediaType) => accepted.test(mediaType) && !LIST_OF_CHANGES.test(mediaType));
+  const mediaType = mediaTypes.find((type) => PLAIN_JSON.test(type)) ?? mediaTypes.find((type) => !MAP_FEATURES.test(type)) ?? mediaTypes[0];
   const content = mediaType && reader.follow(described.content[mediaType]);
   if (!content || !content.schema) return undefined;
   const example = content.example ?? reader.follow(Object.values(content.examples ?? {})[0])?.value;

@@ -18,6 +18,6 @@ services:
   - id: bookstore
     name: Bookstore
     group: Samples
-    openapiDocUrl: https://openapi-rest-admin.saltbo.workers.dev/openapi.json
+    openapiDocUrl: https://openapi-rest-admin.saltbo.workers.dev/apis/bookstore/openapi.json
     server: https://openapi-rest-admin.saltbo.workers.dev/api
     forwarded: true

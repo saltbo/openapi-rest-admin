@@ -7,12 +7,11 @@ export type QueryValues = Record<string, string | number | boolean | (string | n
 /** A method and an address as the document writes them, such as "GET /pet/findByStatus", alone or with query values. */
 export type OperationRule = string | { operation: string; query?: QueryValues } | { operation?: string; query: QueryValues };
 
-export interface ActionRule {
-  operation: string;
-  /** What the admin calls the action. */
-  title?: string;
-  query?: QueryValues;
-}
+/** An operation is left out for an action that the conventions give, to change its title, which is what the admin calls it, or its query values. */
+export type ActionRule =
+  | { operation: string; title?: string; query?: QueryValues }
+  | { operation?: string; title: string; query?: QueryValues }
+  | { operation?: string; title?: string; query: QueryValues };
 
 export type PaginationRule = PagedRule | UnpagedRule;
 
@@ -67,7 +66,8 @@ export interface ResourceRules extends SharedRules {
     update?: OperationRule | null;
     delete?: OperationRule | null;
   };
-  actions?: Record<string, ActionRule>;
+  /** null leaves out an action that the conventions give, named by the last word of its address. */
+  actions?: Record<string, ActionRule | null>;
 }
 
 /** Says how an API departs from the conventions. adapter.schema.json describes the same format. */

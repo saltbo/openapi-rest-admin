@@ -5,4 +5,5 @@ export {
   isServiceAddress,
   readApi,
   readConsoleConfig,
+  watchPreferences,
 } from './dist/assets/openapi-rest-admin.mjs';

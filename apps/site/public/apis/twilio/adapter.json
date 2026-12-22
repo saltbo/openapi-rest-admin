@@ -1,0 +1,26 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "defaults": {
+    "postToRecord": "update",
+    "identifier": "sid",
+    "listAt": "available_phone_numbers",
+    "fields": { "order": ["sid", "friendly_name", "status", "date_created"] }
+  },
+  "resources": {
+    "/2010-04-01/Accounts.json": { "actions": { "Tokens": { "title": "Create network traversal token" } } },
+    "/2010-04-01/Accounts/{AccountSid}/Messages.json": {
+      "fields": { "order": ["sid", "from", "to", "body", "status", "direction", "date_sent"] },
+      "actions": { "Feedback": { "title": "Confirm user action" } }
+    },
+    "/2010-04-01/Accounts/{AccountSid}/Calls.json": {
+      "fields": { "order": ["sid", "from", "to", "status", "direction", "start_time", "duration"] },
+      "actions": { "UserDefinedMessages": { "title": "Send user-defined message" } }
+    },
+    "/2010-04-01/Accounts/{AccountSid}/IncomingPhoneNumbers.json": { "fields": { "order": ["sid", "phone_number", "friendly_name", "status", "date_created"] } },
+    "/2010-04-01/Accounts/{AccountSid}/Recordings.json": { "fields": { "order": ["sid", "call_sid", "status", "duration", "date_created"] } },
+    "/2010-04-01/Accounts/{AccountSid}/Queues/{QueueSid}/Members.json": {
+      "actions": { "dequeue": { "operation": "POST /2010-04-01/Accounts/{AccountSid}/Queues/{QueueSid}/Members/{CallSid}.json", "title": "Dequeue member" } }
+    }
+  }
+}

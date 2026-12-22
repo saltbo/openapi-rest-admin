@@ -1,0 +1,54 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
+  "version": 1,
+  "resources": {
+    "/zones": {
+      "actions": {
+        "purge_cache": { "operation": "POST /zones/{zone_id}/purge_cache", "title": "Purge cached files" },
+        "activation_check": { "operation": "PUT /zones/{zone_id}/activation_check", "title": "Rerun the activation check" }
+      },
+      "fields": { "order": ["id", "name", "status", "type", "paused", "created_on"] }
+    },
+    "/zones/{zone_id}/dns_records": { "fields": { "order": ["id", "type", "name", "content", "ttl", "proxied"] } },
+    "/zones/{zone_id}/pagerules": { "fields": { "order": ["id", "status", "priority", "targets", "actions"] } },
+    "/zones/{zone_id}/workers/routes": { "fields": { "order": ["id", "pattern", "script"] } },
+    "/zones/{zone_id}/firewall/rules": { "fields": { "order": ["id", "description", "action", "paused", "priority"] } },
+    "/zones/{zone_id}/rulesets": {
+      "pagination": { "style": "cursor", "parameter": "cursor", "sizeParameter": "per_page", "nextAt": ["result_info", "cursors", "after"] },
+      "fields": { "order": ["id", "name", "kind", "phase", "version", "last_updated"] }
+    },
+    "/accounts": {
+      "actions": {
+        "client-secret": { "title": "Create a setup intent" },
+        "move": { "title": "Move to an organization" }
+      },
+      "fields": { "order": ["id", "name", "type", "created_on"] }
+    },
+    "/accounts/{account_id}/members": { "fields": { "order": ["id", "user", "status", "roles"] } },
+    "/accounts/{account_id}/rulesets": {
+      "pagination": { "style": "cursor", "parameter": "cursor", "sizeParameter": "per_page", "nextAt": ["result_info", "cursors", "after"] },
+      "fields": { "order": ["id", "name", "kind", "phase", "version", "last_updated"] }
+    },
+    "/accounts/{account_id}/workers/scripts": {
+      "identifier": "id",
+      "operations": { "read": null },
+      "actions": { "assets-upload-session": null },
+      "fields": { "order": ["id", "modified_on", "created_on", "usage_model", "compatibility_date"] }
+    },
+    "/accounts/{account_id}/storage/kv/namespaces": { "fields": { "order": ["id", "title"] } },
+    "/accounts/{account_id}/r2/buckets": {
+      "fields": { "order": ["name", "location", "storage_class", "creation_date"] }
+    },
+    "/accounts/{account_id}/d1/database": {
+      "identifier": "uuid",
+      "actions": { "raw": { "title": "Run SQL, rows as arrays" }, "query": { "title": "Run SQL" } },
+      "fields": { "order": ["uuid", "name", "version", "num_tables", "file_size", "created_at"] }
+    },
+    "/accounts/{account_id}/cfd_tunnel": {
+      "actions": { "management": { "title": "Get a management token" } },
+      "fields": { "order": ["id", "name", "status", "tun_type", "created_at"] }
+    },
+    "/accounts/{account_id}/pages/projects": { "fields": { "order": ["name", "production_branch", "subdomain", "created_on"] } },
+    "/user/tokens": { "fields": { "order": ["id", "name", "status", "expires_on", "last_used_on"] } }
+  }
+}

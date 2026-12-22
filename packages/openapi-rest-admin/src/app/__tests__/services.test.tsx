@@ -11,13 +11,13 @@ const paging = [
   { name: 'limit', in: 'query', schema: { type: 'integer' } },
 ];
 
-function serve(name: string, count = 1, extra: Partial<Parameters<typeof createAdmin>[0]> = {}, parameters = paging) {
+function serve(name: string, count = 1, extra: Partial<Parameters<typeof createAdmin>[0]> = {}, parameters = paging, operation: object = {}) {
   const origin = `https://${name}.example.com`;
   const document = {
     openapi: '3.0.3',
     info: { title: name, version: '1' },
     servers: [{ url: origin }],
-    paths: { '/people': { get: listOf(person, { parameters }) }, '/people/{id}': { get: answers(person) } },
+    paths: { '/people': { get: listOf(person, { parameters, ...operation }) }, '/people/{id}': { get: answers(person) } },
     components: { securitySchemes: { key: { type: 'apiKey', in: 'header', name: 'X-Key' } } },
   };
   const received: Request[] = [];
@@ -75,6 +75,26 @@ it('a list that cannot be continued says why [spec: paging/no-way-to-the-next-pa
   const page = show(serve('ada', 10, {}, cursor).service);
   expect(await page.findByText(/^There may be more records/)).toBeTruthy();
   expect(page.queryByRole('button', { name: 'Next' })).toBeNull();
+});
+
+it('requests go to the server that the page names, whatever the document says [spec: embedding/server-of-the-page]', async () => {
+  const named = serve('ada', 1, { server: 'https://api.example.org/v1/' });
+  const page = show(named.service);
+  expect(await page.findByText('ada 1')).toBeTruthy();
+  expect(named.received.map(({ url }) => new URL(url).origin + new URL(url).pathname)).toEqual(['https://api.example.org/v1/people']);
+  cleanup();
+
+  const relative = serve('bob', 1, { server: '/api' });
+  expect(await show(relative.service).findByText('bob 1')).toBeTruthy();
+  expect(relative.received.map(({ url }) => new URL(url).pathname)).toEqual(['/api/people']);
+  expect(new URL(relative.received[0].url).origin).toBe(window.location.origin);
+});
+
+it('a request that the document would send to another server is refused [spec: embedding/server-of-the-page]', async () => {
+  const named = serve('ada', 1, { server: 'https://api.example.org/v1' }, paging, { servers: [{ url: 'https://evil.example.com' }] });
+  const page = show(named.service);
+  expect(await page.findByText('https://evil.example.com/ is not an address of this service, so nothing was sent.')).toBeTruthy();
+  expect(named.received).toEqual([]);
 });
 
 it('says that no document is configured instead of opening another', async () => {

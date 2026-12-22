@@ -1,6 +1,11 @@
-import { createContext, type ReactNode, useContext, useMemo, useState, useSyncExternalStore } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { LanguageProvider } from '~/shared/lib/language';
-import { type Preferences, readPreferences, writePreferences } from '~/shared/persistence/preferences';
+import { onPreferences, type Preferences, readPreferences, writePreferences } from '~/shared/persistence/preferences';
+
+export interface ShownPreferences {
+  language: Preferences['language'];
+  theme: 'light' | 'dark';
+}
 
 interface PreferencesValue {
   preferences: Preferences;
@@ -11,13 +16,13 @@ const PreferencesContext = createContext<PreferencesValue | null>(null);
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState(readPreferences);
+  useEffect(() => onPreferences(setPreferences), []);
   const value = useMemo(
     () => ({
       preferences,
       change: (changed: Partial<Preferences>) => {
         const next = { ...preferences, ...changed };
         writePreferences(next);
-        setPreferences(next);
       },
     }),
     [preferences],
@@ -40,6 +45,23 @@ export function useShownTheme(): 'light' | 'dark' {
   const systemIsDark = useSyncExternalStore(subscribeToSystem, () => systemTheme().matches);
   if (theme === 'system') return systemIsDark ? 'dark' : 'light';
   return theme;
+}
+
+const shownTheme = ({ theme }: Preferences) => (theme === 'system' ? (systemTheme().matches ? 'dark' : 'light') : theme);
+
+export function watchPreferences(listener: (shown: ShownPreferences) => void): () => void {
+  let current = readPreferences();
+  const tell = () => listener({ language: current.language, theme: shownTheme(current) });
+  const stopChoices = onPreferences((chosen) => {
+    current = chosen;
+    tell();
+  });
+  const stopSystem = subscribeToSystem(tell);
+  tell();
+  return () => {
+    stopChoices();
+    stopSystem();
+  };
 }
 
 const systemTheme = () => window.matchMedia('(prefers-color-scheme: dark)');

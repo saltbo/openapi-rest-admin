@@ -89,6 +89,67 @@ it('a person is told that a document led away from its service [spec: credential
   expect(await page.findByText('https://evil.example.com/v1 is not an address of this service, so nothing was sent.')).toBeTruthy();
 });
 
+describe('the first page explains the console [spec: services/first-page-explains]', () => {
+  afterEach(() => localStorage.clear());
+  const words = (en: string, zh: string) => ({ en, 'zh-CN': zh });
+  const explained: ConsoleConfig = {
+    title: 'Acme',
+    introduction: words('Welcome to **Acme**. Start with [the shop](/s/orders), or write to [us](mailto:ops@example.com).\n\n<script>window.ran = true</script>', '欢迎来到 **Acme**。从[商店](/s/orders)开始。'),
+    services: [entry('orders', { group: words('Shop', '商店'), description: words('Takes and ships orders', '接收并发出订单') }), entry('mail', { description: 'Sends the mail' })],
+  };
+
+  it('puts the introduction under the title and a line under each service', () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en']);
+    const { page } = open(explained);
+    const main = within(page.getByRole('main'));
+
+    expect(main.getByRole('heading', { level: 1 }).textContent).toBe('Acme');
+    expect(main.getByText('Acme', { selector: 'strong' })).toBeTruthy();
+    expect(main.getByRole('link', { name: 'the shop' }).getAttribute('href')).toBe('/s/orders');
+    expect(main.getByRole('link', { name: 'us' }).getAttribute('href')).toBe('mailto:ops@example.com');
+    expect(main.queryByText(/window\.ran/)).toBeNull();
+    expect(within(main.getByRole('link', { name: /The orders/ })).getByText('Takes and ships orders')).toBeTruthy();
+    expect(within(main.getByRole('link', { name: /The mail/ })).getByText('Sends the mail')).toBeTruthy();
+    expect(main.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(['Shop', 'Other']);
+  });
+
+  it.each([
+    ['en', 'Welcome to', 'Shop', 'Takes and ships orders'],
+    ['zh-CN', '欢迎来到', '商店', '接收并发出订单'],
+  ])('is in %s when the browser prefers it', (language, welcome, group, description) => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue([language]);
+    const main = within(open(explained).page.getByRole('main'));
+
+    expect(main.getByText(welcome, { exact: false })).toBeTruthy();
+    expect(main.getByRole('region', { name: group })).toBeTruthy();
+    expect(main.getByText(description)).toBeTruthy();
+  });
+
+  it('changes language when a person chooses another in the menu', async () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en']);
+    const user = userEvent.setup();
+    const { page } = open(explained);
+    const main = within(page.getByRole('main'));
+    expect(main.getByText('Takes and ships orders')).toBeTruthy();
+
+    await user.click(page.getByRole('button', { name: 'Language and theme' }));
+    await user.click(await page.findByRole('menuitemradio', { name: '简体中文' }));
+
+    expect(await main.findByText('接收并发出订单')).toBeTruthy();
+    expect(main.getByRole('region', { name: '商店' })).toBeTruthy();
+    expect(main.getByText('欢迎来到', { exact: false })).toBeTruthy();
+    expect(main.queryByText('Takes and ships orders')).toBeNull();
+    expect(main.getByRole('link', { name: '商店' })).toBeTruthy();
+  });
+
+  it('leaves the heading as it was without an introduction', () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en']);
+    const { page } = open({ title: 'Acme', services: [entry('orders'), entry('mail')] });
+
+    expect(within(page.getByRole('main')).getByRole('heading', { level: 1 }).textContent).toBe('Services');
+  });
+});
+
 describe('language and theme', () => {
   afterEach(() => localStorage.clear());
   const prefer = (language: string) => vi.spyOn(navigator, 'languages', 'get').mockReturnValue([language]);

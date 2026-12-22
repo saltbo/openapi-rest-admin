@@ -24,4 +24,5 @@ These lost:
 
 - The members in `api.d.ts` are a public contract. The rest of the object that `readApi` returns is not.
 - The simulation has no code for a particular API. What an API needs is in its document and its adapter.
+- Generated addresses, hosts, and phone numbers come from the ranges reserved for examples, so nothing a visitor does with one reaches anybody.
 - Business rules are not simulated. An operation that does more than manage records is refused with the reason.

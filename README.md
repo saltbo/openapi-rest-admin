@@ -14,6 +14,8 @@
 
 OpenAPI REST Admin reads an API's OpenAPI document and gives you an admin for it: tables, forms, and create, read, update, and delete, with no code per resource. It runs in the browser and calls your API directly.
 
+Try it on well-known APIs, or on your own, at https://openapi-rest-admin.saltbo.workers.dev.
+
 Embed it in one service as that service's admin, or deploy it once as a console over several services. [spec/README.md](spec/README.md) says which APIs it supports and what it leaves out.
 
 ## Use it in a page
@@ -59,7 +61,7 @@ pnpm install
 pnpm dev
 ```
 
-This serves the site in `apps/site`, an admin for a small read-only bookstore API, at http://localhost:8787, and one for Stripe's customers with simulated data at http://localhost:8787/stripe. To open your own API instead, set `openapiDocUrl` in `apps/site/public/config.json`. The API has to allow cross-origin requests from the site, unless `"simulated": true` beside it answers them from the document.
+This serves the site in `apps/site` at http://localhost:8787: a console over well-known public APIs, with data simulated in the browser. To open your own API, give its document at http://localhost:8787/try.
 
 [example/simple-rest-server](example/simple-rest-server) is an API with full create, read, update, and delete to try the admin against. Its document is at `http://localhost:3000/openapi.json`.
 

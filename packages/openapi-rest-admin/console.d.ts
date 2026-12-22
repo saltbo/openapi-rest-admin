@@ -1,11 +1,16 @@
 import type { Adapter, RequestHooks } from './adapter';
 
+/** One text for everyone, or one for each language of the interface. */
+export type ConsoleText = string | { en: string; 'zh-CN': string };
+
 export interface ConsoleService {
   /** Names the service in the address of its admin. Lowercase letters, digits, and hyphens. */
   id: string;
   name: string;
   /** The heading the service stands under. */
-  group?: string;
+  group?: ConsoleText;
+  /** What the first page says about the service, in a line. */
+  description?: ConsoleText;
   /** The address of the OpenAPI document. */
   openapiDocUrl: string;
   /** The address of the API. The admin of the service sends requests to addresses under it and to no other, whatever the document says. */
@@ -32,6 +37,8 @@ export interface ConsoleSignIn {
 export interface ConsoleConfig {
   $schema?: string;
   title?: string;
+  /** What the first page says above the services, in Markdown. */
+  introduction?: ConsoleText;
   oidc?: ConsoleSignIn;
   services: ConsoleService[];
 }

@@ -3,7 +3,7 @@ import { answerList } from './answerList';
 import { Collection } from './Collection';
 import { place } from './places';
 import { readBody } from './readBody';
-import { findRoute, placeOfRecord } from './routes';
+import { findRoute, isListedByPlace, placeOfRecord } from './routes';
 
 const refuse = (status: number, message: string) => Response.json({ message }, { status });
 
@@ -23,10 +23,13 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
     const route = findRoute(api, request.method, url.pathname);
     if (!route) return refuse(404, `The document has no operation ${call}.`);
     const { operation, resource, role } = route;
+    const action = api.resources.flatMap((candidate) => candidate.actions).find((candidate) => candidate.operation === operation);
+    if (action) return refuse(501, `${action.title} is not simulated. Simulated data can only be listed, opened, added, changed, and deleted.`);
     if (!resource || !role) return refuse(501, `Simulated data can be listed, opened, added, changed, and deleted. ${call} is not simulated.`);
 
-    const { collectionValues, identifier: addressed } = placeOfRecord(resource, route);
-    if (role === 'list') return answerList(resource, collectionAt(resource, collectionValues!), url);
+    const { collectionValues, identifier: addressed } = isListedByPlace(resource) ? placeOfRecord(resource, route) : { ...placeOfRecord(resource, route), collectionValues: {} };
+    const ownCollection = () => (collectionValues ? collectionAt(resource, collectionValues) : (openedCollectionsOf(resource)[0] ?? collectionAt(resource, {})));
+    if (role === 'list') return answerList(resource, ownCollection(), url);
 
     const body = request.body ? await readBody(request, operation) : {};
     const answer = (record: unknown) => {
@@ -34,7 +37,7 @@ export function simulate(api: Api): (request: Request) => Promise<Response> {
       return Response.json(place(record, resource.recordAt ?? []), { status: status || (role === 'create' ? 201 : 200) });
     };
     if (role === 'create') {
-      const created = collectionAt(resource, collectionValues!).create(body, operation);
+      const created = ownCollection().create(body, operation);
       return created ? answer(created) : refuse(409, `This ${resource.name} record already exists.`);
     }
 

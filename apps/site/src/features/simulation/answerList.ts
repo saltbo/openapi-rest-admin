@@ -2,6 +2,7 @@ import type { Operation, Resource, Schema } from 'openapi-rest-admin';
 import type { Collection } from './Collection';
 import { fit } from './fit';
 import { type Fields, place } from './places';
+import { sortRecords } from './sort';
 
 const PAGE_SIZE = 10;
 const SEARCH_PARAMETERS = ['search', 'q', 'query', 'keyword', 'keywords'];
@@ -27,7 +28,8 @@ export function answerList(resource: Resource, collection: Collection, url: URL)
   return Response.json(answer, isUnsaid && hasMore ? { headers: { link: `<${addressAt(url, pagination.parameter!, collection.identifierOf(records[end - 1]) ?? String(end))}>; rel="next"` } } : {});
 }
 
-function select({ operations, schema, pagination }: Resource, collection: Collection, query: URLSearchParams): Fields[] {
+function select(resource: Resource, collection: Collection, query: URLSearchParams): Fields[] {
+  const { operations, schema, pagination } = resource;
   const paging = [pagination.parameter, pagination.sizeParameter];
   const filters = operations.list.parameters.flatMap((parameter) => {
     const field = schema.properties?.[parameter.name] as Schema | undefined;
@@ -44,7 +46,8 @@ function select({ operations, schema, pagination }: Resource, collection: Collec
 
   const search = operations.list.parameters.find(({ name, in: place }) => place === 'query' && SEARCH_PARAMETERS.includes(name.toLowerCase()));
   const text = (search && query.get(search.name)?.toLowerCase()) ?? '';
-  return found().filter((record) => !text || Object.values(record).flatMap(textsOf).some((value) => value.toLowerCase().includes(text)));
+  const narrowed = found().filter((record) => !text || Object.values(record).flatMap(textsOf).some((value) => value.toLowerCase().includes(text)));
+  return sortRecords(resource, narrowed, query);
 }
 
 const itemOf = (schema: Schema | undefined) => (schema?.type === 'array' ? (schema.items as Schema | undefined) : schema);

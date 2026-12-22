@@ -31,6 +31,8 @@ An API follows the conventions when its document shows the following.
 
 **Operations have one purpose each.** On the list, `GET` lists and `POST` creates. On the address of a record, which is the address of the list and one parameter, `GET` reads, `PUT` replaces, `PATCH` updates, and `DELETE` deletes. `POST` on a record is left out, because some APIs change the record with it and others start an action. An adapter can say which.
 
+**A word under a record is an action of the record.** `POST /users/{id}/send_reminder` is an action of `/users`, named by its last word, when no other operation lives at that address and nothing else claims it: the address is not a list, not a record, and not a collection of records. The admin always asks before running it, and offers a form when it takes values. An adapter can give the action another title, or remove it.
+
 **A collection whose address goes through a record belongs to that record's resource.** `/users/{id}/posts` is a child of `/users`, also when fixed words stand between them. When nothing lists the records it goes through, as with `/repos/{owner}/{repo}/issues`, the resource says which values must be given.
 
 **The identifier is the field that the address parameter names.** `{id}` names `id`. `{userId}` names `userId`, or else `id`, because the rest of the name is the resource. `{user}` names `id` when their types agree. A record that keeps its name in a `metadata` object is identified by the field there that has the parameter's name. When no field matches, the identifier is not recognized.

@@ -14,7 +14,8 @@ export interface Application {
 
 export function createAdmin(config: ServiceConfig & SignInConfig): Application {
   const auth = new AuthService(config);
-  const service: Service = createService(config, auth, true);
+  const server = config.server && new URL(config.server, document.baseURI).href.replace(/\/$/, '');
+  const service: Service = createService({ ...config, server }, auth, true);
   return {
     auth,
     routes: [{ path: '/', element: <ServiceAdmin service={service} />, children: [{ path: CALLBACK_PATH, element: <SignInReturnPage /> }, ...pages] }],

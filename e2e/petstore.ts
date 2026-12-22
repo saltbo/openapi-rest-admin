@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
+import { embedAdmin } from './admin-page';
 
 interface Pet {
   id: number;
@@ -17,15 +18,11 @@ export async function usePetstore(page: Page) {
     { id: 1, name: 'Biscuit', status: 'available', photoUrls: ['biscuit.png'] },
     { id: 2, name: 'Pepper', status: 'sold', photoUrls: ['pepper.png'] },
   ];
-  await page.route('**/config.json', (route) =>
-    route.fulfill({
-      json: {
-        openapiDocUrl: `${origin}/api/v3/openapi.json`,
-        siteTitle: 'Petstore',
-        adapter: JSON.parse(read('../example/adapters/petstore3.json')),
-      },
-    }),
-  );
+  await embedAdmin(page, {
+    openapiDocUrl: `${origin}/api/v3/openapi.json`,
+    siteTitle: 'Petstore',
+    adapter: JSON.parse(read('../example/adapters/petstore3.json')),
+  });
   await page.route(`${origin}/**`, (route) => answer(route, pets));
 }
 

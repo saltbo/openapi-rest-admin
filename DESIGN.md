@@ -160,7 +160,7 @@ Controls and frames have an 8px radius, menu items and navigation entries 6px, a
 
 Components are those of shadcn/ui, as installed. A difference is made where a component is used, or through a token. Buttons, fields, and menu entries are 32px high.
 
-The services of a console are a list with hairlines, name over address, and not a grid of cards. Their names carry no logo and no status.
+The services of a console are a list with hairlines, name over address, and under them the line that describes the service when the configuration gives one, and not a grid of cards. Their names carry no logo and no status.
 
 One button on a page is filled: the one that creates or edits. Actions of the API are outlined. Deleting is red text on a red tint, and filled red appears nowhere.
 

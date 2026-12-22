@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { embedAdmin } from './admin-page';
 
 const issuer = 'https://identity.example.test';
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -10,13 +11,7 @@ export const credentials = {
 };
 
 export async function useIdentityProvider(page: Page, answer: 'accepts' | 'refuses') {
-  await page.route('**/config.json', async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      json: { ...(await response.json()), oidcIssuer: issuer, oidcClientId: 'site' },
-    });
-  });
+  await embedAdmin(page, { openapiDocUrl: '/apis/bookstore/openapi.json', oidcIssuer: issuer, oidcClientId: 'site' });
 
   await page.route(`${issuer}/**`, async (route) => {
     const url = new URL(route.request().url());

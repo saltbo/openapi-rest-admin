@@ -12,6 +12,10 @@
       "type": "string",
       "minLength": 1
     },
+    "introduction": {
+      "description": "What the first page says above the services, in Markdown.",
+      "$ref": "#/definitions/text"
+    },
     "oidc": {
       "description": "The identity provider of the sign-in that services with \"auth\": \"oidc\" share.",
       "type": "object",
@@ -48,6 +52,17 @@
     }
   },
   "definitions": {
+    "text": {
+      "description": "One text for everyone, or one for each language of the interface.",
+      "type": ["string", "object"],
+      "minLength": 1,
+      "additionalProperties": false,
+      "required": ["en", "zh-CN"],
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "zh-CN": { "type": "string", "minLength": 1 }
+      }
+    },
     "webAddress": {
       "type": "string",
       "pattern": "^https?://[^/?#]"
@@ -70,8 +85,11 @@
         "name": { "type": "string", "minLength": 1 },
         "group": {
           "description": "The heading the service stands under.",
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/definitions/text"
+        },
+        "description": {
+          "description": "What the first page says about the service, in a line.",
+          "$ref": "#/definitions/text"
         },
         "openapiDocUrl": {
           "description": "Where the OpenAPI document is, in JSON or YAML.",

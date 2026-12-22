@@ -1,0 +1,47 @@
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useText } from '~/shared/lib/language';
+
+interface DataSourceBarProps {
+  isSimulated: boolean;
+  isCovered: boolean;
+  onHeight: (height: number) => void;
+  children: ReactNode;
+}
+
+const HALF = 0.5;
+
+export function DataSourceBar({ isSimulated, isCovered, onHeight, children }: DataSourceBarProps) {
+  const t = useText();
+  const bar = useRef<HTMLElement>(null);
+  const [isInView, setIsInView] = useState(true);
+  useEffect(() => {
+    const seen = new IntersectionObserver(([entry]) => setIsInView(entry.intersectionRatio >= HALF), { threshold: HALF });
+    const sized = new ResizeObserver(() => onHeight(bar.current!.offsetHeight));
+    seen.observe(bar.current!);
+    sized.observe(bar.current!);
+    return () => {
+      seen.disconnect();
+      sized.disconnect();
+    };
+  }, [onHeight]);
+  const data = isSimulated ? 'simulated' : 'real';
+  const label = isSimulated ? t.simulated : t.real;
+  return (
+    <>
+      <aside ref={bar} aria-label={t.dataSource} data-data={data} className="flex flex-wrap items-center gap-x-3 bg-data px-3 py-1.5 text-data-foreground sm:px-4">
+        <strong className="font-semibold">{label}</strong>
+        <span className="hidden md:inline">{isSimulated ? t.simulatedHint : t.realHint}</span>
+        <div className="ml-auto flex flex-wrap items-center gap-x-4 [&>*]:py-0.5 [&>*]:underline [&>*]:underline-offset-4">{children}</div>
+      </aside>
+      {(isCovered || !isInView) && (
+        <div
+          role="note"
+          data-data={data}
+          className="pointer-events-none fixed right-3 bottom-3 z-[2147483647] rounded-full border border-current bg-data px-3 py-1 font-semibold text-data-foreground sm:right-auto sm:left-3"
+        >
+          {label}
+        </div>
+      )}
+    </>
+  );
+}

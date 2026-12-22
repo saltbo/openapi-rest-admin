@@ -51,6 +51,15 @@ describe('a request', () => {
     expect(options(people, people.actions[0], '/people', { id: 7 })).toEqual({ path: { id: '7' }, preset: {} });
   });
 
+  it('gives a list at another address the values that the resource asks for [spec: adapters/list-at-another-address]', () => {
+    const elsewhere = { '/users/{user}/repos': { get: listOf(person) }, '/repos/{owner}/{repo}': { get: answers(person) } };
+    const rules = { version: 1, resources: { '/repos/{user}': { operations: { list: 'GET /users/{user}/repos', read: 'GET /repos/{owner}/{repo}' }, identifier: 'name' } } };
+    const repos = resourceAt(readPaths(elsewhere, {}, rules), '/repos/{user}');
+
+    expect(options(repos, 'list', '/repos/ada').path).toMatchObject({ user: 'ada' });
+    expect(options(repos, 'read', '/repos/ada/engine').path).toEqual({ owner: 'ada', repo: 'engine' });
+  });
+
   it('is refused when the resource has no such operation or the record no identifier', () => {
     expect(() => options(people, 'update', '/people')).toThrow("Resource '/people' has no update operation");
     expect(() => options(people, 'delete', '/people', { name: 'Ada' })).toThrow("the record has no value for 'id'");

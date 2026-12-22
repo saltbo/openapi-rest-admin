@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { type Page, test as base } from '@playwright/test';
+import { embedAdmin } from './admin-page';
 
 const fixture = new URL('../packages/openapi-rest-admin/src/shared/api/openapi/__tests__/fixtures/stripe.json', import.meta.url);
 
@@ -98,7 +99,7 @@ export const test = base.extend<{ stripe: VendorApi; redirecting: VendorApi & { 
 });
 
 async function openDocument(page: Page, vendor: VendorApi) {
-  await page.route('**/config.json', (route) => route.fulfill({ json: { openapiDocUrl: `${vendor.address}/openapi.json`, siteTitle: 'Vendor Admin' } }));
+  await embedAdmin(page, { openapiDocUrl: `${vendor.address}/openapi.json`, siteTitle: 'Vendor Admin' });
 }
 
 export async function enterKey(page: Page, scheme = 'basicAuth', field = 'Username') {

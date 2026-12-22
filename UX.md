@@ -6,6 +6,7 @@ The interaction rules of the admin. They hold for every API it opens, so none of
 
 - **Only what the document declares.** Search, sorting, filters, page sizes, forms, and buttons appear when an operation or a parameter stands behind them. What the API cannot do has no disabled control, and nothing is searched or sorted in the browser over one page as if it were the whole list.
 - **An operation outside create, read, update, and delete is a button with its own title**, on the record or on the list that it acts on. It comes before Edit and Delete, and on a row it is in the row's menu.
+- **Descriptions from the document are shown formatted**, as Markdown and the formatting of web pages. Nothing in one runs or loads, and only web and mail addresses are links.
 - **What the admin leaves out is listed** at the end of the first page, with the reason, so that nobody takes a missing resource for an empty one.
 
 ## Where things are
@@ -18,7 +19,7 @@ The interaction rules of the admin. They hold for every API it opens, so none of
 
 ## Several services
 
-- **The first page of a console lists the services** by the groups of the configuration, with a search over name, group, and address. It says nothing about whether a service works, because finding out would mean calling all of them.
+- **The first page of a console lists the services** by the groups of the configuration, with a search over name, group, and address. With an introduction in the configuration, the title becomes the heading and the introduction stands under it, above the list, and a service may carry a line saying what it is for. It says nothing about whether a service works, because finding out would mean calling all of them.
 - **Inside a service, the header leads to the others**: back to the list, and a switch with the same search. Everything else is the admin of that service, as it is when embedded. Signing in is offered in the services that use it.
 - **A service that cannot be opened keeps the header**, shows the reason and a way to try again, and leaves the others alone.
 - **A person who comes back to a service finds it as it was left**, credentials included, until the page is reloaded.

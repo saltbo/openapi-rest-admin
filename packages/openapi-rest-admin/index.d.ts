@@ -11,6 +11,8 @@ export interface RuntimeConfig {
   openapiDocUrl: string;
   /** The name at the top of the admin and in the title of the page. Without it the admin shows the title of the document and leaves the page's own title alone. */
   siteTitle?: string;
+  /** The address of the API, in place of the servers in the document. Requests go to addresses under it and to no other. */
+  server?: string;
   /** The path of the page that the admin is on. */
   basename?: string;
   oidcIssuer?: string;
@@ -39,6 +41,9 @@ export declare function readConsoleConfig(source: unknown): ConsoleConfig;
 /** Whether a complete address is at the server of a service, or under it. */
 export declare function isServiceAddress(service: ConsoleService, address: string): boolean;
 
+/** Calls the listener with the language and the theme that the interface is in, now and whenever they change, so that the page around it can follow. Returns a function that stops it. */
+export declare function watchPreferences(listener: (shown: { language: 'en' | 'zh-CN'; theme: 'light' | 'dark' }) => void): () => void;
+
 /** Reads the document into the resources the admin would show, without an interface. The first argument is the address of the document. */
 export declare function readApi(openapiDocUrl: string, options?: ReadApiOptions): Promise<Api>;
 
@@ -48,6 +53,7 @@ interface OpenAPIRestAdmin {
   isServiceAddress: typeof isServiceAddress;
   readApi: typeof readApi;
   readConsoleConfig: typeof readConsoleConfig;
+  watchPreferences: typeof watchPreferences;
 }
 
 declare global {

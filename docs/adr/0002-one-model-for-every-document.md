@@ -26,3 +26,4 @@ Parsers that also validate or bundle, such as `@apidevtools/swagger-parser`, wer
 - An operation the conventions do not cover is reported with a reason, never fitted in. Adapter configuration builds on that report.
 - A new version of OpenAPI is a matter for the first layer.
 - A definition that is broken or lives in another file is reported, and the rest of the document still works.
+- A `POST` to a word under a record is read as an action of the record when nothing else uses the address. Without this most real APIs would show none of their actions. The word is what tells an action from a change, since a change goes to the record itself. The admin asks before running one, so a wrong reading does nothing until a person agrees, and an adapter renames or removes the action.

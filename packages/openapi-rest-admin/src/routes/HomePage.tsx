@@ -1,6 +1,7 @@
 import { ResourceOverview } from '~/features/navigation';
 import { useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
+import { Markdown } from '~/shared/ui/markdown';
 
 export function HomePage() {
   const t = useText();
@@ -10,7 +11,7 @@ export function HomePage() {
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
         <p className="text-muted-foreground">{t.apiVersion(version)}</p>
-        {description && <p className="mt-2 line-clamp-6 max-w-prose whitespace-pre-line">{description.trim()}</p>}
+        {description && <Markdown text={description} className="mt-2 max-h-36 max-w-prose overflow-y-auto" />}
       </header>
       <ResourceOverview />
     </div>

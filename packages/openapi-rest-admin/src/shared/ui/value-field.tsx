@@ -4,6 +4,7 @@ import { useText } from '~/shared/lib/language';
 import { Checkbox } from './checkbox';
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from './field';
 import { Input } from './input';
+import { Markdown } from './markdown';
 import { NativeSelect, NativeSelectOption } from './native-select';
 import { Textarea } from './textarea';
 
@@ -42,12 +43,12 @@ export function ValueField({ name, schema, description, required = false, value,
   const t = useText();
   const items = itemsOf(schema);
   const choices = (items ?? schema).enum ?? (schema.type === 'boolean' ? [true, false] : undefined);
-  const hint = [description, schema.type === 'array' && !choices && t.oneValuePerLine, isJson(schema) && t.jsonHint].filter(Boolean).join(' ');
+  const notes = [schema.type === 'array' && !choices && t.oneValuePerLine, isJson(schema) && t.jsonHint].filter(Boolean).join(' ');
   const shared = {
     id,
     'aria-invalid': problem ? true : undefined,
     'aria-required': required || undefined,
-    'aria-describedby': hint || problem ? `${id}-hint` : undefined,
+    'aria-describedby': description || notes || problem ? `${id}-hint` : undefined,
   };
 
   if (items && choices) {
@@ -67,7 +68,7 @@ export function ValueField({ name, schema, description, required = false, value,
             </FieldLabel>
           </Field>
         ))}
-        <Hint id={`${id}-hint`} hint={hint} problem={problem} />
+        <Hint id={`${id}-hint`} description={description} notes={notes} problem={problem} />
       </FieldSet>
     );
   }
@@ -91,16 +92,17 @@ export function ValueField({ name, schema, description, required = false, value,
       ) : (
         <Input {...shared} type={inputTypeOf(schema)} step="any" autoComplete="off" value={String(value)} onChange={(event) => onChange(event.target.value)} />
       )}
-      <Hint id={`${id}-hint`} hint={hint} problem={problem} />
+      <Hint id={`${id}-hint`} description={description} notes={notes} problem={problem} />
     </Field>
   );
 }
 
-function Hint({ id, hint, problem }: { id: string; hint: string; problem?: string }) {
-  if (!hint && !problem) return null;
+function Hint({ id, description, notes, problem }: { id: string; description?: string; notes: string; problem?: string }) {
+  if (!description && !notes && !problem) return null;
   return (
     <FieldContent id={id}>
-      {hint && <FieldDescription>{hint}</FieldDescription>}
+      {description && <Markdown text={description} className="line-clamp-4 text-muted-foreground" />}
+      {notes && <FieldDescription>{notes}</FieldDescription>}
       {problem && <FieldError>{problem}</FieldError>}
     </FieldContent>
   );

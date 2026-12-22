@@ -55,9 +55,35 @@ services:
     ['forwarding to the console itself', withService({ server: '/api', forwarded: true }), ['config#/services/0/server']],
     ['mistakes in several places', { services: [{ ...service, server: 'x' }, { ...service, id: 'A' }] }, ['config#/services/0/server', 'config#/services/1/id']],
     ['mistakes of both kinds', { title: '', services: [{ ...service, id: 'A', server: 'https://ada:pw@x.example.com' }, service, service] }, ['config#/title', 'config#/services/0/id', 'config#/services/0/server', 'config#/services/2/id']],
+    ['a text that lacks one of the languages', withService({ description: { en: 'Orders' } }), ['config#/services/0/description/zh-CN']],
+    ['a text in a language that is not offered', withService({ group: { en: 'Shop', 'zh-CN': '商店', fr: 'Boutique' } }), ['config#/services/0/group/fr']],
+    ['an empty text in one language', withService({}, { introduction: { en: 'Hello', 'zh-CN': '' } }), ['config#/introduction/zh-CN']],
+    ['an introduction that is no text', withService({}, { introduction: 3 }), ['config#/introduction']],
     ['nothing in it', null, ['config#/']],
   ])('with %s is refused with its place [spec: services/mistaken-configuration-refused]', (_, config, places) => {
     expect(Object.keys(mistakes(config))).toEqual(places);
+  });
+
+  it('takes a text of the first page as one text or as one for each language', () => {
+    const words = { en: 'Hello', 'zh-CN': '你好' };
+    const config = { title: 'Acme', introduction: words, services: [{ ...service, group: words, description: 'Takes orders' }, { ...service, id: 'stock', description: words }] };
+    const yaml = `
+introduction: |
+  Hello
+
+  See [orders](/s/orders).
+services:
+  - id: orders
+    name: Orders
+    openapiDocUrl: /files/orders.json
+    server: https://orders.example.com
+    group:
+      en: Shop
+      zh-CN: 商店
+`;
+
+    expect(readConsoleConfig(config)).toEqual(config);
+    expect(readConsoleConfig(yaml)).toMatchObject({ introduction: 'Hello\n\nSee [orders](/s/orders).\n', services: [{ group: { en: 'Shop', 'zh-CN': '商店' } }] });
   });
 
   it('that is refused does not repeat a password it holds', () => {

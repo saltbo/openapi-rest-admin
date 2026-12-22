@@ -385,6 +385,132 @@ it('refuses what it does not simulate [spec: simulation/refuses-the-rest]', asyn
 
   const refused = await call('POST', '/books/1/print');
   expect(refused.status).toBe(501);
-  expect(refused.body.message).toContain('POST /v1/books/1/print is not simulated');
+  expect(refused.body.message).toContain('is not simulated');
   expect((await call('GET', '/unknown')).status).toBe(404);
+});
+
+it('names an action by its title when it refuses it [spec: simulation/refuses-the-rest]', async () => {
+  const { api, call } = await open({ ...collection('/books'), '/books/{id}/print': { parameters: [at('id')], post: { responses: { 202: { description: 'Accepted' } } } } });
+  const [action] = api.resources.flatMap((resource) => resource.actions);
+
+  const refused = await call('POST', '/books/1/print');
+  expect(refused.status).toBe(501);
+  expect(refused.body.message).toBe(`${action.title} is not simulated. Simulated data can only be listed, opened, added, changed, and deleted.`);
+  expect(refused.body.message).not.toMatch(/POST|\/books|v1/);
+});
+
+describe('contact data', () => {
+  const addresses = (record: Record<string, unknown>) => ({
+    email: { type: 'string', format: 'email' },
+    idn: { type: 'string', format: 'idn-email' },
+    site: { type: 'string', format: 'uri' },
+    page: { type: 'string', format: 'url' },
+    server: { type: 'string', format: 'hostname' },
+    idnServer: { type: 'string', format: 'idn-hostname' },
+    v4: { type: 'string', format: 'ipv4' },
+    v6: { type: 'string', format: 'ipv6' },
+    ...record,
+  });
+  const reserved = /(^|\.)example\.(com|org|net)$/;
+  const ranges = /^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$/;
+
+  it('is fictional where a format asks for it [spec: simulation/fictional-contacts]', async () => {
+    const record = { ...book, properties: { ...book.properties, ...addresses({}) } };
+    const { call } = await open(collection('/books', { record }));
+
+    const { body } = await call('GET', '/books');
+    for (const { email, idn, site, page, server, idnServer, v4, v6 } of body) {
+      for (const mail of [email, idn]) expect(mail.split('@')[1]).toMatch(reserved);
+      for (const address of [site, page]) expect(new URL(address).hostname).toMatch(reserved);
+      for (const host of [server, idnServer]) expect(host).toMatch(reserved);
+      expect(v4).toMatch(ranges);
+      expect(v6).toMatch(/^2001:db8:/);
+    }
+  });
+
+  it('is fictional for fields that are named for it [spec: simulation/fictional-contacts]', async () => {
+    const text = { type: 'string' };
+    const record = { ...book, properties: { ...book.properties, email: text, phone: text, ip: text, ipAddress: text, host: text, hostname: text, domain: text, website: text } };
+    const { call } = await open(collection('/books', { record }));
+
+    for (const { email, phone, ip, ipAddress, host, hostname, domain, website } of (await call('GET', '/books')).body) {
+      expect(email.split('@')[1]).toMatch(reserved);
+      expect(phone).toMatch(/^\+1 [2-9]\d\d 555 01\d\d$/);
+      expect(ip).toMatch(ranges);
+      expect(ipAddress).toMatch(ranges);
+      for (const name of [host, hostname, domain]) expect(name).toMatch(reserved);
+      expect(new URL(website).hostname).toMatch(reserved);
+    }
+  });
+
+  it('leaves the examples of the document as they are [spec: simulation/fictional-contacts]', async () => {
+    const record = { ...book, properties: { ...book.properties, email: { type: 'string', format: 'email', example: 'ann@corp.test' } } };
+    const { call } = await open(collection('/books', { record }));
+
+    expect((await call('GET', '/books')).body[0].email).toBe('ann@corp.test');
+  });
+});
+
+describe('ordering', () => {
+  const order = (...parameters: Record<string, unknown>[]) => parameters;
+  const fields = ['title', 'pages', 'createdAt'];
+  const open_ = async (parameters: Record<string, unknown>[]) => {
+    const { call } = await open(collection('/books', { parameters }));
+    await call('POST', '/books', { title: 'Zed', pages: 5 });
+    await call('POST', '/books', { title: 'Abe', pages: 950 });
+    await call('POST', '/books', { title: 'Mid' });
+    return call;
+  };
+  const pagesOf = (answer: { body: { pages?: number }[] }) => answer.body.map(({ pages }) => pages);
+  const sorted = (values: (number | undefined)[], isDescending = false) => {
+    const present = values.filter((value): value is number => value !== undefined).sort((a, b) => (isDescending ? b - a : a - b));
+    return [...present, ...values.filter((value) => value === undefined)];
+  };
+
+  it('follows a field and a direction that are asked apart [spec: simulation/ordered-as-asked]', async () => {
+    const call = await open_(order(query('sort', { type: 'string', enum: fields }), query('direction', { type: 'string', enum: ['asc', 'desc'] })));
+
+    const ascending = pagesOf(await call('GET', '/books?sort=pages&direction=asc'));
+    const descending = pagesOf(await call('GET', '/books?sort=pages&direction=desc'));
+    expect(ascending).toEqual(sorted(ascending));
+    expect(descending).toEqual(sorted(descending, true));
+    expect(ascending[0]).toBeLessThan(descending[0]!);
+    expect(descending[0]).toBe(950);
+  });
+
+  it('follows a sign or a suffix on the field [spec: simulation/ordered-as-asked]', async () => {
+    const call = await open_(order(query('order_by', { type: 'string', enum: ['title', '-title', 'pages_asc', 'pages_desc'] })));
+
+    expect(titles((await call('GET', '/books?order_by=-title')).body)[0]).toBe('Zed');
+    expect(titles((await call('GET', '/books?order_by=%2Btitle')).body)[0]).toBe('Abe');
+    expect(pagesOf(await call('GET', '/books?order_by=pages_desc'))[0]).toBe(950);
+    expect(pagesOf(await call('GET', '/books?order_by=pages%20asc'))[0]).toBeLessThan(950);
+  });
+
+  it('sorts numbers as numbers and puts missing values last [spec: simulation/ordered-as-asked]', async () => {
+    const call = await open_(order(query('sort', { type: 'array', items: { type: 'string', enum: ['pages', '-pages'] } })));
+
+    for (const [value, isDescending] of [['pages', false], ['-pages', true]] as const) {
+      const shown = pagesOf(await call('GET', `/books?sort=${value}`));
+      expect(shown).toEqual(sorted(shown, isDescending));
+      expect(shown.at(-1)).toBeUndefined();
+    }
+  });
+
+  it('keeps the order when no field fits, and uses the one that does [spec: simulation/ordered-as-asked]', async () => {
+    const call = await open_(order(query('sort', { type: 'string', enum: ['rating', 'created', 't'] })));
+    const made = (await call('GET', '/books')).body.map(({ id }: { id: number }) => id);
+
+    expect((await call('GET', '/books?sort=rating')).body.map(({ id }: { id: number }) => id)).toEqual(made);
+    expect((await call('GET', '/books?sort=t')).body.map(({ id }: { id: number }) => id)).toEqual(made);
+    const byCreated = await call('GET', '/books?sort=created');
+    expect(byCreated.status).toBe(200);
+    expect(byCreated.body).toHaveLength(27);
+  });
+
+  it('keeps the order as made when nothing is asked [spec: simulation/ordered-as-asked]', async () => {
+    const call = await open_(order(query('sort', { type: 'string', enum: fields })));
+
+    expect(titles((await call('GET', '/books')).body).slice(0, 3)).toEqual(['Mid', 'Abe', 'Zed']);
+  });
 });

@@ -53,11 +53,28 @@ export interface Paging {
   moreAt?: string[];
 }
 
+/** Something else that can be done with a resource or one of its records. */
+export interface Action {
+  name: string;
+  title: string;
+  operation: Operation;
+  onRecord: boolean;
+}
+
+/** An operation that the admin leaves out, with the reason. */
+export interface UnassignedOperation {
+  operation: Operation;
+  /** A word for the kind of reason, such as "no-list". */
+  reason: string;
+  message: string;
+}
+
 export interface Resource {
   /** The address of the resource, which is unique in the document. */
   id: string;
   name: string;
   operations: { list: Operation } & Partial<Record<Role, Operation>>;
+  actions: Action[];
   /** The query values that the adapter gives to each operation. */
   query: Partial<Record<Role, QueryValues>>;
   /** The fields of a record. */
@@ -78,6 +95,7 @@ export interface Api {
   serverChoices: Server[];
   operations: Operation[];
   resources: Resource[];
+  unassigned: UnassignedOperation[];
 }
 
 export interface ReadApiOptions {

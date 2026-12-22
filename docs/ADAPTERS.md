@@ -26,6 +26,12 @@ An adapter tells the admin how an API departs from the [conventions](../spec/REA
 
 `POST /pet`, `GET /pet/{petId}`, and `DELETE /pet/{petId}` are not mentioned, because the conventions already give them to a resource at `/pet`.
 
+An action that the conventions give needs no `operation`. Given `POST /pet/{petId}/uploadImage`, this renames it and removes `POST /pet/{petId}/archive`:
+
+```json
+{ "version": 1, "resources": { "/pet": { "actions": { "uploadImage": { "title": "Add a photo" }, "archive": null } } } }
+```
+
 ## Where it is written
 
 For a document you do not own, pass the adapter to `createAdminInterface` as an object, or as the address of a JSON or YAML file:
@@ -55,7 +61,7 @@ x-admin-resources:
 | Member | Says |
 | --- | --- |
 | `operations` | Which operation does `list`, `create`, `read`, `replace`, `update`, and `delete`. A value is `"GET /pet/findByStatus"`, or an object with `operation`, `query`, or both. `null` says that the resource has no such operation. Only `list` cannot be `null`, because a resource without a list is none: `hidden` leaves it out. |
-| `actions` | What else can be done, by name: an `operation`, and optionally a `title` and `query`. Each is a button in the admin. It acts on one record when its address asks for one more value than the resource gives. |
+| `actions` | What else can be done, by name: an `operation`, and optionally a `title` and `query`. Each is a button in the admin. It acts on one record when its address asks for one more value than the resource gives. The conventions already give an action for `POST` on a word under a record, named by that word. Without an `operation`, a rule changes its `title` or `query`, and `null` removes it. |
 | `identifier` | The field whose value stands for the record in its address. |
 | `listAt`, `recordAt` | Where the records are in the response of the list, and where the record is in the response that reads one. |
 | `pagination` | A `style` of `page`, `offset`, `cursor`, or `none`, the query `parameter` that turns the page, the `sizeParameter`, and where the total (`totalAt`) and the next cursor (`nextAt`) are. |

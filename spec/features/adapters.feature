@@ -7,6 +7,18 @@ Feature: Adapters
     When an administrator opens the admin
     Then they can browse, open, add, change, and delete the records
 
+  @adapters/list-at-another-address @unit
+  Scenario: Records whose list lives at another address are asked for with the values the person gave
+    Given an API that lists the records of an owner at one address and opens them at another, and an adapter that joins the two
+    When a person names an owner and opens the list and a record
+    Then both requests carry that owner
+
+  @adapters/reading-changes-nothing @unit
+  Scenario: Opening a list or a record cannot be made to change anything
+    Given an adapter that names an operation which may change records as the way to list or read them
+    When the admin reads it
+    Then the adapter is refused, and the operation is named
+
   @adapters/in-the-document-or-apart @unit
   Scenario: An adapter means the same inside the API document and apart from it
     Given one set of rules, written once in the document and once as a file of its own
@@ -64,6 +76,13 @@ Feature: Adapters
     Given an operation that is neither reading nor changing a record
     When an adapter names it as an action of the resource
     Then the resource offers the action for its records
+
+  @adapters/actions-of-the-conventions @unit
+  Scenario: An adapter renames an action that the conventions give, or removes it
+    Given a resource with an action that the conventions found under a word
+    When an adapter gives that word another title, or says that there is no such action
+    Then the action carries the new title, or is absent and its operation says that the adapter left it out
+    And an adapter that names an action the document does not give is refused with its place
 
   @adapters/mistake-says-where @unit
   Scenario: A mistake in an adapter is refused with its place

@@ -21,6 +21,13 @@ Feature: Resources
     Then each is a resource with the fields of its records
     And the admin knows where in the response the records are
 
+  @resources/flat-records-preferred @unit
+  Scenario: Records offered as map features and as flat data are read flat
+    Given a list that an API offers both as features of a map and as other JSON
+    When the admin reads the document
+    Then its fields are those of the records, not of the features around them
+    And the admin asks the API for that form
+
   @resources/unclear-list-is-not-guessed @unit
   Scenario: A response that does not show which part is the list makes no resource
     Given a response with several lists, none of them named for the resource
@@ -33,6 +40,13 @@ Feature: Resources
     Given a collection with operations on it and on its records
     When the admin reads the document
     Then each operation belongs to the resource for its purpose
+
+  @resources/word-under-a-record-is-an-action @unit
+  Scenario: A word under a record that only takes a POST is an action of the record
+    Given a record whose address has a further word under it, where the document has no other operation and nothing else claims the address
+    When the admin reads the document
+    Then the resource of the record offers an action named by that word, for its records
+    And an address that something else claims, or that does not go through a record, stays out with its reason
 
   @resources/same-name-different-address @unit
   Scenario: Resources that share a name stay apart

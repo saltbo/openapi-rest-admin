@@ -14,3 +14,10 @@ Feature: Embedding
     When a person enters a credential for the first
     Then the first service receives it and the second does not
     And each shows its own records
+
+  @embedding/server-of-the-page @unit
+  Scenario: A page names the server of the API
+    Given a page that gives the address of the API in place of the servers of the document
+    When the admin calls the API
+    Then every request goes to an address under it
+    And a request that the document would send to another server is refused
