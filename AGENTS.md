@@ -15,5 +15,5 @@ Exceptions: none
 ## Where things are
 
 - `packages/openapi-rest-admin` is the product. `integrations/go` loads its published files from a CDN.
-- `apps/site` is the site the Worker serves, and a consumer of the product's public entry only ([ADR 0001](docs/adr/0001-the-site-is-a-consumer-of-the-package.md)). It reads its options from `public/config.json` when it loads, and its Worker serves the read-only sample API under `/api`.
-- `pnpm test:e2e` runs against the built site, so run `pnpm build` first. `E2E_BASE_URL` points it at a deployment instead.
+- `apps/site` is the site the Worker serves, and a consumer of the product's public entry only ([ADR 0001](docs/adr/0001-the-site-is-a-consumer-of-the-package.md)). It reads its options from `public/config.json` when it loads, and its Worker serves the read-only sample API under `/api`. An entry of `samples` there opens under its own name, and `simulated` answers its requests in the browser ([ADR 0005](docs/adr/0005-simulated-data-belongs-to-the-site.md)).
+- The site's unit tests run against the built package, and `pnpm test:e2e` against the built site, so run `pnpm build` first. `E2E_BASE_URL` points it at a deployment instead.

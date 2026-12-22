@@ -1,15 +1,15 @@
 packs: [project, testing, build, verification, frontend, cf-workers]
 features: spec/features
-tests: ["packages/**/*.test.ts", "e2e/**/*.spec.ts"]
+tests: ["packages/**/*.test.ts", "apps/**/*.test.ts", "e2e/**/*.spec.ts"]
 layers:
-  unit: ["packages/**/*.test.ts"]
+  unit: ["packages/**/*.test.ts", "apps/**/*.test.ts"]
   e2e: ["e2e/**"]
 pyramid:
   order: [[unit, e2e]]
   anchored: [e2e]
-  reports: ["reports/*.xml", "packages/openapi-rest-admin/reports/*.xml"]
+  reports: ["reports/*.xml", "packages/openapi-rest-admin/reports/*.xml", "apps/site/reports/*.xml"]
   seconds: {e2e: 15, default: 1}
-public: ["packages/openapi-rest-admin/index.d.ts", "packages/openapi-rest-admin/adapter.d.ts"]
+public: ["packages/openapi-rest-admin/index.d.ts", "packages/openapi-rest-admin/adapter.d.ts", "packages/openapi-rest-admin/api.d.ts"]
 wrangler: apps/site/wrangler.jsonc
 waivers:
   - rule: build/no-prose-comments

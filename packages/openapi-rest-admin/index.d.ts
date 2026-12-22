@@ -11,8 +11,10 @@ export declare const standaloneAssets: StandaloneAssets;
 export declare function getAssetUrl(baseUrl: string, filename: string): string;
 
 import type { Adapter, RequestHooks } from './adapter';
+import type { Api, ReadApiOptions } from './api';
 
 export type * from './adapter';
+export type * from './api';
 
 // Runtime configuration interface
 export interface RuntimeConfig {
@@ -42,11 +44,15 @@ export declare function createAdminInterface(
   unmount: () => void;
 };
 
+/** Reads the document into the resources the admin would show, without an interface. The first argument is the address of the document. */
+export declare function readApi(openapiDocUrl: string, options?: ReadApiOptions): Promise<Api>;
+
 // Global namespace for script tag usage
 declare global {
   interface Window {
     OpenAPIRestAdmin: {
       createAdminInterface: typeof createAdminInterface;
+      readApi: typeof readApi;
     };
   }
 }
@@ -54,6 +60,7 @@ declare global {
 // Default export for ES modules
 declare const _default: {
   createAdminInterface: typeof createAdminInterface;
+  readApi: typeof readApi;
 };
 
 export default _default;

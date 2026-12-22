@@ -1,4 +1,12 @@
 {
   "openapiDocUrl": "/openapi.json",
-  "siteTitle": "Bookstore Admin"
+  "siteTitle": "Bookstore Admin",
+  "samples": {
+    "stripe": {
+      "openapiDocUrl": "/samples/stripe/openapi.json",
+      "adapter": "/samples/stripe/adapter.json",
+      "siteTitle": "Stripe Admin",
+      "simulated": true
+    }
+  }
 }

@@ -20,3 +20,15 @@
         - {pattern: "console.info($$$)"}
         - {pattern: "console.dir($$$)"}
         - {pattern: "Log.setLogger($$$)"}
+
+- id: openapi-rest-admin/package-holds-no-simulation
+  level: error
+  source: adr:0005
+  message: The package imports from an app or generates sample data, which every user would then receive.
+  fix: Keep it in the site and answer requests through the public `fetch` option.
+  scope: {include: ["packages/openapi-rest-admin/app/**/*.{ts,tsx}"], exclude: [$tests]}
+  check:
+    engine: ast-grep
+    rule:
+      kind: import_statement
+      regex: "(apps/|@faker-js/)"
