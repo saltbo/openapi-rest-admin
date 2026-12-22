@@ -1,0 +1,40 @@
+# UX
+
+The interaction rules of the admin. They hold for every API it opens, so none of them depends on what one document says.
+
+## What is offered
+
+- **Only what the document declares.** Search, sorting, filters, page sizes, forms, and buttons appear when an operation or a parameter stands behind them. What the API cannot do has no disabled control, and nothing is searched or sorted in the browser over one page as if it were the whole list.
+- **An operation outside create, read, update, and delete is a button with its own title**, on the record or on the list that it acts on. It comes before Edit and Delete, and on a row it is in the row's menu.
+- **What the admin leaves out is listed** at the end of the first page, with the reason, so that nobody takes a missing resource for an empty one.
+
+## Where things are
+
+- **Resources that stand on their own are in the navigation, grouped by tag.** A resource under a record is reached from that record or by search. A tag with a single resource of the same name is shown as that resource. In a large document the groups start closed.
+- **Search in the navigation finds every resource**, by name, address, and tag, including those under a record.
+- **The header holds what applies to the whole admin**: server and credentials, language and theme, and the session. Signing in appears only when an identity provider is configured.
+- **A record has a page of its own** when an operation reads it, with its fields in full and its related resources below. When none does, a panel shows what the list gave.
+- **Editing, creating, and running an action happen in a panel** over the page they start from, on the right and as wide as the screen on a phone. Only a question is a dialog in the middle.
+
+## The address
+
+The resource, the record, search, filters, sorting, page, page size, and an open panel are in the address, so a reload, the back button, and a shared link lead to the same place. Changing how a list is narrowed or sorted starts at its first page. Text typed into a form, and credentials, never enter the address.
+
+## Lists
+
+- A list shows 10 records until a person chooses another size.
+- The first column identifies the record and opens it. Then come the fields that name it and those that tell its state, and an adapter's order wins over this one. On a narrow screen the later columns go, and the record shows them.
+- An empty list says which case it is: there are no records, none match, or the page after the last was opened. The last two offer the way out.
+
+## Forms
+
+- A form asks for what the request takes, not for what the response shows. Identifiers are asked for when the request takes them.
+- An edit sends only what changed when the API has an operation for it. Where it can only replace the record, fields that the form does not show are sent back as they were read.
+- A value that is refused is marked at its field, by the admin before sending or by the API after it, and everything entered stays.
+- Leaving a form with changes asks first.
+
+## Changes
+
+- Deleting always asks, and the question names the record.
+- An action that asks for no values runs after a question. One that asks for values runs from its form. When the API answers it with content, the panel shows the answer.
+- The page waits for the API and then loads what it shows again. A short message confirms success. A failure stays where it happened, with the status and reason the API gave and a way to try again.

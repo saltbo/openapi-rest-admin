@@ -61,3 +61,9 @@ Feature: Credentials
     When that code directs a request with those credentials to another address
     Then the request is not sent, and the person is told why
     And a request that stays with the API still does not follow a redirect
+
+  @credentials/no-key-in-the-address @unit
+  Scenario: An API key never reaches the address of the page
+    Given an API that takes its key as a query parameter and links to the next page with the key in the link
+    When a person goes to the next page
+    Then the address of the page does not hold the key

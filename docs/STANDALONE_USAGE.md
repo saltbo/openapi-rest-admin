@@ -2,19 +2,6 @@
 
 This document explains how to use OpenAPI REST Admin as a standalone library, similar to how you would use Scalar API Reference.
 
-## Building the Standalone Version
-
-First, build the standalone version of the library:
-
-```bash
-pnpm --filter openapi-rest-admin build:standalone
-```
-
-This generates the package's files in `packages/openapi-rest-admin/dist/assets/`:
-- `openapi-rest-admin.js` - The bundle for a script tag
-- `openapi-rest-admin.mjs` - The bundle the package's entry imports
-- `openapi-rest-admin.css` - The CSS styles
-
 ## Usage
 
 ### Method 1: Script Tag (Recommended)
@@ -26,14 +13,12 @@ This generates the package's files in `packages/openapi-rest-admin/dist/assets/`
     <title>My API Admin</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Load the CSS -->
-    <link rel="stylesheet" href="path/to/openapi-rest-admin.css">
 </head>
-<body>
+<body style="margin: 0">
     <div id="app"></div>
 
     <!-- Load the JavaScript -->
-    <script src="path/to/openapi-rest-admin.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/openapi-rest-admin/dist/assets/openapi-rest-admin.js"></script>
 
     <!-- Initialize the admin interface -->
     <script>
@@ -63,7 +48,6 @@ If you're using a bundler, you can import the library as an ES module:
 
 ```javascript
 import { createAdminInterface } from 'openapi-rest-admin';
-import 'openapi-rest-admin/dist/assets/openapi-rest-admin.css';
 
 const adminInterface = createAdminInterface('#app', {
     openapiDocUrl: 'https://api.example.com/openapi.json',
@@ -80,8 +64,8 @@ The `createAdminInterface` function accepts the following configuration options:
 
 | Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `openapiDocUrl` | `string` | URL to your OpenAPI/Swagger document, in JSON or YAML | `/openapi/apidocs.json` |
-| `siteTitle` | `string` | Custom title for the admin interface | `'OpenAPI Admin'` |
+| `openapiDocUrl` | `string` | URL to your OpenAPI/Swagger document, in JSON or YAML | required |
+| `siteTitle` | `string` | The name at the top of the admin and in the title of the page | The title of the document, and the page keeps its own title |
 | `basename` | `string` | Base path for routing (useful if hosted under a subpath) | `'/'` |
 | `oidcIssuer` | `string` | OIDC issuer URL for authentication | - |
 | `oidcClientId` | `string` | OIDC client ID | - |
@@ -133,7 +117,7 @@ OpenAPIRestAdmin.createAdminInterface('#app', {
 
 ## Servers and Credentials
 
-The button "服务器与凭据" opens a panel where a person chooses one of the servers in the document, fills in its variables, and enters the credentials the document asks for: an API key, a name and password, or an access token. Client certificates are not supported. A request is signed by [code of the page](ADAPTERS.md#changing-requests-and-responses-with-code).
+The button "Server and credentials" opens a panel where a person chooses one of the servers in the document, fills in its variables, and enters the credentials the document asks for: an API key, a name and password, or an access token. Client certificates are not supported. A request is signed by [code of the page](ADAPTERS.md#changing-requests-and-responses-with-code).
 
 Credentials are kept in memory, so a reload asks for them again, and they are sent only to the address they were entered for. A session signed in through OIDC is sent to the server that was chosen when the person signed in, and a reload resumes it when the identity provider can be asked in a hidden frame. [ADR 0004](adr/0004-credentials-stay-in-memory-and-with-one-origin.md) gives the reasons and the limits.
 
@@ -141,7 +125,7 @@ Credentials are kept in memory, so a reload asks for them again, and they are se
 
 The `createAdminInterface` function returns an object with the following methods:
 
-- `unmount()`: Unmounts the React component and cleans up
+- `unmount()`: Removes the admin from the page
 
 ```javascript
 const adminInterface = OpenAPIRestAdmin.createAdminInterface('#app', config);
@@ -165,14 +149,13 @@ const config: RuntimeConfig = {
 OpenAPIRestAdmin.createAdminInterface('#app', config);
 ```
 
-## CDN Usage
+## Styles
 
-You can also host the built files on a CDN and reference them directly:
+The styles are part of the script. The admin lives in a [shadow root](adr/0005-the-interface-lives-in-a-shadow-root.md), so it leaves the page's styles alone and the page's styles do not reach it. It is as wide as the element it is in and at least as high as the window. When it is the whole page, remove the `margin` of `body`.
 
-```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/openapi-rest-admin@latest/dist/assets/openapi-rest-admin.css">
-<script src="https://cdn.jsdelivr.net/npm/openapi-rest-admin@latest/dist/assets/openapi-rest-admin.js"></script>
-```
+## Language and Theme
+
+The admin is in English or Simplified Chinese, whichever the browser prefers, and follows the system's light or dark theme. A person can choose both in the header, and the choice is kept in `localStorage`. Text that comes from the API is shown as it is.
 
 ## Troubleshooting
 

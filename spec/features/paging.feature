@@ -25,3 +25,10 @@ Feature: Paging
     Given a list paged by cursor whose responses say only whether there is more
     When the next page is asked for
     Then the request asks for the records after the last one shown
+
+  @paging/end-of-a-list-without-a-total @unit
+  Scenario: An empty page after a full one says that the list has ended
+    Given a list that gives no total and whose last page is full
+    When a person goes on to the next page
+    Then they are told that there are no more records
+    And they can go back to the page before

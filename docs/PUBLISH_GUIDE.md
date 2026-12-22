@@ -55,7 +55,7 @@ pnpm run publish:major
 2. � 检测当前 registry（自动处理镜像源）
 3. 🔄 更新版本号，并提交、打标签
 4. 🧹 清理之前的构建
-5. 🔨 构建项目（standalone 模式）
+5. 🔨 构建项目
 6. 📦 发布到 npm（自动使用官方源）
 
 ## Registry 自动处理
@@ -77,7 +77,7 @@ pnpm run publish:major
 npm install openapi-rest-admin
 ```
 
-然后在他们的项目中使用构建好的 JS 和 CSS 文件。
+用法见 [STANDALONE_USAGE.md](STANDALONE_USAGE.md)。
 
 ## 注意事项
 

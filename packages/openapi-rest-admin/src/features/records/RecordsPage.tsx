@@ -1,0 +1,177 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { PlusIcon, RefreshCwIcon } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { RequestError } from '~/features/connection';
+import { ActionPanel, CreatePanel, DeleteDialog, usePanel } from '~/features/editing';
+import { listOptionsOf, prepareRequest, type Resource, type ResourcePage, useApi } from '~/shared/api';
+import { useText } from '~/shared/lib/language';
+import { titleOf } from '~/shared/lib/names';
+import { Button } from '~/shared/ui/button';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
+import { Panel } from '~/shared/ui/panel';
+import { identifierText, recordActionsOf } from './abilities';
+import { RecordFields } from './FieldValue';
+import { Filters } from './Filters';
+import { Heading } from './Heading';
+import { ListedRecordPanel } from './ListedRecordPanel';
+import { isFirstPage, type ListState, PAGE_SIZES, queryOf, readListState, writeListState } from './listState';
+import { Pager } from './Pager';
+import { RecordTable } from './RecordTable';
+import { hasRowMenu, RowMenu } from './RowMenu';
+import { TableSkeleton } from './TableSkeleton';
+
+type Raw = Record<string, unknown>;
+
+export function RecordsPage({ resource, address }: { resource: Resource; address: string }) {
+  const t = useText();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const { client, connection, version } = useApi();
+  const { panel, open, close } = usePanel();
+  const [deleting, setDeleting] = useState<{ record: Raw; name: string }>();
+
+  const state = readListState(params);
+  const options = useMemo(() => listOptionsOf(resource, connection.securitySchemes), [resource, connection]);
+  const trail: string[] = location.state?.trail ?? [];
+  const title = titleOf(resource.name);
+  const { list, create } = resource.operations;
+  const identifier = resource.identifier;
+
+  const page = useQuery<ResourcePage<Raw>>({
+    queryKey: ['records', resource.id, address, state, version],
+    queryFn: async () => {
+      const { options: request } = prepareRequest(resource, 'list', address);
+      return client.list(resource, { ...request, query: queryOf(state, options), position: state.position, pageSize: state.pageSize });
+    },
+    placeholderData: keepPreviousData,
+  });
+
+  const goTo = (changed: Partial<ListState>, nextTrail: string[] = []) =>
+    setParams(writeListState(params, { ...state, position: { page: 1 }, ...changed }, connection.securitySchemes), { state: { trail: nextTrail } });
+  const goBack = () => {
+    const { position } = state;
+    if ('page' in position) return goTo({ position: { page: position.page - 1 } });
+    if (trail.length === 0) return goTo({});
+    void navigate({ search: trail.at(-1) }, { state: { trail: trail.slice(0, -1) } });
+  };
+  const canGoBack = 'page' in state.position || trail.length > 0;
+
+  const isNarrowed = Boolean(state.search) || Object.keys(state.filters).length > 0;
+  const sizeParameter = list.parameters.find(({ name, in: place }) => place === 'query' && name === resource.pagination.sizeParameter);
+  const sizes = sizeParameter ? PAGE_SIZES.filter((size) => size <= (sizeParameter.schema.maximum ?? Number.POSITIVE_INFINITY)) : [];
+  const viewed = panel?.kind === 'view' ? page.data?.records[Number(panel.record)] : undefined;
+  const listAction = panel?.kind === 'action' && resource.actions.find((action) => action.name === panel.action && !action.onRecord);
+  const opensRecord = panel?.kind === 'edit' || (panel?.kind === 'action' && recordActionsOf(resource).some((action) => action.name === panel.action));
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Heading resource={resource} address={address} title={title} detail={decodeURI(address)}>
+        <Button variant="ghost" size="icon" aria-label={t.refresh} onClick={() => void page.refetch()}>
+          <RefreshCwIcon className={page.isFetching ? 'motion-safe:animate-spin' : undefined} />
+        </Button>
+        {resource.actions
+          .filter((action) => !action.onRecord)
+          .map((action) => (
+            <Button key={action.name} variant="outline" onClick={() => open({ kind: 'action', action: action.name })}>
+              {action.title}
+            </Button>
+          ))}
+        {create && (
+          <Button onClick={() => open({ kind: 'new' })}>
+            <PlusIcon data-icon="inline-start" />
+            {t.newRecord}
+          </Button>
+        )}
+      </Heading>
+      <Filters name={title} options={options} state={state} onChange={goTo} />
+
+      {page.error ? (
+        <RequestError error={page.error} onRetry={() => void page.refetch()} />
+      ) : !page.data ? (
+        <TableSkeleton />
+      ) : page.data.records.length === 0 ? (
+        <NoRecords isFirst={isFirstPage(state.position)} isNarrowed={isNarrowed} onBack={goBack} onClear={() => goTo({ search: '', filters: {} })} />
+      ) : (
+        <div className={`flex flex-col gap-4 transition-opacity ${page.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={page.isFetching}>
+          <RecordTable
+            resource={resource}
+            page={address}
+            records={page.data.records}
+            label={title}
+            sorts={options.sorts}
+            sort={state.sort}
+            onSort={(sort) => goTo({ sort })}
+            onView={(index) => open({ kind: 'view', record: String(index) })}
+            rowMenu={
+              hasRowMenu(resource)
+                ? (record, name) => <RowMenu resource={resource} page={address} record={record} name={name} onDelete={() => setDeleting({ record, name })} />
+                : undefined
+            }
+          />
+          <Pager
+            shown={page.data}
+            state={state}
+            sizes={sizes}
+            canGoBack={canGoBack}
+            onPrevious={goBack}
+            onNext={() => goTo({ position: page.data.next }, [...trail, location.search])}
+            onChange={goTo}
+          />
+        </div>
+      )}
+      {!identifier.recognized && identifier.reason === 'no-matching-field' && (
+        <p className="max-w-prose text-muted-foreground">{t.cannotIdentify(identifier.parameter!)}</p>
+      )}
+
+      {panel?.kind === 'new' && create && <CreatePanel resource={resource} page={address} onClose={close} />}
+      {viewed && (
+        <Panel title={t.record} isOpen onClose={close}>
+          <div className="@container">
+            <RecordFields record={viewed} fields={resource.fields} schema={resource.schema} />
+          </div>
+        </Panel>
+      )}
+      {listAction && <ActionPanel resource={resource} action={listAction} page={address} name="" onClose={close} />}
+      {opensRecord && panel && <ListedRecordPanel resource={resource} page={address} panel={panel} listed={page.data?.records} onClose={close} />}
+      {deleting && (
+        <DeleteDialog
+          resource={resource}
+          page={address}
+          record={deleting.record}
+          name={deleting.name}
+          onDeleted={() => setDeleting(undefined)}
+          onClose={() => setDeleting(undefined)}
+        />
+      )}
+    </div>
+  );
+}
+
+interface NoRecordsProps {
+  isFirst: boolean;
+  isNarrowed: boolean;
+  onBack: () => void;
+  onClear: () => void;
+}
+
+function NoRecords({ isFirst, isNarrowed, onBack, onClear }: NoRecordsProps) {
+  const t = useText();
+  const [title, hint] = !isFirst ? [t.noMorePages, t.noMorePagesHint] : isNarrowed ? [t.noMatches, t.noMatchesHint] : [t.noRecords, t.noRecordsHint];
+  return (
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{hint}</EmptyDescription>
+      </EmptyHeader>
+      {(!isFirst || isNarrowed) && (
+        <EmptyContent>
+          <Button variant="outline" onClick={isFirst ? onClear : onBack}>
+            {isFirst ? t.clearFilters : t.previousPage}
+          </Button>
+        </EmptyContent>
+      )}
+    </Empty>
+  );
+}

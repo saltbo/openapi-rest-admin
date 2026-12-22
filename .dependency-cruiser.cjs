@@ -6,14 +6,14 @@ module.exports = {
       from: { path: '^apps/' },
       to: {
         path: '^packages/',
-        pathNot: '^packages/openapi-rest-admin/(index\\.js|index\\.d\\.ts|dist/assets/openapi-rest-admin\\.css)$',
+        pathNot: '^packages/openapi-rest-admin/(index\\.js|index\\.d\\.ts)$',
       },
     },
     {
       name: 'site-imports-resolve',
       severity: 'error',
       from: { path: '^apps/' },
-      to: { couldNotResolve: true, pathNot: '^openapi-rest-admin/dist/assets/openapi-rest-admin\\.css$' },
+      to: { couldNotResolve: true },
     },
   ],
   options: {

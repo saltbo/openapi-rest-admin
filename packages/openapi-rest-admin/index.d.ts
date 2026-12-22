@@ -1,23 +1,13 @@
-// Type definitions for openapi-rest-admin - Standalone Mode
-
-// Standalone assets information
-export interface StandaloneAssets {
-  js: string;
-  css: string;
-}
-
-export declare const standaloneAssets: StandaloneAssets;
-
-export declare function getAssetUrl(baseUrl: string, filename: string): string;
-
 import type { Adapter, RequestHooks } from './adapter';
 
 export type * from './adapter';
 
-// Runtime configuration interface
 export interface RuntimeConfig {
-  openapiDocUrl?: string;
+  /** The address of the OpenAPI document. */
+  openapiDocUrl: string;
+  /** The name at the top of the admin and in the title of the page. Without it the admin shows the title of the document and leaves the page's own title alone. */
   siteTitle?: string;
+  /** The path of the page that the admin is on. */
   basename?: string;
   oidcIssuer?: string;
   oidcClientId?: string;
@@ -31,29 +21,16 @@ export interface RuntimeConfig {
   adapter?: string | Adapter;
   /** Code that changes each request before it is sent, and each response before it is read. */
   hooks?: RequestHooks;
-  [key: string]: any;
 }
 
-// Admin interface creation function
-export declare function createAdminInterface(
-  selector: string, 
-  config?: RuntimeConfig
-): {
-  unmount: () => void;
-};
+/** Shows the admin inside the first element that the selector finds, in place of what the element holds. */
+export declare function createAdminInterface(selector: string, config: RuntimeConfig): { unmount: () => void };
 
-// Global namespace for script tag usage
 declare global {
   interface Window {
-    OpenAPIRestAdmin: {
-      createAdminInterface: typeof createAdminInterface;
-    };
+    OpenAPIRestAdmin: { createAdminInterface: typeof createAdminInterface };
   }
 }
 
-// Default export for ES modules
-declare const _default: {
-  createAdminInterface: typeof createAdminInterface;
-};
-
+declare const _default: { createAdminInterface: typeof createAdminInterface };
 export default _default;

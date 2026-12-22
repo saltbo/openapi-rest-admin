@@ -1,35 +1,23 @@
-import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
-import tsconfigPaths from "vite-tsconfig-paths";
-import { resolve } from "path";
+import { fileURLToPath } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import { keepPortalsInAdmin, shadowRootStyles } from './vite.plugins';
 
-const standaloneMode = process.env.BUILD_MODE === 'standalone';
-
-export default defineConfig({
-  plugins: [react(), tailwindcss(), tsconfigPaths()],
-  define: standaloneMode ? {
-    'process.env': {},
-    'process.env.NODE_ENV': JSON.stringify('production'),
-    global: 'globalThis',
-  } : undefined,
-  build: standaloneMode ? {
+export default defineConfig(({ command }) => ({
+  plugins: [keepPortalsInAdmin(), react(), tailwindcss(), shadowRootStyles()],
+  resolve: { alias: { '~': fileURLToPath(new URL('src', import.meta.url)) } },
+  publicDir: false,
+  esbuild: { charset: 'ascii' },
+  ...(command === 'build' && { define: { 'process.env.NODE_ENV': JSON.stringify('production') } }),
+  build: {
+    outDir: 'dist/assets',
     lib: {
-      entry: resolve(__dirname, 'app/standalone.tsx'),
+      entry: 'src/app/embed.tsx',
       name: 'OpenAPIRestAdmin',
-      fileName: (format) => `assets/openapi-rest-admin.${format === 'es' ? 'mjs' : 'js'}`,
-      formats: ['umd', 'es']
+      formats: ['umd', 'es'],
+      fileName: (format) => `openapi-rest-admin.${format === 'es' ? 'mjs' : 'js'}`,
     },
-    rollupOptions: {
-      external: [],
-      output: {
-        globals: {},
-        chunkFileNames: 'assets/[name].js',
-        assetFileNames: 'assets/openapi-rest-admin.[ext]',
-        exports: 'named'
-      }
-    },
-    cssCodeSplit: false,
-    assetsInlineLimit: 0
-  } : undefined 
-});
+    rollupOptions: { output: { exports: 'named' } },
+  },
+}));

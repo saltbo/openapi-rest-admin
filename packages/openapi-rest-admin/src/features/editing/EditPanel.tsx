@@ -1,0 +1,75 @@
+import { useMemo, useRef, useState } from 'react';
+import { recordParametersOf, type Resource } from '~/shared/api';
+import { useText } from '~/shared/lib/language';
+import { Panel } from '~/shared/ui/panel';
+import { useToastManager } from '~/shared/ui/toast';
+import { BodyForm } from './BodyForm';
+import { FormFooter } from './FormFooter';
+import { acceptedPart, changedPart, describeForm } from './formSchema';
+import { LeaveGuard } from './LeaveGuard';
+import { SendProblem } from './SendProblem';
+import { useChange } from './useChange';
+
+type Raw = Record<string, unknown>;
+
+interface EditPanelProps {
+  resource: Resource;
+  page: string;
+  record: Raw;
+  name: string;
+  onClose: () => void;
+}
+
+export const editRoleOf = ({ operations }: Resource) => (operations.update ? 'update' : 'replace');
+
+export function EditPanel({ resource, page, record, name, onClose }: EditPanelProps) {
+  const t = useText();
+  const toasts = useToastManager();
+  const hasChanges = useRef(false);
+  const [isUnchanged, setIsUnchanged] = useState(false);
+  const role = editRoleOf(resource);
+  const operation = resource.operations[role]!;
+  const [before] = useState(() => acceptedPart(operation, record));
+  const identifying = resource.identifier.recognized ? resource.identifier.at[0] : undefined;
+  const form = useMemo(() => describeForm(operation, resource, { fixed: identifying ? [identifying] : [] }), [operation, resource, identifying]);
+  const [initial] = useState(() => (form.fields.length > 0 ? pick(before, form.fields) : before));
+  const save = useChange({ resource, page, record }, role, () => {
+    hasChanges.current = false;
+    toasts.add({ type: 'success', title: t.saved });
+    onClose();
+  });
+
+  const submit = (value: unknown) => {
+    const entered = value as Raw;
+    if (form.fields.length === 0) return save.mutate({ body: value });
+    const changed = changedPart(operation, initial, entered);
+    if (Object.keys(changed).length === 0) return setIsUnchanged(true);
+    const hidden = Object.fromEntries(Object.entries(before).filter(([field]) => !form.fields.includes(field)));
+    const isNamedInBody = identifying && recordParametersOf(resource.id, operation.path).length === 0;
+    if (role === 'replace') return save.mutate({ body: { ...hidden, ...entered } });
+    save.mutate({ body: { ...(isNamedInBody && { [identifying]: record[identifying] }), ...changed } });
+  };
+
+  return (
+    <Panel title={t.editRecordOf(name)} description={operation.summary} isOpen onClose={onClose}>
+      <SendProblem error={save.error} onRetry={() => save.mutate(save.variables!)} />
+      <BodyForm
+        form={form}
+        initial={initial}
+        problem={save.error}
+        onChange={() => {
+          hasChanges.current = true;
+          setIsUnchanged(false);
+        }}
+        onSubmit={submit}
+      >
+        <FormFooter submit={t.save} isSending={save.isPending} note={isUnchanged ? t.nothingChanged : undefined} onCancel={onClose} />
+      </BodyForm>
+      <LeaveGuard hasChanges={hasChanges} />
+    </Panel>
+  );
+}
+
+function pick(value: Raw, names: string[]): Raw {
+  return Object.fromEntries(Object.entries(value).filter(([name]) => names.includes(name)));
+}

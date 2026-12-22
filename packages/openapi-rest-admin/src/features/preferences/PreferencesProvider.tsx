@@ -1,0 +1,51 @@
+import { createContext, type ReactNode, useContext, useMemo, useState, useSyncExternalStore } from 'react';
+import { LanguageProvider } from '~/shared/lib/language';
+import { type Preferences, readPreferences, writePreferences } from '~/shared/persistence/preferences';
+
+interface PreferencesValue {
+  preferences: Preferences;
+  change: (changed: Partial<Preferences>) => void;
+}
+
+const PreferencesContext = createContext<PreferencesValue | null>(null);
+
+export function PreferencesProvider({ children }: { children: ReactNode }) {
+  const [preferences, setPreferences] = useState(readPreferences);
+  const value = useMemo(
+    () => ({
+      preferences,
+      change: (changed: Partial<Preferences>) => {
+        const next = { ...preferences, ...changed };
+        writePreferences(next);
+        setPreferences(next);
+      },
+    }),
+    [preferences],
+  );
+  return (
+    <PreferencesContext value={value}>
+      <LanguageProvider value={preferences.language}>{children}</LanguageProvider>
+    </PreferencesContext>
+  );
+}
+
+export function usePreferences(): PreferencesValue {
+  const value = useContext(PreferencesContext);
+  if (!value) throw new Error('usePreferences must be used within a PreferencesProvider');
+  return value;
+}
+
+export function useShownTheme(): 'light' | 'dark' {
+  const { theme } = usePreferences().preferences;
+  const systemIsDark = useSyncExternalStore(subscribeToSystem, () => systemTheme().matches);
+  if (theme === 'system') return systemIsDark ? 'dark' : 'light';
+  return theme;
+}
+
+const systemTheme = () => window.matchMedia('(prefers-color-scheme: dark)');
+
+function subscribeToSystem(listener: () => void): () => void {
+  const system = systemTheme();
+  system.addEventListener('change', listener);
+  return () => system.removeEventListener('change', listener);
+}

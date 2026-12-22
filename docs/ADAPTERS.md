@@ -55,7 +55,7 @@ x-admin-resources:
 | Member | Says |
 | --- | --- |
 | `operations` | Which operation does `list`, `create`, `read`, `replace`, `update`, and `delete`. A value is `"GET /pet/findByStatus"`, or an object with `operation`, `query`, or both. `null` says that the resource has no such operation. |
-| `actions` | What else can be done, by name: an `operation`, and optionally a `title` and `query`. It acts on one record when its address asks for one more value than the resource gives. |
+| `actions` | What else can be done, by name: an `operation`, and optionally a `title` and `query`. Each is a button in the admin. It acts on one record when its address asks for one more value than the resource gives. |
 | `identifier` | The field whose value stands for the record in its address. |
 | `listAt`, `recordAt` | Where the records are in the response of the list, and where the record is in the response that reads one. |
 | `pagination` | A `style` of `page`, `offset`, `cursor`, or `none`, the query `parameter` that turns the page, the `sizeParameter`, and where the total (`totalAt`) and the next cursor (`nextAt`) are. |
@@ -66,7 +66,7 @@ An operation is named by its method and its address, spelled as in the document.
 
 `query` holds values that are sent when no other value is chosen. What a person fills in or searches for wins over them, and so do the page and its size. They win over the default that the document gives a parameter.
 
-With `pagination`, `totalAt` or `nextAt` says whether and where there is a next page, and a `Link` header in the response does not count. When neither is named, such a header still leads to the next page. A response that says it has no more, as in `has_more`, ends a list without a total. Name the `sizeParameter` when the list has one: without it, a list by number may offer one empty page at its end. `none` turns paging off, unless `nextAt` names the address of the next page.
+With `pagination`, `totalAt` or `nextAt` says whether and where there is a next page, and a `Link` header in the response does not count. When neither is named, such a header still leads to the next page. A response that says it has no more, as in `has_more`, ends a list without a total. Without a total, a list by number goes on for as long as its pages are full. Name the `sizeParameter` when the list has one, because without it the admin cannot tell that a page is not full. `none` turns paging off, unless `nextAt` names the address of the next page.
 
 ## Rules for every resource
 

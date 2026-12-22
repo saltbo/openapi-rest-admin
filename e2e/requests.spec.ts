@@ -14,15 +14,15 @@ test('an API that takes forms can be paged and added to [spec: requests/form-enc
   await enterKey(page);
   await expect(page.getByRole('cell', { name: 'Ada', exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: '下一页' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByRole('cell', { name: 'Liam', exact: true })).toBeVisible();
   expect(stripe.received.at(-1)!.url).toBe('/v1/customers?starting_after=cus_10&limit=10');
-  await expect(page.getByRole('button', { name: '下一页' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
 
-  await page.getByRole('button', { name: '添加新项' }).click();
+  await page.getByRole('button', { name: 'New' }).click();
   await page.getByRole('textbox', { name: 'name', exact: true }).fill('Grace & Co');
-  await page.getByRole('dialog').getByRole('button', { name: /保\s*存/ }).click();
-  await page.getByRole('button', { name: '上一页' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('button', { name: 'Previous' }).click();
   await expect(page.getByRole('cell', { name: 'Grace & Co' })).toBeVisible();
 
   const sent = stripe.received.find(({ method }) => method === 'POST')!;

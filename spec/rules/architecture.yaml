@@ -2,7 +2,7 @@
   level: error
   source: adr:0001
   always: true
-  message: The site imports the product only through the package's public entry and its published stylesheet.
+  message: The site imports the product only through the package's public entry.
   fix: Export what the site needs from packages/openapi-rest-admin/index.js, or keep it in the site.
   check: {engine: command, run: "pnpm exec depcruise apps --config .dependency-cruiser.cjs"}
 
@@ -10,7 +10,7 @@
   level: error
   source: spec:credentials/session-stays-out-of-the-console
   message: The product traces to the console, which is how access tokens and request headers were exposed.
-  scope: {include: ["packages/openapi-rest-admin/app/**/*.{ts,tsx}"], exclude: [$tests]}
+  scope: {include: ["packages/openapi-rest-admin/src/**/*.{ts,tsx}"], exclude: [$tests]}
   check:
     engine: ast-grep
     rule:
@@ -20,3 +20,11 @@
         - {pattern: "console.info($$$)"}
         - {pattern: "console.dir($$$)"}
         - {pattern: "Log.setLogger($$$)"}
+
+- id: openapi-rest-admin/imports-run-one-way
+  level: error
+  source: handbook:frontend
+  always: true
+  message: Routes compose features through each feature's index, features do not import each other's internals, and shared imports no feature.
+  fix: Export what the other side needs from the feature's index.ts, or move it to src/shared.
+  check: {engine: command, run: "pnpm exec depcruise packages/openapi-rest-admin/src --config packages/openapi-rest-admin/.dependency-cruiser.cjs"}

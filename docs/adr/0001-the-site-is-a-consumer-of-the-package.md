@@ -9,7 +9,7 @@ The product is the npm package `openapi-rest-admin`, which people embed in their
 
 ## Decision
 
-The repository is a pnpm workspace with the product in `packages/openapi-rest-admin` and the site in `apps/site`. The site uses the product as an installed dependency, through the package's public entry and its published stylesheet. [rule: openapi-rest-admin/site-uses-the-public-entry]
+The repository is a pnpm workspace with the product in `packages/openapi-rest-admin` and the site in `apps/site`. The site uses the product as an installed dependency, through the package's public entry. [rule: openapi-rest-admin/site-uses-the-public-entry]
 
 One package holding both was simpler to build, and lost because nothing in it separates what users receive from what only the site has.
 

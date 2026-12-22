@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import { type Page, test as base } from '@playwright/test';
 
-const fixture = new URL('../packages/openapi-rest-admin/app/lib/core/openapi/__tests__/fixtures/stripe.json', import.meta.url);
+const fixture = new URL('../packages/openapi-rest-admin/src/shared/api/openapi/__tests__/fixtures/stripe.json', import.meta.url);
 
 export interface ReceivedRequest {
   method: string;
@@ -101,10 +101,10 @@ async function openDocument(page: Page, vendor: VendorApi) {
   await page.route('**/config.json', (route) => route.fulfill({ json: { openapiDocUrl: `${vendor.address}/openapi.json`, siteTitle: 'Vendor Admin' } }));
 }
 
-export async function enterKey(page: Page, scheme = 'basicAuth', field = '用户名') {
-  await page.getByRole('banner').getByRole('button', { name: '服务器与凭据' }).click();
+export async function enterKey(page: Page, scheme = 'basicAuth', field = 'Username') {
+  await page.getByRole('banner').getByRole('button', { name: 'Server and credentials' }).click();
   await page.getByRole('form', { name: scheme }).getByLabel(field, { exact: true }).fill(apiKey);
-  await page.getByRole('form', { name: scheme }).getByRole('button', { name: /保\s*存/ }).click();
-  await page.getByText('已填写').waitFor();
+  await page.getByRole('form', { name: scheme }).getByRole('button', { name: 'Save' }).click();
+  await page.getByText('Entered', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Close' }).click();
 }

@@ -1,8 +1,8 @@
 packs: [project, testing, build, verification, frontend, cf-workers]
 features: spec/features
-tests: ["packages/**/*.test.ts", "e2e/**/*.spec.ts"]
+tests: ["packages/**/*.test.{ts,tsx}", "e2e/**/*.spec.ts"]
 layers:
-  unit: ["packages/**/*.test.ts"]
+  unit: ["packages/**/*.test.{ts,tsx}"]
   e2e: ["e2e/**"]
 pyramid:
   order: [[unit, e2e]]
@@ -12,18 +12,6 @@ pyramid:
 public: ["packages/openapi-rest-admin/index.d.ts", "packages/openapi-rest-admin/adapter.d.ts"]
 wrangler: apps/site/wrangler.jsonc
 waivers:
-  - rule: build/no-prose-comments
-    paths:
-      - "packages/openapi-rest-admin/*.ts"
-      - "packages/openapi-rest-admin/scripts/**"
-      - "packages/openapi-rest-admin/app/*.tsx"
-      - "packages/openapi-rest-admin/app/components/**"
-      - "packages/openapi-rest-admin/app/pages/**"
-      - "packages/openapi-rest-admin/app/lib/config/**"
-      - "packages/openapi-rest-admin/app/lib/core/index.ts"
-      - "packages/openapi-rest-admin/app/lib/core/SchemaRenderer.ts"
-      - "packages/openapi-rest-admin/app/lib/core/__tests__/SchemaRenderer.test.ts"
-    reason: the product's existing sources moved here unchanged; their comments leave with the interface rewrite
   - rule: project/no-other-documents
     paths: ["docs/ADAPTERS.md"]
     reason: documentation the product publishes; it is the contract of the adapters that users write and keep
