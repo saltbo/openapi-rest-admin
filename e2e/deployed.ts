@@ -10,8 +10,10 @@ export default async function waitUntilServed(): Promise<void> {
   await expect
     .poll(
       async () => {
-        const response = await fetch(new URL('/version.txt', site), { headers: { connection: 'close' } });
-        const version = response.ok ? (await response.text()).trim() : `status ${response.status}`;
+        const version = await fetch(new URL('/version.txt', site), { headers: { connection: 'close' } }).then(
+          async (response) => (response.ok ? (await response.text()).trim() : `status ${response.status}`),
+          (error: Error) => `no answer, ${error.message}`,
+        );
         served = version === commit ? served + 1 : 0;
         return `${version}, ${Math.min(served, IN_A_ROW)} times in a row`;
       },

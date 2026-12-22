@@ -17,11 +17,11 @@ export interface UpstreamReport {
 export const TITLE = 'The admin reads the latest documents of some preset APIs worse than the kept ones';
 export const MARK = '<!-- upstream-documents -->';
 const SHOWN = 10;
-const LONGEST = 250;
+const LONGEST = 200;
 
 export function asCode(text: string): string {
-  const line = text.replace(/[\p{C}\p{Z}`]+/gu, ' ').trim();
-  return `\`${line.length > LONGEST ? `${line.slice(0, LONGEST)}…` : line || ' '}\``;
+  const characters = [...text.replace(/[\p{C}\p{Z}`]+/gu, ' ').trim()];
+  return `\`${characters.slice(0, LONGEST).join('') || ' '}${characters.length > LONGEST ? '…' : ''}\``;
 }
 
 export const lossesOf = ({ differences }: CheckedApi) => differences.filter(({ kind }) => kind === 'lost');

@@ -84,9 +84,17 @@ group('a comparison', () => {
     ['fewer fields', { fields: { '/orders': 1, '/lines': 2 } }, [{ kind: 'less', text: '/orders has 1 fields, not 4' }]],
     ['more fields', { fields: { '/orders': 5, '/lines': 2 } }, [{ kind: 'more', text: '/orders has 5 fields, not 4' }]],
     [
-      'another purpose',
+      'a purpose that nothing serves any more',
       { covered: { ...shop.covered, 'DELETE /orders/{id}': 'cancel of /orders' } },
-      [{ kind: 'changed', text: 'DELETE /orders/{id} is cancel of /orders, not delete of /orders' }],
+      [{ kind: 'lost', text: 'DELETE /orders/{id} is cancel of /orders, not delete of /orders' }],
+    ],
+    [
+      'a purpose that another operation serves',
+      { covered: { ...shop.covered, 'DELETE /orders/{id}': 'cancel of /orders', 'POST /orders/delete': 'delete of /orders' } },
+      [
+        { kind: 'changed', text: 'DELETE /orders/{id} is cancel of /orders, not delete of /orders' },
+        { kind: 'more', text: 'POST /orders/delete is new: delete of /orders' },
+      ],
     ],
     [
       'a further operation',
@@ -116,6 +124,13 @@ group('a comparison', () => {
     ],
   ])('names %s', (_, change, differences) => {
     expect(compare(shop, { ...shop, ...change })).toEqual(differences);
+  });
+
+  it('does not call an action by another name a loss', () => {
+    const before = { ...shop, covered: { ...shop.covered, 'POST /orders/{id}/send': 'send of /orders' } };
+    const after = { ...shop, covered: { ...shop.covered, 'POST /orders/{id}/send': 'mail of /orders' } };
+
+    expect(compare(before, after)).toEqual([{ kind: 'changed', text: 'POST /orders/{id}/send is mail of /orders, not send of /orders' }]);
   });
 
   it('puts what got worse first, with the counts before and after, and says how much it leaves out', () => {

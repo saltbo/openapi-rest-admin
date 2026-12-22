@@ -13,6 +13,7 @@ const HEADINGS: [string, Kind[]][] = [
   ['Different', ['changed']],
 ];
 const SHOWN = 25;
+const ROLE = /^(list|create|read|replace|update|delete) of /;
 
 export const countsOf = ({ identifiers, covered, leftOut }: Measurement) => ({
   resources: Object.keys(identifiers).length,
@@ -49,11 +50,12 @@ function* compareResources(before: Measurement, after: Measurement): Generator<D
 }
 
 function* compareOperations(before: Measurement, after: Measurement): Generator<Difference> {
+  const purposes = new Set(Object.values(after.covered));
   for (const [name, purpose] of Object.entries(before.covered)) {
     const now = after.covered[name];
     if (name in after.leftOut) yield { kind: 'lost', text: `${name} is no longer covered: ${after.leftOut[name]}` };
     else if (now === undefined) yield { kind: 'less', text: `${name} is no longer in the document` };
-    else if (now !== purpose) yield { kind: 'changed', text: `${name} is ${now}, not ${purpose}` };
+    else if (now !== purpose) yield { kind: ROLE.test(purpose) && !purposes.has(purpose) ? 'lost' : 'changed', text: `${name} is ${now}, not ${purpose}` };
   }
   for (const [name, reason] of Object.entries(before.leftOut)) {
     const now = after.leftOut[name];

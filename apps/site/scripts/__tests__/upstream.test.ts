@@ -64,8 +64,9 @@ describe('a report', () => {
     ['several lines', 'a\r\n\n# b\u2028<img>\u0000c\u202ed', '`a # b <img> c d`'],
     ['nothing', '\n', '` `'],
     ['the space around a text', ' a ', '`a`'],
-    ['a text that just fits', 'x'.repeat(250), `\`${'x'.repeat(250)}\``],
-    ['a long text', 'x'.repeat(300), `\`${'x'.repeat(250)}…\``],
+    ['a text that just fits', 'x'.repeat(200), `\`${'x'.repeat(200)}\``],
+    ['a long text of pictures', `a${'😀'.repeat(300)}`, `\`a${'😀'.repeat(199)}…\``],
+    ['a long text', 'x'.repeat(300), `\`${'x'.repeat(200)}…\``],
   ])('keeps %s inside its code', (_, text, code) => {
     expect(asCode(text)).toBe(code);
   });
@@ -122,7 +123,7 @@ The weekly run keeps this issue up to date, and closes it when nothing is lost.
   });
 
   it('fits into an issue, however much is lost', () => {
-    const apis = Array.from({ length: 14 }, () => reportOf(Array.from({ length: 40 }, () => lost('x'.repeat(9999)))).checked[0]);
+    const apis = Array.from({ length: 14 }, () => reportOf(Array.from({ length: 40 }, () => lost('😀'.repeat(9999)))).checked[0]);
     expect(write({ isTrial: true, checked: apis, unreachable: [] }).length).toBeLessThan(65_536);
   });
 });
