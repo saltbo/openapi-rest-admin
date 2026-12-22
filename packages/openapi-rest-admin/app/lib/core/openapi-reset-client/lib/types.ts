@@ -2,7 +2,7 @@
  * 资源操作客户端的类型定义
  */
 
-import type { ResourceOperation } from '../../OpenAPIDocumentParser';
+import type { ApiOperation } from '../../openapi';
 
 /**
  * 资源请求选项
@@ -128,7 +128,7 @@ export class APIError extends Error {
  * 请求构建选项
  */
 export interface RequestBuildOptions {
-  operation: ResourceOperation;
+  operation: ApiOperation;
   options: ResourceRequestOptions;
   baseURL: string;
   defaultHeaders: Record<string, string>;

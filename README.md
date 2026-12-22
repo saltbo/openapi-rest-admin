@@ -61,10 +61,7 @@ To work on the package itself with hot reload, copy `packages/openapi-rest-admin
 
 ### Resource Detection
 
-- Standard REST patterns (GET, POST, PUT, DELETE)
-- Path parameters (`/users/{id}`)
-- Query parameters (filtering, pagination)
-- Request/response schemas
+OpenAPI 2.0, 3.0, 3.1, and 3.2 documents, in JSON or YAML. [The conventions](spec/README.md#conventions) say what is recognized as a resource.
 
 ### Schema Support
 
@@ -82,7 +79,7 @@ To work on the package itself with hot reload, copy `packages/openapi-rest-admin
 
 1. **CORS Errors**: Ensure your API allows cross-origin requests
 2. **Invalid Schema**: Check that your OpenAPI spec is valid JSON/YAML
-3. **No Resources Found**: Verify your spec contains standard REST patterns
+3. **No Resources Found**: Compare your spec with [the conventions](spec/README.md#conventions)
 4. **Config Loading Failed**: Check browser console for errors
 
 ## 🤝 Contributing
@@ -97,7 +94,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 - [React Router v7](https://reactrouter.com/) - Routing and SSR
 - [Ant Design](https://ant.design/) - UI components
-- [swagger-parser](https://github.com/APIDevTools/swagger-parser) - OpenAPI parsing
+- [@scalar/openapi-upgrader](https://github.com/scalar/scalar) - Reading every OpenAPI version
 
 ---
 

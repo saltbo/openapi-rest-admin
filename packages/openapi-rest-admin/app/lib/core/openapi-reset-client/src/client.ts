@@ -1,12 +1,12 @@
 /**
  * Resource Operation Client
  *
- * 专门为 ResourceOperation 服务的客户端
+ * 专门为 ApiOperation 服务的客户端
  * 提供简化的接口，直接请求操作即可获得对应的资源数据
  */
 
 import type { OpenAPIV3 } from "openapi-types";
-import type { ResourceOperation } from "../../OpenAPIDocumentParser";
+import type { ApiOperation } from "../../openapi";
 import type {
   ResourceRequestOptions,
   ListRequestOptions,
@@ -30,7 +30,7 @@ export class OpenapiRestClient extends BaseOpenapiClient {
    * 要求调用方显式传入 resourceSchema
    */
   async request<T = any>(
-    operation: ResourceOperation,
+    operation: ApiOperation,
     resourceSchema: OpenAPIV3.SchemaObject,
     options: ResourceRequestOptions = {}
   ): Promise<ResourceResponse<T> | PaginatedResponse<T>> {
@@ -55,7 +55,7 @@ export class OpenapiRestClient extends BaseOpenapiClient {
    * 要求调用方显式传入 resourceSchema
    */
   async requestList<T = any>(
-    operation: ResourceOperation,
+    operation: ApiOperation,
     resourceSchema: OpenAPIV3.SchemaObject,
     options: ListRequestOptions = {}
   ): Promise<PaginatedResponse<T>> {
@@ -116,7 +116,7 @@ export class OpenapiRestClient extends BaseOpenapiClient {
    * 要求调用方显式传入 resourceSchema
    */
   async requestSingle<T = any>(
-    operation: ResourceOperation,
+    operation: ApiOperation,
     resourceSchema: OpenAPIV3.SchemaObject,
     options: ResourceRequestOptions = {}
   ): Promise<ResourceResponse<T>> {
@@ -138,7 +138,7 @@ export class OpenapiRestClient extends BaseOpenapiClient {
   /**
    * 判断是否为列表操作
    */
-  private isListOperation(operation: ResourceOperation): boolean {
+  private isListOperation(operation: ApiOperation): boolean {
     // 判断是否为GET方法且路径不包含参数（表示获取列表）
     if (operation.method.toUpperCase() !== "GET") {
       return false;

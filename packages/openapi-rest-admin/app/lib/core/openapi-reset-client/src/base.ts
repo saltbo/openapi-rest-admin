@@ -1,4 +1,4 @@
-import type { ResourceOperation } from "../../OpenAPIDocumentParser";
+import type { ApiOperation } from "../../openapi";
 import {
   APIError,
   type BuildRequestInfo,
@@ -48,7 +48,7 @@ export class BaseOpenapiClient {
    * 执行实际的网络请求
    */
   async executeRequest<T>(
-    operation: ResourceOperation,
+    operation: ApiOperation,
     options: ResourceRequestOptions
   ): Promise<ResourceResponse<T>> {
     // 构建请求信息
@@ -114,7 +114,7 @@ export class BaseOpenapiClient {
    * 验证请求参数
    */
   private validateRequestParameters(
-    operation: ResourceOperation,
+    operation: ApiOperation,
     options: ResourceRequestOptions
   ): void {
     const errors: ValidationError[] = [];
@@ -171,7 +171,7 @@ export class BaseOpenapiClient {
    * 构建请求 URL
    */
   private buildRequestURL(
-    operation: ResourceOperation,
+    operation: ApiOperation,
     options: ResourceRequestOptions,
     baseURL: string
   ): string {
@@ -209,7 +209,7 @@ export class BaseOpenapiClient {
    * 构建请求选项
    */
   private buildRequestOptions(
-    operation: ResourceOperation,
+    operation: ApiOperation,
     options: ResourceRequestOptions,
     defaultHeaders: Record<string, string>
   ): RequestInit {
@@ -248,7 +248,7 @@ export class BaseOpenapiClient {
    */
   private async parseResponse<T>(
     response: Response,
-    operation: ResourceOperation
+    operation: ApiOperation
   ): Promise<ResourceResponse<T>> {
     const headers: Record<string, string> = {};
     response.headers.forEach((value, key) => {

@@ -106,11 +106,11 @@ export const FrontendLayout: React.FC<FrontendLayoutProps> = ({ children }) => {
                   }
                   style={{ border: "none" }}
                   items={
-                    resources?.map((resource: any) => ({
-                      key: `/r/${resource.name}`,
+                    resources?.map((resource) => ({
+                      key: `/r${resource.id}`,
                       icon: <DatabaseOutlined />,
                       label: (
-                        <Link to={`/r/${resource.name}`}>
+                        <Link to={`/r${resource.id}`}>
                           {capitalizeFirst(resource.name)}
                         </Link>
                       ),

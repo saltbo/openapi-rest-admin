@@ -11,7 +11,7 @@ It is used in two forms:
 
 ### Which APIs it supports
 
-It promises to work for APIs that follow its conventions: resources are collections with a list operation and records addressed by an identifier under it, and the document describes the shape of what they return. An API that departs from the conventions is connected through adapter configuration that says how it differs. The admin does not guess.
+It reads OpenAPI 2.0, 3.0, 3.1, and 3.2, in JSON or YAML, as long as the document is one file. It promises to work for APIs that follow its [conventions](#conventions). An API that departs from them is connected through adapter configuration that says how it differs. The admin does not guess: what it cannot tell from the document it leaves out, and says why.
 
 ### What it does not do
 
@@ -19,6 +19,22 @@ It promises to work for APIs that follow its conventions: resources are collecti
 - It is not a hosted service. Whoever uses it runs it.
 - It has no account system. People sign in through the identity provider of the service they administer.
 - It does not keep API credentials on anyone's behalf.
+
+## Conventions
+
+An API follows the conventions when its document shows the following.
+
+**A resource is a list of described records.** `GET` on an address that does not end in a parameter answers with JSON, and the document names the fields of the records in it. The list is the response itself, or stands in an envelope under the name of the resource (`users` or `active_users` for `/users`), or under `data`, `items`, `list`, `results`, `result`, `records`, or `content`. The envelope may itself be inside `data`, `result`, `response`, or `_embedded`. When records have addresses under the list, any other name will do if it is the only list of records in the response. A list of `errors`, `warnings`, or `messages` never counts, and an object with an `id` of its own is a record rather than an envelope.
+
+**The address is what makes a resource unique**, not its name. A format at the end, such as `.json`, and a closing slash make no difference to which operations belong together.
+
+**Operations have one purpose each.** On the list, `GET` lists and `POST` creates. On the address of a record, which is the address of the list and one parameter, `GET` reads, `PUT` replaces, `PATCH` updates, and `DELETE` deletes. `POST` on a record is left out, because some APIs change the record with it and others start an action.
+
+**A collection whose address goes through a record belongs to that record's resource.** `/users/{id}/posts` is a child of `/users`, also when fixed words stand between them. When nothing lists the records it goes through, as with `/repos/{owner}/{repo}/issues`, the resource says which values must be given.
+
+**The identifier is the field that the address parameter names.** `{id}` names `id`. `{userId}` names `userId`, or else `id`, because the rest of the name is the resource. `{user}` names `id` when their types agree. A record that keeps its name in a `metadata` object is identified by the field there that has the parameter's name. When no field matches, the identifier is not recognized.
+
+**Paging is by page number, by offset, or by cursor**, told by the names of the list's query parameters.
 
 ## Records
 

@@ -13,5 +13,17 @@ public: ["packages/openapi-rest-admin/index.d.ts"]
 wrangler: apps/site/wrangler.jsonc
 waivers:
   - rule: build/no-prose-comments
-    paths: ["packages/openapi-rest-admin/**"]
-    reason: the product's existing sources moved here unchanged; their comments leave with the parser and interface rewrites
+    paths:
+      - "packages/openapi-rest-admin/*.ts"
+      - "packages/openapi-rest-admin/scripts/**"
+      - "packages/openapi-rest-admin/app/*.tsx"
+      - "packages/openapi-rest-admin/app/components/**"
+      - "packages/openapi-rest-admin/app/hooks/**"
+      - "packages/openapi-rest-admin/app/pages/**"
+      - "packages/openapi-rest-admin/app/lib/auth/**"
+      - "packages/openapi-rest-admin/app/lib/config/**"
+      - "packages/openapi-rest-admin/app/lib/core/index.ts"
+      - "packages/openapi-rest-admin/app/lib/core/SchemaRenderer.ts"
+      - "packages/openapi-rest-admin/app/lib/core/__tests__/SchemaRenderer.test.ts"
+      - "packages/openapi-rest-admin/app/lib/core/openapi-reset-client/**"
+    reason: the product's existing sources moved here unchanged; their comments leave with the interface rewrite

@@ -3,7 +3,7 @@ import { Typography, Spin, Alert } from "antd";
 import { SingleSubResourceList } from "./SingleSubResourceList";
 import { ResourceLoading } from "./ResourceLoading";
 import { useResource } from "../hooks/useResource";
-import type { ResourceInfo } from "~/lib/core";
+import type { Resource } from "~/lib/core";
 
 const { Title } = Typography;
 
@@ -18,7 +18,7 @@ export const SubResourcesContainer: React.FC<
   SubResourcesContainerProps
 > = ({}) => {
   const [loading, setLoading] = useState(true);
-  const [subResources, setSubResources] = useState<ResourceInfo[]>([]);
+  const [subResources, setSubResources] = useState<Resource[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   // 使用 useResource hook 获取资源信息
@@ -36,8 +36,8 @@ export const SubResourcesContainer: React.FC<
       }
 
       // 处理子资源
-      if (resource.subResources && resource.subResources.length > 0) {
-        setSubResources(resource.subResources);
+      if (resource.children.length > 0) {
+        setSubResources(resource.children);
       } else {
         setSubResources([]);
       }
@@ -118,7 +118,7 @@ export const SubResourcesContainer: React.FC<
       <div style={{ display: "grid", gap: "20px" }}>
         {subResources.map((subResource) => (
           <SingleSubResourceList
-            key={subResource.name}
+            key={subResource.id}
             subResource={subResource}
           />
         ))}

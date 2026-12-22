@@ -11,7 +11,7 @@ import Form from '@rjsf/antd';
 import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import validator from '@rjsf/validator-ajv8';
 import { OpenAPIService, PathParamResolver, SchemaRenderer } from '~/lib/core';
-import type { ResourceInfo, ResourceDataItem } from '~/lib/core';
+import type { Resource, ResourceDataItem } from '~/lib/core';
 import { ResourceLoading } from './ResourceLoading';
 import { useLocation } from 'react-router-dom';
 
@@ -21,7 +21,7 @@ export type ActionType = 'create' | 'edit';
 
 interface ResourceActionFormProps {
   service: OpenAPIService;
-  resource: ResourceInfo;
+  resource: Resource;
   action: ActionType;
   initialData?: ResourceDataItem;
   onSuccess?: () => void;
@@ -83,12 +83,12 @@ export const ResourceActionForm: React.FC<ResourceActionFormProps> = ({
   // 初始化API服务和Schema
   useEffect(() => {
     initializeForm();
-  }, [resource.name, action, initialData, service]);
+  }, [resource.id, action, initialData, service]);
 
   // 通用的成功处理函数
   const handleMutationSuccess = (actionText: string) => {
     message.success(`${actionText}成功`);
-    queryClient.invalidateQueries({ queryKey: ['resourceListData', resource.name] });
+    queryClient.invalidateQueries({ queryKey: ['resourceListData', resource.id] });
     queryClient.invalidateQueries({ queryKey: ['resourceDetail'] });
     onSuccess?.();
   };
@@ -105,13 +105,13 @@ export const ResourceActionForm: React.FC<ResourceActionFormProps> = ({
       if (!service) throw new Error('API服务未初始化');
       
       // 获取资源的创建操作
-      const createOperation = resource.operations.find(op => op.method === 'POST');
+      const createOperation = resource.operations.create;
       if (!createOperation) throw new Error(`Create operation not found for ${resource.name}`);
       
 
       const client = service.getClient();
-      const pathParams = PathParamResolver.extractPathParams(resourcePath, resource.pathPattern);
-      const response = await client.request(createOperation, resource.schema!, {pathParams, body: data});
+      const pathParams = PathParamResolver.extractPathParams(resourcePath, createOperation.path);
+      const response = await client.request(createOperation, resource.schema, {pathParams, body: data});
       return response;
     },
     onSuccess: () => handleMutationSuccess('添加'),
@@ -124,15 +124,15 @@ export const ResourceActionForm: React.FC<ResourceActionFormProps> = ({
       if (!service) throw new Error('API服务未初始化');
       
       // 获取资源的更新操作
-      const updateOperation = resource.operations.find(op => 
-        op.method === 'PUT' || op.method === 'PATCH'
-      );
+      const updateOperation = resource.operations.replace ?? resource.operations.update;
       if (!updateOperation) throw new Error(`Update operation not found for ${resource.name}`);
       
       const client = service.getClient();
-      const pathParams = PathParamResolver.extractPathParams(resourcePath, resource.pathPattern);
-      pathParams[resource.identifierField] = service.getResourceIdentifier(resource.name, initialData);
-      const response = await client.request(updateOperation, resource.schema!, { pathParams, body: data});
+      const pathParams = {
+        ...PathParamResolver.extractPathParams(resourcePath, updateOperation.path),
+        ...service.getRecordParams(resource, initialData),
+      };
+      const response = await client.request(updateOperation, resource.schema, { pathParams, body: data});
       return response;
     },
     onSuccess: () => handleMutationSuccess('更新'),

@@ -5,13 +5,13 @@ import { useResourceDialogs } from '~/pages/resource-explorer/hooks/useResourceD
 import { ResourceActionForm } from '~/pages/resource-explorer/components/ResourceActionForm';
 import { ResourceDeleteConfirm } from '~/pages/resource-explorer/components/ResourceDeleteConfirm';
 import { Descriptions } from '~/components/json-schema-ui/themes/antd';
-import type { OpenAPIService, ResourceInfo } from '~/lib/core';
+import type { OpenAPIService, Resource } from '~/lib/core';
 
 const { Text } = Typography;
 
 interface ResourceInfoCardProps {
   service: OpenAPIService;
-  resource: ResourceInfo;
+  resource: Resource;
   resourceData: any;
   onDataChange?: () => void;
 }
@@ -57,12 +57,6 @@ export const ResourceInfoCard: React.FC<ResourceInfoCardProps> = ({
     handleDeleteSuccess();
     onDataChange?.();
   };
-
-  // 获取资源的 schema
-  const resourceSchema = service.getParser().getResourceSchema(resource.name);
-  if (!resourceSchema) {
-    return <Text type="danger">无法获取资源 {resource.name} 的 schema</Text>;
-  }
 
   return (
     <>
@@ -131,7 +125,7 @@ export const ResourceInfoCard: React.FC<ResourceInfoCardProps> = ({
         }}
       >
         <Descriptions 
-            schema={resourceSchema as any}
+            schema={resource.schema as any}
             data={resourceData}
             column={3}
           />

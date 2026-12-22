@@ -7,3 +7,71 @@ Feature: Resources
     When an administrator opens the admin for that document
     Then they can browse the collection
     And they can open one of its records
+
+  @resources/list-makes-a-resource @unit
+  Scenario: A list of described records is a resource
+    Given an API document with an address that lists records and describes their fields
+    When the admin reads the document
+    Then the list is a resource with those fields
+
+  @resources/list-inside-an-envelope @unit
+  Scenario: A list inside an envelope is found by its name
+    Given lists that arrive inside an envelope, under a conventional name or the name of the resource
+    When the admin reads the document
+    Then each is a resource with the fields of its records
+    And the admin knows where in the response the records are
+
+  @resources/unclear-list-is-not-guessed @unit
+  Scenario: A response that does not show which part is the list makes no resource
+    Given a response with several lists, none of them named for the resource
+    When the admin reads the document
+    Then the response makes no resource
+    And the reason names the lists it could not choose between
+
+  @resources/operations-by-purpose @unit
+  Scenario: A resource knows how to read, create, change, and delete its records
+    Given a collection with operations on it and on its records
+    When the admin reads the document
+    Then each operation belongs to the resource for its purpose
+
+  @resources/same-name-different-address @unit
+  Scenario: Resources that share a name stay apart
+    Given an API with several collections of the same name at different addresses
+    When the admin reads the document
+    Then each is a resource of its own that can be opened by its address
+
+  @resources/records-under-a-record @unit
+  Scenario: A collection under a record belongs to the record's resource
+    Given a collection whose address goes through a record of another collection
+    When the admin reads the document
+    Then it is a child of the other resource
+
+  @resources/values-the-address-needs @unit
+  Scenario: A collection under something that cannot be listed says which values its address needs
+    Given a collection whose address goes through a record that no collection lists
+    When the admin reads the document
+    Then the resource names the values that must be given to open it
+
+  @resources/identifier-from-the-address @unit
+  Scenario: The identifier of a record is the field that its address asks for
+    Given records whose address asks for a value that one of their fields holds
+    When the admin reads the document
+    Then that field is the identifier of the resource
+
+  @resources/identifier-is-not-guessed @unit
+  Scenario: An identifier that no field matches is reported as not recognized
+    Given records whose address asks for a value that none of their fields holds
+    When the admin reads the document
+    Then the resource says that its identifier is not recognized, and why
+
+  @resources/paging-from-the-document @unit
+  Scenario: The way a list is paged is taken from its document
+    Given lists that are paged by number, by offset, by cursor, and not at all
+    When the admin reads the document
+    Then each resource knows its way of paging and where the total is
+
+  @resources/left-out-operation-has-a-reason @unit
+  Scenario: Every operation that belongs to no resource says why
+    Given an API with operations that depart from the conventions
+    When the admin reads the document
+    Then every operation either belongs to one resource or carries the reason it does not

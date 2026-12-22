@@ -19,9 +19,7 @@ export const ResourceDetail: React.FC<ResourceDetailProps> = ({}) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentItem, setCurrentItem] = useState<ResourceData | null>(null);
-  const { service, resource, isLoading } = useResource();
-  const location = useLocation();
-  const resourcePath = location.pathname.substring(2); // 去掉前缀 "/r"
+  const { service, resource, resourcePath, isLoading } = useResource();
 
   // 刷新数据的回调函数
   const refreshData = () => {
@@ -37,9 +35,7 @@ export const ResourceDetail: React.FC<ResourceDetailProps> = ({}) => {
     }
 
     // 查找 GET 单个资源的操作
-    const getByIdOperation = resource.operations.find(
-      (op) => op.method.toLowerCase() === "get" && op.path.includes("{")
-    );
+    const getByIdOperation = resource.operations.read;
     if (!getByIdOperation) {
       throw new Error(
         `No GET by ID operation found for resource ${resource.name}`
@@ -54,7 +50,7 @@ export const ResourceDetail: React.FC<ResourceDetailProps> = ({}) => {
     // 使用新的 API 客户端获取资源详情
     const response = await service
       .getClient()
-      .request(getByIdOperation, resource.schema!, { pathParams });
+      .requestSingle(getByIdOperation, resource.schema, { pathParams });
 
     setCurrentItem(response.data);
   };

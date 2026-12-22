@@ -47,7 +47,7 @@ export const ResourceList: React.FC<ResourceListProps> = ({}) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
-  const { service, resource } = useResource();
+  const { service, resource, resourcePath } = useResource();
 
   // 获取资源数据
   const {
@@ -58,7 +58,7 @@ export const ResourceList: React.FC<ResourceListProps> = ({}) => {
   } = useResourceList(service, resource, currentPage, pageSize, searchQuery);
 
   // 获取表格 schema
-  const tableSchema = service?.getResourceTableSchema(resource!);
+  const tableSchema = resource && service?.getResourceTableSchema(resource);
 
   // 使用自定义 Hook 管理对话框状态
   const {
@@ -84,13 +84,15 @@ export const ResourceList: React.FC<ResourceListProps> = ({}) => {
 
   const actionHandlers = {
     onDetail: (record: ResourceDataItem) => {
-      const itemId = service?.getResourceIdentifier(resource?.name!, record);
-      if (!itemId) {
-        throw new Error(`无法获取资源标识符: ${resource?.name}`);
+      const readOperation = resource?.operations.read;
+      if (!service || !resource || !readOperation) {
+        throw new Error(`资源没有单条记录的地址: ${resource?.id}`);
       }
-
-      const path = `/r/${resource?.name}/${itemId}`;
-      navigate(path);
+      const detailPath = PathParamResolver.buildPath(readOperation.path, {
+        ...PathParamResolver.extractPathParams(resourcePath, readOperation.path),
+        ...service.getRecordParams(resource, record),
+      });
+      navigate(`/r${detailPath}`);
     },
     onEdit: (record: ResourceDataItem) => handleEdit(record),
     onDelete: handleDelete,
@@ -145,7 +147,7 @@ export const ResourceList: React.FC<ResourceListProps> = ({}) => {
             <Title level={2} style={{ margin: 0 }}>
               {capitalizeFirst(resource.name)}
             </Title>
-            <Paragraph type="secondary">{resource.pathPattern}</Paragraph>
+            <Paragraph type="secondary">{resource.id}</Paragraph>
           </div>
         </Space>
       </div>

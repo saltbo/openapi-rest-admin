@@ -9,14 +9,14 @@ import { ResourceLoading } from "./ResourceLoading";
 import { useResource } from "../hooks/useResource";
 import { capitalizeFirst } from "~/components";
 import { Table } from "~/components/json-schema-ui/themes/antd";
-import type { ResourceInfo } from "~/lib/core";
+import type { Resource } from "~/lib/core";
 import { PathParamResolver } from "~/lib/core";
 import { useLocation, useNavigate } from "react-router";
 
 const { Title } = Typography;
 
 interface SingleSubResourceListProps {
-  subResource: ResourceInfo;
+  subResource: Resource;
 }
 
 export const SingleSubResourceList: React.FC<SingleSubResourceListProps> = ({
@@ -29,7 +29,7 @@ export const SingleSubResourceList: React.FC<SingleSubResourceListProps> = ({
   const [searchQuery, setSearchQuery] = useState("");
 
   // 使用 useResource hook 获取服务和路径参数
-  const { service, resource } = useResource();
+  const { service } = useResource();
 
   // 使用 useResourceList hook 获取子资源数据
   const {
@@ -83,30 +83,14 @@ export const SingleSubResourceList: React.FC<SingleSubResourceListProps> = ({
 
   const actionHandlers = {
     onDetail: (record: any) => {
-      const id = service?.getResourceIdentifier(subResource.name, record);
-      if (!id) {
-        throw new Error(
-          `无法获取资源标识符: ${subResource.name} - ${JSON.stringify(record)}`
-        );
-      }
-
-      // 从当前路径参数构建详情页路径
-      const getOperation = subResource.operations.find(
-        (op) => op.method.toLowerCase() === "get" && op.path.endsWith("}")
-      );
-      if (!getOperation) {
+      const readOperation = subResource.operations.read;
+      if (!service || !readOperation) {
         throw new Error(`未找到 GET 操作以获取 ${subResource.name} 的详情`);
       }
-
-      const pathParams = PathParamResolver.extractPathParams(
-        resourcePath,
-        resource?.pathPattern!
-      );
-      pathParams[subResource.identifierField] = id;
-      const detailPath = PathParamResolver.buildPath(
-        getOperation?.path!,
-        pathParams
-      );
+      const detailPath = PathParamResolver.buildPath(readOperation.path, {
+        ...PathParamResolver.extractPathParams(resourcePath, readOperation.path),
+        ...service.getRecordParams(subResource, record),
+      });
       navigate(`/r${detailPath}`);
     },
     onEdit: (record: any) => {

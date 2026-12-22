@@ -1,0 +1,1058 @@
+{
+  "openapi": "3.0.3",
+  "servers": [
+    {
+      "description": "Client API",
+      "url": "https://api.cloudflare.com/client/v4"
+    }
+  ],
+  "info": {
+    "title": "Cloudflare API",
+    "version": "4.0.0"
+  },
+  "paths": {
+    "/accounts/{account_id}/access/tags": {
+      "get": {
+        "operationId": "access-tags-list-tags",
+        "summary": "List tags",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/access_identifier"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/access_page"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 1000,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/access_response_collection-15"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Access tags"
+        ]
+      },
+      "post": {
+        "operationId": "access-tags-create-tag",
+        "summary": "Create a tag",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/access_identifier"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "$ref": "#/components/schemas/access_name-13"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/access_single_response-15"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Access tags"
+        ]
+      }
+    },
+    "/accounts/{account_id}/access/tags/{tag_name}": {
+      "delete": {
+        "operationId": "access-tags-delete-a-tag",
+        "summary": "Delete a tag",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/access_identifier"
+            }
+          },
+          {
+            "name": "tag_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/access_name-13"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/access_name_response"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Access tags"
+        ]
+      },
+      "get": {
+        "operationId": "access-tags-get-a-tag",
+        "summary": "Get a tag",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/access_identifier"
+            }
+          },
+          {
+            "name": "tag_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/access_name-13"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/access_single_response-15"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Access tags"
+        ]
+      },
+      "put": {
+        "operationId": "access-tags-update-a-tag",
+        "summary": "Update a tag",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/access_identifier"
+            }
+          },
+          {
+            "name": "tag_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/access_name-13"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/access_tag_without_app_count"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/access_single_response-15"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Access tags"
+        ]
+      }
+    },
+    "/accounts/{account_id}/custom_ns": {
+      "get": {
+        "operationId": "account-level-custom-nameservers-list-account-custom-nameservers",
+        "summary": "List Account Custom Nameservers",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/dns-custom-nameservers_identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dns-custom-nameservers_acns_response_collection"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Account-Level Custom Nameservers"
+        ]
+      },
+      "post": {
+        "operationId": "account-level-custom-nameservers-add-account-custom-nameserver",
+        "summary": "Add Account Custom Nameserver",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/dns-custom-nameservers_identifier"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/dns-custom-nameservers_CustomNSInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dns-custom-nameservers_acns_response_single"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Account-Level Custom Nameservers"
+        ]
+      }
+    },
+    "/zones/{zone_id}/custom_ns": {
+      "get": {
+        "operationId": "account-level-custom-nameservers-usage-for-a-zone-get-account-custom-nameserver-related-zone-metadata",
+        "summary": "Get Account Custom Nameserver Related Zone Metadata",
+        "parameters": [
+          {
+            "name": "zone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/dns-custom-nameservers_identifier-2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dns-custom-nameservers_get_response"
+                }
+              }
+            }
+          }
+        },
+        "deprecated": true,
+        "tags": [
+          "Account-Level Custom Nameservers Usage for a Zone"
+        ]
+      },
+      "put": {
+        "operationId": "account-level-custom-nameservers-usage-for-a-zone-set-account-custom-nameserver-related-zone-metadata",
+        "summary": "Set Account Custom Nameserver Related Zone Metadata",
+        "parameters": [
+          {
+            "name": "zone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/dns-custom-nameservers_identifier-2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/dns-custom-nameservers_zone_metadata"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dns-custom-nameservers_empty_response-2"
+                }
+              }
+            }
+          }
+        },
+        "deprecated": true,
+        "tags": [
+          "Account-Level Custom Nameservers Usage for a Zone"
+        ]
+      }
+    },
+    "/tenants/{tenant_id}/custom_ns": {
+      "get": {
+        "operationId": "tenant-level-custom-nameservers-list-tenant-custom-nameservers",
+        "summary": "List Tenant Custom Nameservers",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/dns-custom-nameservers_identifier-3"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dns-custom-nameservers_tcns_response_collection"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tenant-Level Custom Nameservers"
+        ]
+      },
+      "post": {
+        "operationId": "tenant-level-custom-nameservers-add-tenant-custom-nameserver",
+        "summary": "Add Tenant Custom Nameserver",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/dns-custom-nameservers_identifier-3"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/dns-custom-nameservers_CustomNSInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dns-custom-nameservers_tcns_response_single"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tenant-Level Custom Nameservers"
+        ]
+      }
+    },
+    "/accounts/{account_id}/custom_ns/{custom_ns_id}": {
+      "delete": {
+        "operationId": "account-level-custom-nameservers-delete-account-custom-nameserver",
+        "summary": "Delete Account Custom Nameserver",
+        "parameters": [
+          {
+            "name": "custom_ns_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/dns-custom-nameservers_ns_name"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/dns-custom-nameservers_identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dns-custom-nameservers_empty_response"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Account-Level Custom Nameservers"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "access_identifier": {
+        "type": "string",
+        "maxLength": 32
+      },
+      "access_response_collection-15": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/access_api-response-collection"
+          },
+          {
+            "properties": {
+              "result": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/access_tag"
+                }
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "access_api-response-collection": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/access_api-response-common"
+          },
+          {
+            "properties": {
+              "result_info": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "number"
+                  },
+                  "page": {
+                    "type": "number"
+                  },
+                  "per_page": {
+                    "type": "number"
+                  },
+                  "total_count": {
+                    "type": "number"
+                  },
+                  "total_pages": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "access_api-response-common": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "$ref": "#/components/schemas/access_messages"
+          },
+          "messages": {
+            "$ref": "#/components/schemas/access_messages"
+          },
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "errors",
+          "messages"
+        ]
+      },
+      "access_messages": {
+        "type": "array",
+        "items": {
+          "properties": {
+            "code": {
+              "type": "integer",
+              "minimum": 1000
+            },
+            "documentation_url": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "pointer": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object",
+          "uniqueItems": true
+        }
+      },
+      "access_tag": {
+        "type": "object",
+        "properties": {
+          "app_count": {
+            "type": "integer"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/access_created_at"
+          },
+          "name": {
+            "$ref": "#/components/schemas/access_name-13"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/access_updated_at"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "access_created_at": {
+        "allOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/components/schemas/access_timestamp"
+          }
+        ]
+      },
+      "access_timestamp": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "access_name-13": {
+        "type": "string"
+      },
+      "access_updated_at": {
+        "allOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/components/schemas/access_timestamp"
+          }
+        ]
+      },
+      "access_single_response-15": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/access_api-response-single"
+          },
+          {
+            "properties": {
+              "result": {
+                "$ref": "#/components/schemas/access_tag"
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "access_api-response-single": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/access_api-response-common"
+          }
+        ]
+      },
+      "access_name_response": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/access_api-response-single"
+          },
+          {
+            "properties": {
+              "result": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "$ref": "#/components/schemas/access_name-13"
+                  }
+                }
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "access_tag_without_app_count": {
+        "type": "object",
+        "properties": {
+          "created_at": {
+            "$ref": "#/components/schemas/access_created_at"
+          },
+          "name": {
+            "$ref": "#/components/schemas/access_name-13"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/access_updated_at"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "dns-custom-nameservers_identifier": {
+        "type": "string",
+        "maxLength": 32,
+        "readOnly": true
+      },
+      "dns-custom-nameservers_acns_response_collection": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/dns-custom-nameservers_api-response-collection"
+          },
+          {
+            "properties": {
+              "result": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/dns-custom-nameservers_CustomNS"
+                }
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "dns-custom-nameservers_api-response-collection": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/dns-custom-nameservers_api-response-common"
+          },
+          {
+            "properties": {
+              "result_info": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "number"
+                  },
+                  "page": {
+                    "type": "number"
+                  },
+                  "per_page": {
+                    "type": "number"
+                  },
+                  "total_count": {
+                    "type": "number"
+                  },
+                  "total_pages": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "dns-custom-nameservers_api-response-common": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "$ref": "#/components/schemas/dns-custom-nameservers_messages"
+          },
+          "messages": {
+            "$ref": "#/components/schemas/dns-custom-nameservers_messages"
+          },
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "errors",
+          "messages"
+        ]
+      },
+      "dns-custom-nameservers_messages": {
+        "type": "array",
+        "items": {
+          "properties": {
+            "code": {
+              "type": "integer",
+              "minimum": 1000
+            },
+            "documentation_url": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "pointer": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object",
+          "uniqueItems": true
+        }
+      },
+      "dns-custom-nameservers_CustomNS": {
+        "type": "object",
+        "properties": {
+          "dns_records": {
+            "type": "array",
+            "items": {
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "AAAA"
+                  ]
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "ns_name": {
+            "$ref": "#/components/schemas/dns-custom-nameservers_ns_name"
+          },
+          "ns_set": {
+            "$ref": "#/components/schemas/dns-custom-nameservers_ns_set"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "moved",
+              "pending",
+              "verified"
+            ],
+            "deprecated": true
+          },
+          "zone_tag": {
+            "$ref": "#/components/schemas/dns-custom-nameservers_identifier-2"
+          }
+        },
+        "required": [
+          "dns_records",
+          "ns_name",
+          "status",
+          "zone_tag"
+        ],
+        "title": "Custom NS"
+      },
+      "dns-custom-nameservers_ns_name": {
+        "type": "string",
+        "format": "hostname"
+      },
+      "dns-custom-nameservers_ns_set": {
+        "type": "number",
+        "default": 1,
+        "maximum": 5,
+        "minimum": 1
+      },
+      "dns-custom-nameservers_identifier-2": {
+        "type": "string",
+        "maxLength": 32
+      },
+      "dns-custom-nameservers_CustomNSInput": {
+        "type": "object",
+        "properties": {
+          "ns_name": {
+            "$ref": "#/components/schemas/dns-custom-nameservers_ns_name"
+          },
+          "ns_set": {
+            "$ref": "#/components/schemas/dns-custom-nameservers_ns_set"
+          }
+        },
+        "required": [
+          "ns_name"
+        ],
+        "title": "Custom NS Input"
+      },
+      "dns-custom-nameservers_acns_response_single": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/dns-custom-nameservers_api-response-single"
+          },
+          {
+            "properties": {
+              "result": {
+                "$ref": "#/components/schemas/dns-custom-nameservers_CustomNS"
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "dns-custom-nameservers_api-response-single": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/dns-custom-nameservers_api-response-common"
+          }
+        ]
+      },
+      "dns-custom-nameservers_get_response": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/dns-custom-nameservers_api-response-collection"
+          },
+          {
+            "$ref": "#/components/schemas/dns-custom-nameservers_zone_metadata"
+          }
+        ]
+      },
+      "dns-custom-nameservers_zone_metadata": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "ns_set": {
+            "type": "number",
+            "default": 1,
+            "maximum": 5,
+            "minimum": 1
+          }
+        }
+      },
+      "dns-custom-nameservers_empty_response-2": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/dns-custom-nameservers_api-response-collection"
+          },
+          {
+            "properties": {
+              "result": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 0
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "dns-custom-nameservers_identifier-3": {
+        "type": "string",
+        "maxLength": 32
+      },
+      "dns-custom-nameservers_tcns_response_collection": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/dns-custom-nameservers_api-response-collection"
+          },
+          {
+            "properties": {
+              "result": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/dns-custom-nameservers_CustomNS-2"
+                }
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "dns-custom-nameservers_CustomNS-2": {
+        "type": "object",
+        "properties": {
+          "dns_records": {
+            "type": "array",
+            "items": {
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "A",
+                    "AAAA"
+                  ]
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "ns_name": {
+            "$ref": "#/components/schemas/dns-custom-nameservers_ns_name"
+          },
+          "ns_set": {
+            "$ref": "#/components/schemas/dns-custom-nameservers_ns_set"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "moved",
+              "pending",
+              "verified"
+            ],
+            "deprecated": true
+          },
+          "zone_tag": {
+            "$ref": "#/components/schemas/dns-custom-nameservers_identifier-2"
+          }
+        },
+        "required": [
+          "dns_records",
+          "ns_name",
+          "status",
+          "zone_tag"
+        ],
+        "title": "Custom NS"
+      },
+      "dns-custom-nameservers_tcns_response_single": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/dns-custom-nameservers_api-response-single"
+          },
+          {
+            "properties": {
+              "result": {
+                "$ref": "#/components/schemas/dns-custom-nameservers_CustomNS-2"
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "dns-custom-nameservers_empty_response": {
+        "type": "object",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/dns-custom-nameservers_api-response-collection"
+          },
+          {
+            "properties": {
+              "result": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 0
+              }
+            },
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "parameters": {
+      "access_page": {
+        "in": "query",
+        "name": "page",
+        "schema": {
+          "type": "integer",
+          "default": 1
+        }
+      }
+    }
+  }
+}

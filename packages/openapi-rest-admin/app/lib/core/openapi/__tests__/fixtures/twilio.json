@@ -1,0 +1,1531 @@
+{
+  "openapi": "3.0.1",
+  "servers": [
+    {
+      "url": "https://api.twilio.com"
+    }
+  ],
+  "info": {
+    "title": "Twilio - Api",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/2010-04-01/Accounts.json": {
+      "servers": [
+        {
+          "url": "https://api.twilio.com"
+        }
+      ],
+      "post": {
+        "summary": "Create a new Twilio Subaccount from the account making the request",
+        "tags": [
+          "Api20100401Account"
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.v2010.account"
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Credentials": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "CreateAccount",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "title": "CreateAccountRequest",
+                "properties": {
+                  "FriendlyName": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Retrieves a collection of Accounts belonging to the account used to make the request",
+        "tags": [
+          "Api20100401Account"
+        ],
+        "parameters": [
+          {
+            "name": "FriendlyName",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/account_enum_status"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "Page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "PageToken",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ListAccountResponse",
+                  "type": "object",
+                  "properties": {
+                    "end": {
+                      "type": "integer"
+                    },
+                    "first_page_uri": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "next_page_uri": {
+                      "format": "uri",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "page_size": {
+                      "type": "integer"
+                    },
+                    "previous_page_uri": {
+                      "format": "uri",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "uri": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/api.v2010.account"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Credentials": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "ListAccount"
+      }
+    },
+    "/2010-04-01/Accounts/{Sid}.json": {
+      "servers": [
+        {
+          "url": "https://api.twilio.com"
+        }
+      ],
+      "get": {
+        "summary": "Fetch the account specified by the provided Account Sid",
+        "tags": [
+          "Api20100401Account"
+        ],
+        "parameters": [
+          {
+            "name": "Sid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^AC[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.v2010.account"
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Credentials": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "FetchAccount"
+      },
+      "post": {
+        "summary": "Modify the properties of a given Account",
+        "tags": [
+          "Api20100401Account"
+        ],
+        "parameters": [
+          {
+            "name": "Sid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^AC[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.v2010.account"
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Credentials": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "UpdateAccount",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "title": "UpdateAccountRequest",
+                "properties": {
+                  "FriendlyName": {
+                    "type": "string"
+                  },
+                  "Status": {
+                    "$ref": "#/components/schemas/account_enum_status"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/2010-04-01/Accounts/{AccountSid}/Recordings.json": {
+      "servers": [
+        {
+          "url": "https://api.twilio.com"
+        }
+      ],
+      "get": {
+        "summary": "Retrieve a list of recordings belonging to the account used to make the request",
+        "tags": [
+          "Api20100401Recording"
+        ],
+        "parameters": [
+          {
+            "name": "AccountSid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^AC[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          },
+          {
+            "name": "DateCreated",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "DateCreated<",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "DateCreated>",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "CallSid",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^CA[0-9a-fA-F]{32}$"
+            }
+          },
+          {
+            "name": "ConferenceSid",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^CF[0-9a-fA-F]{32}$"
+            }
+          },
+          {
+            "name": "IncludeSoftDeleted",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "Page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "PageToken",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ListRecordingResponse",
+                  "type": "object",
+                  "properties": {
+                    "end": {
+                      "type": "integer"
+                    },
+                    "first_page_uri": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "next_page_uri": {
+                      "format": "uri",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "page_size": {
+                      "type": "integer"
+                    },
+                    "previous_page_uri": {
+                      "format": "uri",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "uri": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "recordings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/api.v2010.account.recording"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Credentials": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "ListRecording"
+      }
+    },
+    "/2010-04-01/Accounts/{AccountSid}/Recordings/{Sid}.json": {
+      "servers": [
+        {
+          "url": "https://api.twilio.com"
+        }
+      ],
+      "get": {
+        "summary": "Fetch an instance of a recording",
+        "tags": [
+          "Api20100401Recording"
+        ],
+        "parameters": [
+          {
+            "name": "AccountSid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^AC[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          },
+          {
+            "name": "Sid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^RE[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          },
+          {
+            "name": "IncludeSoftDeleted",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.v2010.account.recording"
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Credentials": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "FetchRecording"
+      },
+      "delete": {
+        "summary": "Delete a recording from your account",
+        "tags": [
+          "Api20100401Recording"
+        ],
+        "parameters": [
+          {
+            "name": "AccountSid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^AC[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          },
+          {
+            "name": "Sid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^RE[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {}
+        },
+        "operationId": "DeleteRecording"
+      }
+    },
+    "/2010-04-01/Accounts/{AccountSid}/Calls/{CallSid}/Recordings.json": {
+      "servers": [
+        {
+          "url": "https://api.twilio.com"
+        }
+      ],
+      "post": {
+        "summary": "Create a recording for the call",
+        "tags": [
+          "Api20100401CallRecording"
+        ],
+        "parameters": [
+          {
+            "name": "AccountSid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^AC[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          },
+          {
+            "name": "CallSid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^CA[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.v2010.account.call.call_recording"
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Credentials": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.v2010.account.call.call_recording"
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Credentials": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "CreateCallRecording",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "title": "CreateCallRecordingRequest",
+                "properties": {
+                  "RecordingStatusCallbackEvent": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "RecordingStatusCallback": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "RecordingStatusCallbackMethod": {
+                    "type": "string",
+                    "format": "http-method",
+                    "enum": [
+                      "GET",
+                      "POST"
+                    ]
+                  },
+                  "Trim": {
+                    "type": "string"
+                  },
+                  "RecordingChannels": {
+                    "type": "string"
+                  },
+                  "RecordingTrack": {
+                    "type": "string"
+                  },
+                  "RecordingConfigurationId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Retrieve a list of recordings belonging to the call used to make the request",
+        "tags": [
+          "Api20100401CallRecording"
+        ],
+        "parameters": [
+          {
+            "name": "AccountSid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^AC[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          },
+          {
+            "name": "CallSid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^CA[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          },
+          {
+            "name": "DateCreated",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DateCreated<",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DateCreated>",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "Page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "PageToken",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ListCallRecordingResponse",
+                  "type": "object",
+                  "properties": {
+                    "end": {
+                      "type": "integer"
+                    },
+                    "first_page_uri": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "next_page_uri": {
+                      "format": "uri",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "page_size": {
+                      "type": "integer"
+                    },
+                    "previous_page_uri": {
+                      "format": "uri",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "uri": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "recordings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/api.v2010.account.call.call_recording"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Credentials": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "ListCallRecording"
+      }
+    },
+    "/2010-04-01/Accounts/{AccountSid}/Conferences/{ConferenceSid}/Recordings.json": {
+      "servers": [
+        {
+          "url": "https://api.twilio.com"
+        }
+      ],
+      "get": {
+        "summary": "Retrieve a list of recordings belonging to the call used to make the request",
+        "tags": [
+          "Api20100401ConferenceRecording"
+        ],
+        "parameters": [
+          {
+            "name": "AccountSid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^AC[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          },
+          {
+            "name": "ConferenceSid",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 34,
+              "maxLength": 34,
+              "pattern": "^CF[0-9a-fA-F]{32}$"
+            },
+            "required": true
+          },
+          {
+            "name": "DateCreated",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DateCreated<",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DateCreated>",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "Page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "PageToken",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ListConferenceRecordingResponse",
+                  "type": "object",
+                  "properties": {
+                    "end": {
+                      "type": "integer"
+                    },
+                    "first_page_uri": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "next_page_uri": {
+                      "format": "uri",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "page_size": {
+                      "type": "integer"
+                    },
+                    "previous_page_uri": {
+                      "format": "uri",
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "start": {
+                      "type": "integer"
+                    },
+                    "uri": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "recordings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/api.v2010.account.conference.conference_recording"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Methods": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Access-Control-Allow-Credentials": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "Access-Control-Expose-Headers": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "ListConferenceRecording"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "api.v2010.account": {
+        "type": "object",
+        "properties": {
+          "auth_token": {
+            "type": "string",
+            "nullable": true
+          },
+          "date_created": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "date_updated": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "friendly_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner_account_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^AC[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^AC[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/account_enum_status"
+          },
+          "subresource_uris": {
+            "type": "object",
+            "format": "uri-map",
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/account_enum_type"
+          },
+          "uri": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "account_enum_status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "suspended",
+          "closed"
+        ]
+      },
+      "account_enum_type": {
+        "type": "string",
+        "enum": [
+          "Trial",
+          "Full"
+        ]
+      },
+      "api.v2010.account.recording": {
+        "type": "object",
+        "properties": {
+          "account_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^AC[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "api_version": {
+            "type": "string",
+            "nullable": true
+          },
+          "call_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^CA[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "conference_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^CF[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "date_created": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "date_updated": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "duration": {
+            "type": "string",
+            "nullable": true
+          },
+          "sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^RE[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "price": {
+            "type": "string",
+            "nullable": true
+          },
+          "price_unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/recording_enum_status"
+          },
+          "channels": {
+            "type": "integer",
+            "nullable": true
+          },
+          "source": {
+            "$ref": "#/components/schemas/recording_enum_source"
+          },
+          "error_code": {
+            "type": "integer",
+            "nullable": true
+          },
+          "uri": {
+            "type": "string",
+            "nullable": true
+          },
+          "encryption_details": {
+            "nullable": true
+          },
+          "subresource_uris": {
+            "type": "object",
+            "format": "uri-map",
+            "nullable": true
+          },
+          "media_url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        }
+      },
+      "recording_enum_status": {
+        "type": "string",
+        "enum": [
+          "in-progress",
+          "paused",
+          "stopped",
+          "processing",
+          "completed",
+          "absent",
+          "deleted"
+        ]
+      },
+      "recording_enum_source": {
+        "type": "string",
+        "enum": [
+          "DialVerb",
+          "Conference",
+          "OutboundAPI",
+          "Trunking",
+          "RecordVerb",
+          "StartCallRecordingAPI",
+          "StartConferenceRecordingAPI"
+        ]
+      },
+      "api.v2010.account.call.call_recording": {
+        "type": "object",
+        "properties": {
+          "account_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^AC[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "api_version": {
+            "type": "string",
+            "nullable": true
+          },
+          "call_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^CA[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "conference_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^CF[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "date_created": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "date_updated": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "duration": {
+            "type": "string",
+            "nullable": true
+          },
+          "sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^RE[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "price": {
+            "type": "number",
+            "nullable": true
+          },
+          "uri": {
+            "type": "string",
+            "nullable": true
+          },
+          "encryption_details": {
+            "nullable": true
+          },
+          "price_unit": {
+            "type": "string",
+            "format": "currency",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/call_recording_enum_status"
+          },
+          "channels": {
+            "type": "integer",
+            "default": 0
+          },
+          "source": {
+            "$ref": "#/components/schemas/call_recording_enum_source"
+          },
+          "error_code": {
+            "type": "integer",
+            "nullable": true
+          },
+          "track": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "call_recording_enum_status": {
+        "type": "string",
+        "enum": [
+          "in-progress",
+          "paused",
+          "stopped",
+          "processing",
+          "completed",
+          "absent"
+        ]
+      },
+      "call_recording_enum_source": {
+        "type": "string",
+        "enum": [
+          "DialVerb",
+          "Conference",
+          "OutboundAPI",
+          "Trunking",
+          "RecordVerb",
+          "StartCallRecordingAPI",
+          "StartConferenceRecordingAPI"
+        ]
+      },
+      "api.v2010.account.conference.conference_recording": {
+        "type": "object",
+        "properties": {
+          "account_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^AC[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "api_version": {
+            "type": "string",
+            "nullable": true
+          },
+          "call_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^CA[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "conference_sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^CF[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "date_created": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "date_updated": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time-rfc-2822",
+            "nullable": true
+          },
+          "duration": {
+            "type": "string",
+            "nullable": true
+          },
+          "sid": {
+            "type": "string",
+            "minLength": 34,
+            "maxLength": 34,
+            "pattern": "^RE[0-9a-fA-F]{32}$",
+            "nullable": true
+          },
+          "price": {
+            "type": "string",
+            "nullable": true
+          },
+          "price_unit": {
+            "type": "string",
+            "format": "currency",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/conference_recording_enum_status"
+          },
+          "channels": {
+            "type": "integer",
+            "default": 0
+          },
+          "source": {
+            "$ref": "#/components/schemas/conference_recording_enum_source"
+          },
+          "error_code": {
+            "type": "integer",
+            "nullable": true
+          },
+          "encryption_details": {
+            "nullable": true
+          },
+          "uri": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "conference_recording_enum_status": {
+        "type": "string",
+        "enum": [
+          "in-progress",
+          "paused",
+          "stopped",
+          "processing",
+          "completed",
+          "absent"
+        ]
+      },
+      "conference_recording_enum_source": {
+        "type": "string",
+        "enum": [
+          "DialVerb",
+          "Conference",
+          "OutboundAPI",
+          "Trunking",
+          "RecordVerb",
+          "StartCallRecordingAPI",
+          "StartConferenceRecordingAPI"
+        ]
+      }
+    }
+  }
+}
