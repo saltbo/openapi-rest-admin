@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - apps/*
+
+onlyBuiltDependencies:
+  - "@tailwindcss/oxide"
+  - esbuild
+  - fsevents
+  - workerd

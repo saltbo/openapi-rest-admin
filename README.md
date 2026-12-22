@@ -13,204 +13,49 @@
 
 ---
 
-## What is OpenAPI Rest Admin?
+OpenAPI REST Admin reads an API's OpenAPI document and gives you an admin for it: tables, forms, and create, read, update, and delete, with no code per resource. It runs in the browser and calls your API directly.
 
-OpenAPI Rest Admin is a **Single Page Application** that automatically creates admin interfaces from your OpenAPI/Swagger specifications. Point it to your API documentation, and get a fully functional admin panel with tables, forms, and CRUD operations - no coding required.
+Embed it in one service as that service's admin, or deploy it once as a console over several services. [spec/README.md](spec/README.md) says which APIs it supports and what it leaves out.
 
-### Key Benefits
+## Use it in a page
 
-- **Zero Setup**: Works entirely in the browser, no backend needed
-- **Automatic UI**: Generates tables and forms from your API schemas
-- **Modern Stack**: Built with React 19, TypeScript, and Ant Design
-- **Production Ready**: Deploy as static files anywhere
-
-## How It Works
-
-1. **Provide OpenAPI Spec**: Configure your OpenAPI document URL
-2. **Auto-Discovery**: The app analyzes your API to identify resources
-3. **Generate Interface**: Creates tables, forms, and navigation automatically
-4. **Direct API Calls**: Makes HTTP requests directly to your API endpoints
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Node.js 18+ and npm
-
-### Installation
-
-1. **Clone and install**
-
-   ```bash
-   git clone https://github.com/your-username/openapi-rest-admin.git
-   cd openapi-rest-admin
-   pnpm install
-   ```
-
-2. **Configure your API**
-
-   Create a `.env` file:
-
-   ```bash
-   # Your OpenAPI specification URL
-   VITE_OPENAPI_DOC_URL=https://your-api.com/openapi.json
-
-   # Optional: Custom title
-   VITE_APP_TITLE=My API Admin
-   ```
-
-3. **Start development server**
-
-   ```bash
-   pnpm run dev
-   ```
-
-4. **Open http://localhost:5173**
-
-### Try with the Example REST Server
-
-The project includes a demo REST server that provides a complete RESTful API with Authors, Books, and Notes resources:
-
-1. **Start the example server**
-
-   ```bash
-   cd example/simple-rest-server
-   chmod +x start.sh
-   ./start.sh
-   ```
-
-   The server will run at `http://localhost:3000` with API documentation available at `http://localhost:3000/api-docs`
-
-2. **Configure the admin interface to use it**
-
-   ```bash
-   # In your .env file
-   VITE_OPENAPI_DOC_URL=http://localhost:3000/openapi.json
-   ```
-
-3. **Open the admin interface at http://localhost:5173**
-
-This example server includes full CRUD operations for multiple resources and serves as an excellent demonstration of OpenAPI Admin's capabilities.
-
-## 📜 Available Scripts
-
-```
-| Command | Description |
-|---------|-------------|
-| `pnpm run dev` | Start development server |
-| `pnpm run build` | Build for production |
-| `pnpm run test` | Run tests with Vitest |
-| `pnpm run test:ui` | Run tests with interactive UI |
-| `pnpm run typecheck` | TypeScript type checking |
-| `pnpm run config:generate` | Generate configuration files |
+```html
+<!DOCTYPE html>
+<html>
+  <head>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/openapi-rest-admin/dist/assets/openapi-rest-admin.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script src="https://cdn.jsdelivr.net/npm/openapi-rest-admin/dist/assets/openapi-rest-admin.js"></script>
+    <script>
+      OpenAPIRestAdmin.createAdminInterface('#app', {
+        openapiDocUrl: 'https://api.example.com/openapi.json',
+        siteTitle: 'My API Admin',
+      });
+    </script>
+  </body>
+</html>
 ```
 
-## ⚙️ Configuration
+[docs/STANDALONE_USAGE.md](docs/STANDALONE_USAGE.md) covers npm, every option, and signing in through OIDC. A Go service can mount the admin with the handler in [integrations/go](integrations/go).
 
-### Environment Variables
+## Run it from source
 
-Create a `.env` file in the project root:
+You need Node.js 22.19 or later and pnpm.
 
 ```bash
-# Required: Your OpenAPI document URL
-VITE_OPENAPI_DOC_URL=https://your-api.example.com/openapi.json
-
-# Optional: Custom application title
-VITE_APP_TITLE=My API Admin
+git clone https://github.com/saltbo/openapi-rest-admin.git
+cd openapi-rest-admin
+pnpm install
+pnpm dev
 ```
 
-### Runtime Configuration
+This serves the site in `apps/site`, an admin for a small read-only bookstore API, at http://localhost:8787. To open your own API instead, set `openapiDocUrl` in `apps/site/public/config.json`. The API has to allow cross-origin requests from the site.
 
-You can also configure the application at runtime by editing `public/config.json`:
+[example/simple-rest-server](example/simple-rest-server) is an API with full create, read, update, and delete to try the admin against. Its document is at `http://localhost:3000/openapi.json`.
 
-```json
-{
-  "openapiDocUrl": "https://your-api.example.com/openapi.json",
-  "appTitle": "My API Admin"
-}
-```
-
-### Configuration Priority
-
-The application loads configuration in the following order:
-
-1. Environment variables (highest priority)
-2. Default values
-
-## � Standalone Usage (Script Tag)
-
-You can use OpenAPI Rest Admin as a standalone library, similar to Scalar API Reference:
-
-### Quick Setup
-
-1. **Build the standalone version**
-
-   ```bash
-   pnpm run build:standalone
-   ```
-
-2. **Use in your HTML**
-
-   ```html
-   <!DOCTYPE html>
-   <html>
-   <head>
-       <title>My API Admin</title>
-       <link rel="stylesheet" href="path/to/openapi-rest-admin.css">
-   </head>
-   <body>
-       <div id="app"></div>
-       <script src="path/to/openapi-rest-admin.js"></script>
-       <script>
-           OpenAPIRestAdmin.createAdminInterface('#app', {
-               openapiDocUrl: 'https://api.example.com/openapi.json',
-               siteTitle: 'My API Admin'
-           });
-       </script>
-   </body>
-   </html>
-   ```
-
-For complete standalone usage documentation, see [docs/STANDALONE_USAGE.md](docs/STANDALONE_USAGE.md).
-
-## �🚀 Production Deployment
-
-### Static File Hosting
-
-1. **Build the application**
-
-   ```bash
-   pnpm run build
-   ```
-
-2. **Deploy to any static hosting**
-
-   ```bash
-   # Copy built files to your web server
-   cp -r build/client/* /var/www/html/
-
-   # Or use a static file server
-   npx serve build/client
-   ```
-
-3. **Update configuration**
-
-   Edit `config.json` in your deployed files:
-
-   ```json
-   {
-     "openapiDocUrl": "https://your-production-api.com/openapi.json",
-     "appTitle": "Production API Admin"
-   }
-   ```
-
-### Docker Deployment
-
-```dockerfile
-# Dockerfile included in the project
-docker build -t openapi-rest-admin .
-docker run -p 5173:5173 openapi-rest-admin
-```
+To work on the package itself with hot reload, copy `packages/openapi-rest-admin/.env.example` to `.env` beside it, set `VITE_OPENAPI_DOC_URL`, and run `pnpm --filter openapi-rest-admin dev`.
 
 ## 🔧 Supported OpenAPI Features
 
@@ -240,22 +85,9 @@ docker run -p 5173:5173 openapi-rest-admin
 3. **No Resources Found**: Verify your spec contains standard REST patterns
 4. **Config Loading Failed**: Check browser console for errors
 
-### Debug Mode
-
-```javascript
-localStorage.setItem("debug", "openapi-rest-admin:*");
-```
-
 ## 🤝 Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
-
-Quick start for contributors:
-
-1. Fork and clone the repository
-2. Run `pnpm install` and `pnpm run dev`
-3. Make your changes and add tests
-4. Submit a pull request
 
 ## License
 

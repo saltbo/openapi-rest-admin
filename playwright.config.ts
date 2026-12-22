@@ -1,0 +1,19 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const target = process.env.E2E_BASE_URL;
+const local = 'http://127.0.0.1:4173';
+
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  reporter: [['list'], ['junit', { outputFile: 'reports/e2e.xml' }]],
+  use: { ...devices['Desktop Chrome'], baseURL: target ?? local, trace: 'retain-on-failure' },
+  webServer: target
+    ? undefined
+    : {
+        command: 'pnpm --dir apps/site exec wrangler dev --ip 127.0.0.1 --port 4173',
+        url: local,
+        reuseExistingServer: false,
+      },
+});

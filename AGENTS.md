@@ -1,0 +1,19 @@
+# Agent instructions
+
+OpenAPI REST Admin generates an admin for an API from its OpenAPI document, and is published to npm as `openapi-rest-admin`. It is not an API documentation reader; [spec/README.md](spec/README.md) holds the positioning.
+
+This project is maintained under Saltbo's handbook (`skills show bstack-handbook`). This file holds only its facts and its exceptions.
+
+## Handbook
+
+Types: cf-workers
+Stage: development (inferred: npm counted 88 downloads in the 30 days to 2026-12-20, and no user is known)
+Facts: trunk `master`; gate `pnpm verify`; the npm name `openapi-rest-admin` and its `createAdminInterface` entry stay as released, because pages load them from a CDN without a version; production PRODUCTION_FACT
+Preview: PREVIEW_FACT
+Exceptions: none
+
+## Where things are
+
+- `packages/openapi-rest-admin` is the product. `integrations/go` loads its published files from a CDN.
+- `apps/site` is the site the Worker serves, and a consumer of the product's public entry only ([ADR 0001](docs/adr/0001-the-site-is-a-consumer-of-the-package.md)). It reads its options from `public/config.json` when it loads, and its Worker serves the read-only sample API under `/api`.
+- `pnpm test:e2e` runs against the built site, so run `pnpm build` first. `E2E_BASE_URL` points it at a deployment instead.

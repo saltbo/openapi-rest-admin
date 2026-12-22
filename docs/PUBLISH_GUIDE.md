@@ -39,10 +39,10 @@ pnpm run publish:major
    ```bash
    npm view openapi-rest-admin
    ```
-   如果包名已存在，你需要在 package.json 中修改包名。
+   如果包名已存在，你需要在 packages/openapi-rest-admin/package.json 中修改包名。
 
 3. **更新包信息**
-   编辑 package.json 中的以下字段：
+   编辑 packages/openapi-rest-admin/package.json 中的以下字段：
    - `author`: 你的名字
    - `repository.url`: 你的 Git 仓库地址
    - `description`: 包描述
@@ -53,11 +53,10 @@ pnpm run publish:major
 
 1. ✅ 检查 npm 登录状态
 2. � 检测当前 registry（自动处理镜像源）
-3. �🔄 更新版本号
+3. 🔄 更新版本号，并提交、打标签
 4. 🧹 清理之前的构建
 5. 🔨 构建项目（standalone 模式）
-6. 📄 复制文档文件
-7. 📦 发布到 npm（自动使用官方源）
+6. 📦 发布到 npm（自动使用官方源）
 
 ## Registry 自动处理
 

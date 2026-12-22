@@ -33,26 +33,20 @@ We welcome contributions to OpenAPI Admin! This guide will help you get started 
 1. **Make your changes** following the existing code style
 2. **Test your changes**
    ```bash
-   pnpm run test
-   pnpm run typecheck
-   ```
-3. **Build the project** to ensure everything works
-   ```bash
-   pnpm run build
+   pnpm exec playwright install --only-shell chromium
+   pnpm verify
    ```
 
 ### Code Style
 
 - **TypeScript**: Use strict typing throughout
 - **React**: Follow React 19 best practices
-- **Prettier**: Code formatting is handled automatically
-- **ESLint**: Follow the existing linting rules
 - **Conventional Commits**: Use conventional commit messages
 
 ### Testing
 
 - Write tests for new features using Vitest
-- Run tests with `pnpm run test` or `pnpm run test:ui` for interactive testing
+- Run unit tests with `pnpm test` and end-to-end tests with `pnpm build && pnpm test:e2e`
 - Ensure all existing tests still pass
 
 ## 📝 Pull Request Guidelines
@@ -72,7 +66,7 @@ When reporting bugs, please include:
 - **Browser and version**
 - **OpenAPI specification** you're using (if relevant)
 - **Screenshots or error logs**
-- **Configuration details** (config.json or environment variables)
+- **Configuration details** (the options passed to `createAdminInterface`)
 
 ## 💡 Feature Requests
 
@@ -88,29 +82,20 @@ Before requesting a feature:
 Understanding the codebase:
 
 ```
-app/
-├── components/          # Reusable UI components
-│   ├── json-schema-ui/  # JSON schema form components
-│   ├── layout/          # Layout components
-│   ├── shared/          # Shared UI components
-│   └── ui/              # Base UI components
-├── hooks/               # React hooks
-├── lib/                 # Core libraries
-│   └── core/            # OpenAPI parsing and rendering
-├── pages/               # Page components
-├── routes/              # Route definitions
-└── types/               # TypeScript type definitions
-
-config/                  # Configuration types and defaults
-public/                  # Static assets and runtime config
-scripts/                 # Build and utility scripts
+packages/openapi-rest-admin/   # The product, published to npm
+├── app/                       # Interface, OpenAPI parsing, and API client
+└── index.js, index.d.ts       # The public entry
+apps/site/                     # The public site, which uses the published entry only
+e2e/                           # End-to-end tests of the site
+spec/                          # Product behavior and the project's lint rules
+docs/adr/                      # Architecture decisions
 ```
 
 ## 🚀 Release Process
 
 Releases are handled by maintainers:
 
-1. Features are merged into `main` branch
+1. Features are merged into the `master` branch
 2. Version is bumped following semantic versioning
 3. Release notes are generated from commit messages
 4. GitHub release is created with build artifacts
