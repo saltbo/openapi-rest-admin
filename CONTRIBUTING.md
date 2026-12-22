@@ -83,12 +83,16 @@ Understanding the codebase:
 
 ```
 packages/openapi-rest-admin/   # The product, published to npm
-├── app/                       # Interface, OpenAPI parsing, and API client
+├── src/app/                   # Mounting the admin and opening one service
+├── src/routes/                # The pages, which put features together
+├── src/features/              # Navigation, records, editing, connection, session, preferences
+├── src/shared/                # OpenAPI parsing, API client, and interface parts
 └── index.js, index.d.ts       # The public entry
 apps/site/                     # The public site, which uses the published entry only
 e2e/                           # End-to-end tests of the site
 spec/                          # Product behavior and the project's lint rules
 docs/adr/                      # Architecture decisions
+UX.md, DESIGN.md               # Interaction rules and visual design
 ```
 
 ## 🚀 Release Process

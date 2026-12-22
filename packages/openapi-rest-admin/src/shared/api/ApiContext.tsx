@@ -1,0 +1,39 @@
+import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from 'react';
+import type { OpenedApi } from './ApiSource';
+import { PathParamResolver } from './PathParamResolver';
+
+interface AdminApi extends OpenedApi {
+  version: number;
+  base: string;
+  pageOf(address: string): string;
+  addressOf(pathname: string): string;
+  knownValues: Map<string, string>;
+}
+
+const ApiContext = createContext<Omit<AdminApi, 'version'> | null>(null);
+
+export function ApiProvider({ api, base = '', children }: { api: OpenedApi; base?: string; children: ReactNode }) {
+  const value = useMemo(
+    () => ({
+      ...api,
+      base,
+      pageOf: (address: string) => `${base}/r${address.replace(/[{}]/g, encodeURIComponent)}`,
+      addressOf: (pathname: string) => pathname.slice(`${base}/r`.length),
+      knownValues: new Map<string, string>(),
+    }),
+    [api, base],
+  );
+  return <ApiContext value={value}>{children}</ApiContext>;
+}
+
+export function useApi(): AdminApi {
+  const api = useContext(ApiContext);
+  if (!api) throw new Error('useApi must be used within an ApiProvider');
+  const { connection } = api;
+  return { ...api, version: useSyncExternalStore(connection.subscribe, () => connection.version) };
+}
+
+export function missingValuesOf(template: string, address: string): string[] {
+  const values = PathParamResolver.extractPathParams(address, template);
+  return Object.keys(values).filter((name) => values[name] === `{${name}}`);
+}

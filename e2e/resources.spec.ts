@@ -5,7 +5,7 @@ test('an API document opens as an admin for its resources [spec: resources/opene
 
   await expect(page.getByRole('heading', { name: 'Bookstore', exact: true })).toBeVisible();
 
-  await page.getByRole('menuitem', { name: 'Books' }).click();
+  await page.getByRole('navigation', { name: 'Resources' }).getByRole('link', { name: 'Books' }).click();
   await expect(page.getByRole('cell', { name: 'Invisible Cities' })).toBeVisible();
 
   await page.goto('/r/books/3');

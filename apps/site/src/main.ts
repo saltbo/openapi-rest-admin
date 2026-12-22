@@ -1,5 +1,4 @@
 import { createAdminInterface, type RuntimeConfig } from 'openapi-rest-admin';
-import 'openapi-rest-admin/dist/assets/openapi-rest-admin.css';
 import { type Destination, showDataSource } from './features/data-source';
 
 interface AdminConfig extends RuntimeConfig {
@@ -23,10 +22,9 @@ const destinations: Destination[] = Object.entries({ '': home, ...samples }).map
   title: siteTitle,
   isCurrent: name === opened,
 }));
-showDataSource(document.querySelector('#data-source')!, simulated, destinations);
-
 if (simulated) {
   const { simulatedFetch } = await import('./features/simulation');
   options.fetch = simulatedFetch(options.openapiDocUrl, options.adapter);
 }
 createAdminInterface('#app', options);
+showDataSource(document.querySelector('#data-source')!, document.querySelector('#app')!, simulated, destinations);

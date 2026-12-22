@@ -1,0 +1,41 @@
+Feature: Browsing
+  A person finds a resource, narrows its records, and reads one of them in full. The address always says where they are.
+
+  @browsing/place-kept-in-the-address @e2e
+  Scenario: The place in a list survives a reload and the way back
+    Given a list that a person has filtered, sorted, and paged through
+    When they reload the page, or open a record and go back
+    Then the list has the same filter, order, and page
+
+  @browsing/record-in-full @e2e
+  Scenario: A record shows everything it holds and what belongs to it
+    Given a record with an object and a list inside it, and records of another resource under it
+    When a person opens the record
+    Then they see the values inside the object and the list
+    And they can go on to the records that belong to it
+
+  @browsing/read-only-offers-no-change @e2e
+  Scenario: Records that can only be read offer no change
+    Given a resource whose document has only operations that read
+    When a person opens its list and one of its records
+    Then nothing offers to add, edit, or delete
+
+  @browsing/values-no-list-gives @e2e
+  Scenario: A resource opens once the values of its address are given
+    Given a resource whose address needs values that no list in the API gives
+    When a person enters these values
+    Then the records at that address are shown
+    And the address of the page holds the values
+
+  @browsing/found-in-a-large-document @e2e
+  Scenario: Any resource of a very large document is found by search
+    Given a document with more than a thousand resources
+    When a person searches for one by name or address
+    Then they find it and can open it, also when it belongs to the records of another resource
+
+  @browsing/only-declared-ways-to-narrow @unit
+  Scenario: A list offers only the ways to narrow it that the document declares
+    Given a list whose document declares some query parameters
+    When the admin offers search, sorting, and filters
+    Then each of them is one of these parameters
+    And parameters for paging and for credentials are not among them

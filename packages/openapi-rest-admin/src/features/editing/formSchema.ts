@@ -1,0 +1,220 @@
+import type { RJSFSchema, UiSchema } from '@rjsf/utils';
+import type { ApiOperation, Resource, Schema } from '~/shared/api';
+
+type Raw = Record<string, any>;
+
+export interface FormDescription {
+  schema: RJSFSchema;
+  uiSchema: UiSchema;
+  fields: string[];
+}
+
+interface FormOptions {
+  fixed?: string[];
+}
+
+export const VARIANT = 'x-variant';
+
+const LONG_TEXT_LENGTH = 1000;
+const LONGEST_NAME = 60;
+const LONG_TEXT = ['description', 'content', 'body', 'text', 'notes', 'note', 'comment', 'message', 'bio', 'summary'];
+
+export function describeForm(operation: ApiOperation, resource: Resource, { fixed = [] }: FormOptions = {}): FormDescription {
+  const form = operation.requestBody?.form;
+  if (!form) return { schema: { type: 'object', properties: {} }, uiSchema: {}, fields: [] };
+  if (!form.properties) return { schema: writeSchema(form), uiSchema: describeField('', form), fields: [] };
+
+  const all = Object.entries(form.properties as Record<string, Schema>);
+  const shown = inOrder(all.filter(([name, field]) => !field.readOnly && !resource.hiddenFields.includes(name)), resource);
+  const names = shown.map(([name]) => name);
+  const { schema, uiSchema } = writeObject(form, shown);
+  for (const name of names.filter((candidate) => fixed.includes(candidate))) uiSchema[name] = { ...uiSchema[name], 'ui:readonly': true };
+  uiSchema['ui:globalOptions'] = { enableOptionalDataFieldForType: ['object', 'array'] };
+  return { schema, uiSchema, fields: names };
+}
+
+export function describesNoFields({ schema, fields }: FormDescription): boolean {
+  return fields.length === 0 && schema.type === 'object' && !schema.additionalProperties && !schema.oneOf && !schema.anyOf;
+}
+
+export function acceptedPart(operation: ApiOperation, record: Raw): Raw {
+  const form = operation.requestBody?.form;
+  return form?.properties ? (writablePart(record, form) as Raw) : record;
+}
+
+export function changedPart(operation: ApiOperation, before: Raw, after: Raw): Raw {
+  const cleared = operation.requestBody?.mediaType.startsWith('application/x-www-form-urlencoded') ? '' : null;
+  const names = new Set([...Object.keys(before), ...Object.keys(after)]);
+  const changed = [...names].filter((name) => JSON.stringify(before[name]) !== JSON.stringify(after[name]));
+  return Object.fromEntries(changed.map((name) => [name, after[name] === undefined ? cleared : after[name]]));
+}
+
+function writablePart(value: unknown, schema: Schema): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const variant = closestVariant(value, schema);
+  if (variant) return writablePart(value, variant);
+  if (Array.isArray(value)) return value.map((item) => writablePart(item, ((schema as Raw).items ?? {}) as Schema));
+  const others = typeof schema.additionalProperties === 'object' ? (schema.additionalProperties as Schema) : undefined;
+  if (!schema.properties && !others) return value;
+  const properties = (schema.properties ?? {}) as Record<string, Schema>;
+  const isWritable = (name: string, inner: unknown) => {
+    const field = properties[name] ?? others;
+    if (!field) return Boolean(schema.additionalProperties);
+    return !field.readOnly && inner !== undefined && (inner !== null || Boolean(field.nullable) || isUndescribed(field));
+  };
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([name, inner]) => isWritable(name, inner))
+      .map(([name, inner]) => [name, writablePart(inner, properties[name] ?? others ?? {})]),
+  );
+}
+
+function closestVariant(value: object, schema: Schema): Schema | undefined {
+  if (schema.properties) return undefined;
+  const type = Array.isArray(value) ? 'array' : 'object';
+  const variants = variantsOf([...(schema.anyOf ?? []), ...(schema.oneOf ?? [])] as Schema[]).filter((variant) => variant.type === type);
+  const known = (variant: Schema) => Object.keys(value).filter((name) => name in (variant.properties ?? {})).length;
+  return variants.sort((a, b) => known(b) - known(a))[0];
+}
+
+function inOrder(fields: [string, Schema][], { fields: shown, schema }: Resource): [string, Schema][] {
+  const isOrdered = shown.some(({ name }) => 'x-order' in (schema.properties?.[name] ?? {}));
+  const placeOf = ([name, field]: [string, Schema]) => {
+    const place = shown.findIndex((candidate) => candidate.name === name);
+    if (isOrdered) return place < 0 ? shown.length : place;
+    return Number((field as Raw)['x-order'] ?? 0);
+  };
+  return [...fields].sort((a, b) => placeOf(a) - placeOf(b));
+}
+
+function writeObject(source: Schema, fields: [string, Schema][]): { schema: RJSFSchema; uiSchema: UiSchema } {
+  const names = fields.map(([name]) => name);
+  const schema = {
+    ...writeKeywords(source),
+    type: 'object',
+    properties: Object.fromEntries(fields.map(([name, field]) => [name, writeSchema(field, name)])),
+    required: (source.required ?? []).filter((name) => names.includes(name)),
+  } as RJSFSchema;
+  delete schema.title;
+  delete schema.description;
+  return { schema, uiSchema: Object.fromEntries(fields.map(([name, field]) => [name, describeField(name, field)])) };
+}
+
+function writeSchema(declared: Schema, name?: string): RJSFSchema {
+  const source = simplified(declared);
+  const nullable = source.nullable && source.type;
+  const base: Raw = writeKeywords(source);
+  if (name) base.title = name;
+  if (isUndescribed(source)) {
+    delete base.type;
+    return base;
+  }
+  if (source.properties) {
+    const writable = Object.entries(source.properties as Record<string, Schema>).filter(([, field]) => !field.readOnly);
+    base.properties = Object.fromEntries(writable.map(([key, field]) => [key, writeSchema(field, key)]));
+    base.required = (source.required ?? []).filter((key) => writable.some(([other]) => other === key));
+    if (writable.length === 0) delete base.properties;
+  }
+  if (source.format === 'binary') base.type = ['string', 'object'];
+  if (source.type === 'array') base.items = writeSchema((source.items ?? {}) as Schema);
+  if (typeof source.additionalProperties === 'object') base.additionalProperties = writeSchema(source.additionalProperties as Schema);
+  else if (source.additionalProperties !== true) delete base.additionalProperties;
+  for (const keyword of ['anyOf', 'oneOf'] as const) {
+    if (source[keyword]) base[keyword] = writeVariants(source, variantsOf(source[keyword] as Schema[]), name);
+  }
+  if (nullable) base.type = [source.type, 'null'];
+  if (nullable && base.enum && !base.enum.includes(null)) base.enum = [...base.enum, null];
+  return base as RJSFSchema;
+}
+
+function writeVariants(source: Schema, variants: Schema[], name = ''): RJSFSchema[] {
+  const names = [
+    variants.map(({ title }) => title),
+    variants.map(({ enum: choices }) => (choices?.length === 1 ? String(choices[0]) : undefined)),
+    variants.map(({ type, enum: choices }) => (choices?.length === 1 ? undefined : (type as string | undefined))),
+    variants.map(({ description }) => (description && description.length <= LONGEST_NAME ? description : undefined)),
+  ];
+  const nameAt = (place: number) => names.find((given) => given[place] && given.filter((other) => other === given[place]).length === 1)?.[place];
+  const isGroup = variants.every((variant) => variant.type === 'object' || variant.type === 'array');
+  const labelledInside = source.type !== 'object' && source.type !== 'array';
+  return variants.map((variant, index) => ({
+    ...writeSchema(variant),
+    title: nameAt(index),
+    ...(labelledInside && { [VARIANT]: isGroup ? name : '' }),
+  }));
+}
+
+function simplified(source: Schema): Schema {
+  if (source.enum && !source.type) {
+    const types = [...new Set(source.enum.map((value) => typeof value))];
+    return types.length === 1 && ['string', 'number', 'boolean'].includes(types[0]) ? ({ ...source, type: types[0] } as Schema) : source;
+  }
+  const { anyOf, oneOf, ...rest } = source as Raw;
+  if (!(anyOf ?? oneOf) || (anyOf && oneOf) || rest.type || rest.properties) return source;
+  const variants = variantsOf(anyOf ?? oneOf);
+  if (variants.length === 1) return simplified({ ...variants[0], ...rest });
+  const isChoice = variants.every((variant) => variant.enum && variant.type === variants[0].type);
+  return isChoice ? simplified({ ...rest, type: variants[0].type, enum: [...new Set(variants.flatMap((variant) => variant.enum!))] } as Schema) : source;
+}
+
+function variantsOf(variants: Schema[]): Schema[] {
+  const flat = variants.flatMap((variant) => {
+    const { anyOf, oneOf, title: _, description: __, ...rest } = variant as Raw;
+    const inner = anyOf ?? oneOf;
+    return inner && Object.keys(rest).length === 0 ? variantsOf(inner) : [variant];
+  });
+  return [...new Map(flat.map((variant) => [JSON.stringify({ ...variant, title: undefined, description: undefined }), variant])).values()];
+}
+
+function writeKeywords(source: Schema): Raw {
+  const { nullable: _, example: __, xml: ___, externalDocs: ____, deprecated: _____, ...keywords } = source as Raw;
+  for (const [limit, flag] of [['minimum', 'exclusiveMinimum'], ['maximum', 'exclusiveMaximum']]) {
+    if (keywords[flag] === true) {
+      keywords[flag] = keywords[limit];
+      delete keywords[limit];
+    } else if (keywords[flag] === false) delete keywords[flag];
+  }
+  if (keywords.format && !KNOWN_FORMATS.includes(keywords.format)) delete keywords.format;
+  if (keywords.pattern && !isPattern(keywords.pattern)) delete keywords.pattern;
+  return keywords;
+}
+
+const KNOWN_FORMATS = ['date', 'date-time', 'time', 'email', 'uri', 'uuid', 'ipv4', 'ipv6', 'hostname', 'password', 'binary', 'byte'];
+
+function isPattern(pattern: string): boolean {
+  try {
+    new RegExp(pattern, 'u');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function describeField(name: string, declared: Schema): UiSchema {
+  const source = simplified(declared);
+  const ui: UiSchema = {};
+  if (isUndescribed(source)) return { 'ui:field': 'JsonField' };
+  if (source.nullable) ui['ui:emptyValue'] = null;
+  if (source.type === 'boolean') ui['ui:widget'] = 'CheckboxWidget';
+  else if (source.format === 'password') ui['ui:widget'] = 'password';
+  else if (source.format === 'binary') ui['ui:widget'] = 'BinaryWidget';
+  else if (source.type === 'string' && !source.enum && !source.format && ((source.maxLength ?? 0) >= LONG_TEXT_LENGTH || LONG_TEXT.includes(name.toLowerCase()))) {
+    ui['ui:widget'] = 'textarea';
+  }
+  if (source.properties) {
+    for (const [key, field] of Object.entries(source.properties as Record<string, Schema>)) ui[key] = describeField(key, field);
+  }
+  if (typeof source.additionalProperties === 'object') ui.additionalProperties = describeField('', source.additionalProperties as Schema);
+  for (const keyword of ['anyOf', 'oneOf'] as const) {
+    if (source[keyword]) ui[keyword] = variantsOf(source[keyword] as Schema[]).map((variant) => describeField(name, variant));
+  }
+  if (source.type === 'array' && source.items) ui.items = describeField('', source.items as Schema);
+  return ui;
+}
+
+function isUndescribed(source: Schema): boolean {
+  if (source.enum || source.anyOf || source.oneOf) return false;
+  if (!source.type) return !source.properties;
+  if (source.type === 'array') return !source.items;
+  return source.type === 'object' && !source.properties && !source.additionalProperties;
+}

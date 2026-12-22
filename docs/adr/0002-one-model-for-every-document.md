@@ -9,7 +9,7 @@ OpenAPI 2.0, 3.0, 3.1, and 3.2 say the same things in different ways: where a re
 
 ## Decision
 
-The kernel in `packages/openapi-rest-admin/app/lib/core/openapi` has two layers. The first upgrades a document of any version to the 3.1 form and turns it into operations. The second infers resources from those operations by the [conventions](../../spec/README.md#conventions), and never sees a version.
+The kernel in `packages/openapi-rest-admin/src/shared/api/openapi` has two layers. The first upgrades a document of any version to the 3.1 form and turns it into operations. The second infers resources from those operations by the [conventions](../../spec/README.md#conventions), and never sees a version.
 
 Definitions are resolved one level at a time, when something asks, and each result is kept. Only the record of a resource that someone opens is expanded, three levels deep.
 

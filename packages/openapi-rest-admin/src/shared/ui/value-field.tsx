@@ -1,0 +1,112 @@
+import { useId } from 'react';
+import type { Schema } from '~/shared/api';
+import { useText } from '~/shared/lib/language';
+import { Checkbox } from './checkbox';
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from './field';
+import { Input } from './input';
+import { NativeSelect, NativeSelectOption } from './native-select';
+import { Textarea } from './textarea';
+
+export type FieldText = string | string[];
+
+export interface ValueFieldProps {
+  name: string;
+  schema: Schema;
+  description?: string;
+  required?: boolean;
+  value: FieldText;
+  problem?: string;
+  onChange: (value: FieldText) => void;
+}
+
+const itemsOf = (schema: Schema) => (schema.type === 'array' ? (schema.items as Schema | undefined) : undefined);
+const isJson = (schema: Schema) => schema.type === 'object';
+
+export function readFieldText(schema: Schema, text: FieldText): unknown {
+  if (Array.isArray(text)) return text.map((item) => item.trim()).filter(Boolean);
+  return isJson(schema) ? JSON.parse(text) : text.trim();
+}
+
+export function writeFieldText(schema: Schema, value: unknown): FieldText {
+  if (schema.type === 'array') return value === undefined || value === null ? [] : [value].flat().map(String);
+  if (value === undefined || value === null) return '';
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
+export function isFieldEmpty(text: FieldText | undefined): boolean {
+  return text === undefined || [text].flat().every((item) => item.trim() === '');
+}
+
+export function ValueField({ name, schema, description, required = false, value, problem, onChange }: ValueFieldProps) {
+  const id = useId();
+  const t = useText();
+  const items = itemsOf(schema);
+  const choices = (items ?? schema).enum ?? (schema.type === 'boolean' ? [true, false] : undefined);
+  const hint = [description, schema.type === 'array' && !choices && t.oneValuePerLine, isJson(schema) && t.jsonHint].filter(Boolean).join(' ');
+  const shared = {
+    id,
+    'aria-invalid': problem ? true : undefined,
+    'aria-required': required || undefined,
+    'aria-describedby': hint || problem ? `${id}-hint` : undefined,
+  };
+
+  if (items && choices) {
+    const chosen = [value].flat();
+    return (
+      <FieldSet aria-describedby={shared['aria-describedby']}>
+        <FieldLegend variant="label">{name}</FieldLegend>
+        {choices.map(String).map((choice) => (
+          <Field key={choice} orientation="horizontal">
+            <Checkbox
+              id={`${id}-${choice}`}
+              checked={chosen.includes(choice)}
+              onCheckedChange={(checked) => onChange(checked ? [...chosen, choice] : chosen.filter((other) => other !== choice))}
+            />
+            <FieldLabel htmlFor={`${id}-${choice}`} className="font-normal">
+              {choice}
+            </FieldLabel>
+          </Field>
+        ))}
+        <Hint id={`${id}-hint`} hint={hint} problem={problem} />
+      </FieldSet>
+    );
+  }
+
+  return (
+    <Field data-invalid={problem ? true : undefined}>
+      <FieldLabel htmlFor={id}>{name}</FieldLabel>
+      {choices ? (
+        <NativeSelect {...shared} className="w-full" value={String(value)} onChange={(event) => onChange(event.target.value)}>
+          <NativeSelectOption value="">{t.notChosen}</NativeSelectOption>
+          {choices.map(String).map((choice) => (
+            <NativeSelectOption key={choice} value={choice}>
+              {choice}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      ) : schema.type === 'array' ? (
+        <Textarea {...shared} rows={3} value={[value].flat().join('\n')} onChange={(event) => onChange(event.target.value === '' ? [] : event.target.value.split('\n'))} />
+      ) : isJson(schema) ? (
+        <Textarea {...shared} rows={3} className="font-mono" value={String(value)} onChange={(event) => onChange(event.target.value)} />
+      ) : (
+        <Input {...shared} type={inputTypeOf(schema)} step="any" autoComplete="off" value={String(value)} onChange={(event) => onChange(event.target.value)} />
+      )}
+      <Hint id={`${id}-hint`} hint={hint} problem={problem} />
+    </Field>
+  );
+}
+
+function Hint({ id, hint, problem }: { id: string; hint: string; problem?: string }) {
+  if (!hint && !problem) return null;
+  return (
+    <FieldContent id={id}>
+      {hint && <FieldDescription>{hint}</FieldDescription>}
+      {problem && <FieldError>{problem}</FieldError>}
+    </FieldContent>
+  );
+}
+
+function inputTypeOf({ type, format }: Schema): string {
+  if (type === 'integer' || type === 'number') return 'number';
+  return format === 'date' ? 'date' : 'text';
+}

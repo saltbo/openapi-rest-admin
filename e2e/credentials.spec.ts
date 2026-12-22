@@ -10,7 +10,7 @@ const traces = (page: Page) =>
 
 const signIn = async (page: Page) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 };
 
 test('a signed-in session keeps its credentials out of the console [spec: credentials/session-stays-out-of-the-console]', async ({ page }) => {
@@ -20,7 +20,7 @@ test('a signed-in session keeps its credentials out of the console [spec: creden
   await expect(page.getByText('Ada Lovelace')).toBeVisible();
 
   const listed = page.waitForRequest('**/api/books?**');
-  await page.getByRole('menuitem', { name: 'Books' }).click();
+  await page.getByRole('navigation', { name: 'Resources' }).getByRole('link', { name: 'Books' }).click();
   expect((await listed).headers().authorization).toBe(`Bearer ${credentials.accessToken}`);
   await expect(page.getByRole('cell', { name: 'Invisible Cities' })).toBeVisible();
 
@@ -31,7 +31,7 @@ test('a refused sign-in keeps its credentials out of the console [spec: credenti
   const output = await recordConsole(page);
   await useIdentityProvider(page, 'refuses');
   await signIn(page);
-  await expect(page.getByText('Authentication Error')).toBeVisible();
+  await expect(page.getByText('The sign-in did not work')).toBeVisible();
 
   expect(output()).toContain('invalid_grant');
   for (const secret of secrets) expect(output()).not.toMatch(secret);
@@ -50,7 +50,7 @@ test('a reload resumes a session that was never stored [spec: credentials/reload
   expect((await listed).headers().authorization).toBe(`Bearer ${credentials.accessToken}`);
   await page.getByRole('button', { name: 'Ada Lovelace' }).click();
   const signedOut = page.waitForRequest('https://identity.example.test/logout**');
-  await page.getByRole('menuitem', { name: 'Logout' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   expect((await signedOut).url()).toBe('https://identity.example.test/logout?client_id=site');
 });
 

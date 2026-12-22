@@ -370,7 +370,7 @@ it('is reached under an address that needs encoding [spec: simulation/paged-as-d
 
 it('manages the records an adapter describes [spec: simulation/kept-as-entered]', async () => {
   const text = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-  const document = JSON.parse(text('../../../../../../packages/openapi-rest-admin/app/lib/core/openapi/__tests__/fixtures/petstore3.json'));
+  const document = JSON.parse(text('../../../../../../packages/openapi-rest-admin/src/shared/api/openapi/__tests__/fixtures/petstore3.json'));
   const { call } = await open(document.paths, { ...document, adapter: JSON.parse(text('../../../../../../example/adapters/petstore3.json')) });
   const base = 'https://example.com/api/v3';
   const [pet] = (await call('GET', `${base}/pet/findByStatus?status=available`)).body;

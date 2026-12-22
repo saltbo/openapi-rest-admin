@@ -1,5 +1,4 @@
 # Source files
-app/
 src/
 *.ts
 *.tsx
@@ -10,11 +9,9 @@ vite.config.ts
 vitest.config.ts
 vitest.setup.ts
 tsconfig.json
-tailwind.config.js
 
 # Development files
 .env
-.env.example
 .env.*
 scripts/
 docs/

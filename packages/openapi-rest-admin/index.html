@@ -3,10 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OpenAPI Admin</title>
+    <title>OpenAPI REST Admin</title>
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/app/main.tsx"></script>
+  <body style="margin: 0">
+    <div id="app"></div>
+    <script type="module">
+      import { createAdminInterface } from '/src/app/embed.tsx';
+      const openapiDocUrl = new URLSearchParams(location.search).get('document') ?? 'https://petstore3.swagger.io/api/v3/openapi.json';
+      createAdminInterface('#app', { openapiDocUrl });
+    </script>
   </body>
 </html>

@@ -1,12 +1,14 @@
 import './data-source.css';
 
+const HALF = 0.5;
+
 export interface Destination {
   path: string;
   title: string;
   isCurrent: boolean;
 }
 
-export function showDataSource(bar: HTMLElement, isSimulated: boolean, destinations: Destination[]): void {
+export function showDataSource(bar: HTMLElement, admin: HTMLElement, isSimulated: boolean, destinations: Destination[]): void {
   bar.dataset.simulated = String(isSimulated);
   const label = document.createElement('strong');
   label.textContent = isSimulated ? '模拟数据' : '真实 API';
@@ -17,9 +19,25 @@ export function showDataSource(bar: HTMLElement, isSimulated: boolean, destinati
   const mark = document.createElement('div');
   mark.id = 'data-source-mark';
   mark.role = 'note';
+  mark.ariaLive = 'polite';
   mark.dataset.simulated = bar.dataset.simulated;
   mark.textContent = label.textContent;
+  mark.hidden = true;
   document.body.append(mark);
+  markWhileCovered(bar, admin, mark);
+}
+
+function markWhileCovered(bar: HTMLElement, admin: HTMLElement, mark: HTMLElement): void {
+  const surface = admin.firstElementChild!.shadowRoot!;
+  let isInView = true;
+  const update = () => {
+    mark.hidden = isInView && !surface.querySelector('[role=dialog], [role=alertdialog]');
+  };
+  new MutationObserver(update).observe(surface, { childList: true, subtree: true });
+  new IntersectionObserver(([entry]) => {
+    isInView = entry.intersectionRatio >= HALF;
+    update();
+  }, { threshold: HALF }).observe(bar);
 }
 
 function linksTo(destinations: Destination[]): HTMLElement {

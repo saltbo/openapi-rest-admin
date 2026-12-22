@@ -5,7 +5,7 @@
   "packageManager": "pnpm@10.30.2",
   "scripts": {
     "dev": "pnpm build && pnpm --dir apps/site exec wrangler dev",
-    "build": "pnpm --filter openapi-rest-admin build:standalone && pnpm --filter site build",
+    "build": "pnpm --filter openapi-rest-admin build && pnpm --filter site build",
     "typecheck": "pnpm -r typecheck && tsc -p e2e",
     "test": "pnpm -r test",
     "test:e2e": "playwright test",

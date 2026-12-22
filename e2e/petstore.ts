@@ -37,7 +37,7 @@ function answer(route: Route, pets: Pet[]) {
 
   if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
   if (call === 'GET /openapi.json') {
-    return route.fulfill({ headers, body: read('../packages/openapi-rest-admin/app/lib/core/openapi/__tests__/fixtures/petstore3.json') });
+    return route.fulfill({ headers, body: read('../packages/openapi-rest-admin/src/shared/api/openapi/__tests__/fixtures/petstore3.json') });
   }
   if (call === 'GET /pet/findByStatus') {
     const status = searchParams.get('status');

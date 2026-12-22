@@ -10,7 +10,6 @@ npm install openapi-rest-admin
 
 ```javascript
 import { createAdminInterface } from 'openapi-rest-admin';
-import 'openapi-rest-admin/dist/assets/openapi-rest-admin.css';
 
 createAdminInterface('#app', {
   openapiDocUrl: 'https://api.example.com/openapi.json',
@@ -21,7 +20,6 @@ createAdminInterface('#app', {
 With a script tag:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/openapi-rest-admin/dist/assets/openapi-rest-admin.css" />
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/openapi-rest-admin/dist/assets/openapi-rest-admin.js"></script>
 <script>

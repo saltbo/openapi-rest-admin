@@ -5,7 +5,6 @@
   [![React Router](https://img.shields.io/badge/React%20Router-v7-blue.svg)](https://reactrouter.com/)
   [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
   [![React](https://img.shields.io/badge/React-19.1-blue.svg)](https://reactjs.org/)
-  [![Ant Design](https://img.shields.io/badge/Ant%20Design-5.26-red.svg)](https://ant.design/)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
   <img src="docs/snapshots/home.png" alt="OpenAPI Admin Dashboard" width="100%" />
@@ -22,10 +21,7 @@ Embed it in one service as that service's admin, or deploy it once as a console 
 ```html
 <!DOCTYPE html>
 <html>
-  <head>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/openapi-rest-admin/dist/assets/openapi-rest-admin.css" />
-  </head>
-  <body>
+  <body style="margin: 0">
     <div id="app"></div>
     <script src="https://cdn.jsdelivr.net/npm/openapi-rest-admin/dist/assets/openapi-rest-admin.js"></script>
     <script>
@@ -55,7 +51,7 @@ This serves the site in `apps/site`, an admin for a small read-only bookstore AP
 
 [example/simple-rest-server](example/simple-rest-server) is an API with full create, read, update, and delete to try the admin against. Its document is at `http://localhost:3000/openapi.json`.
 
-To work on the package itself with hot reload, copy `packages/openapi-rest-admin/.env.example` to `.env` beside it, set `VITE_OPENAPI_DOC_URL`, and run `pnpm --filter openapi-rest-admin dev`.
+To work on the package itself with hot reload, run `pnpm --filter openapi-rest-admin dev` and add the address of your document to the page as `?document=`.
 
 ## 🔧 Supported OpenAPI Features
 
@@ -92,8 +88,9 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 ## 🙏 Acknowledgments
 
-- [React Router v7](https://reactrouter.com/) - Routing and SSR
-- [Ant Design](https://ant.design/) - UI components
+- [React Router v7](https://reactrouter.com/) - Routing
+- [shadcn/ui](https://ui.shadcn.com/) - UI components
+- [react-jsonschema-form](https://github.com/rjsf-team/react-jsonschema-form) - Forms from schemas
 - [@scalar/openapi-upgrader](https://github.com/scalar/scalar) - Reading every OpenAPI version
 
 ---

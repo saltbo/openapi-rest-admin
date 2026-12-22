@@ -1,21 +1,17 @@
 #data-source {
-  position: sticky;
-  top: 0;
-  z-index: 10;
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 12px;
   min-height: 36px;
-  padding: 4px 24px;
+  padding: 4px 20px;
   background: #e8f3ec;
   color: #14532d;
   font: 14px/1.5 system-ui, sans-serif;
 }
 
 #data-source-mark {
-  display: none;
   position: fixed;
   bottom: 12px;
   left: 12px;
@@ -29,8 +25,15 @@
   pointer-events: none;
 }
 
-body:has([role='dialog']) #data-source-mark {
-  display: block;
+#data-source-mark[hidden] {
+  display: none;
+}
+
+@media (width < 640px) {
+  #data-source-mark {
+    right: 12px;
+    left: auto;
+  }
 }
 
 #data-source[data-simulated='true'],
