@@ -13,6 +13,7 @@ Feature: Simulated data
     Given a visitor on any page of the site
     When they open an API that is simulated, or one that is not
     Then the site says which of the two they see
+    And it still says so while a form covers the page
 
   @simulation/reload-starts-over @unit
   Scenario: A reload brings the first records back

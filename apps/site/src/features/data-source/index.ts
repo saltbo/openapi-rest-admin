@@ -13,6 +13,13 @@ export function showDataSource(bar: HTMLElement, isSimulated: boolean, destinati
   const explanation = document.createElement('span');
   explanation.textContent = isSimulated ? '改动只在本页有效，刷新后恢复' : '请求会发往这个 API 的服务器';
   bar.replaceChildren(label, explanation, ...(destinations.length > 1 ? [linksTo(destinations)] : []));
+
+  const mark = document.createElement('div');
+  mark.id = 'data-source-mark';
+  mark.role = 'note';
+  mark.dataset.simulated = bar.dataset.simulated;
+  mark.textContent = label.textContent;
+  document.body.append(mark);
 }
 
 function linksTo(destinations: Destination[]): HTMLElement {

@@ -14,7 +14,27 @@
   font: 14px/1.5 system-ui, sans-serif;
 }
 
-#data-source[data-simulated='true'] {
+#data-source-mark {
+  display: none;
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  z-index: 2147483647;
+  padding: 4px 12px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: #e8f3ec;
+  color: #14532d;
+  font: 600 14px/1.5 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+body:has([role='dialog']) #data-source-mark {
+  display: block;
+}
+
+#data-source[data-simulated='true'],
+#data-source-mark[data-simulated='true'] {
   background: #fdf0d5;
   color: #713f12;
 }

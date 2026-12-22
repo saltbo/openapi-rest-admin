@@ -50,4 +50,11 @@ test('the site says whether its data is simulated or real [spec: simulation/says
   await expect(page.getByText('customer-3').first()).toBeVisible();
   await expect(source).toContainText('模拟数据');
   await expect(source).not.toContainText('真实 API');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/stripe/r/v1/customers');
+  await page.getByRole('button', { name: '添加新项' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const mark = page.getByRole('note').filter({ hasText: '模拟数据' });
+  await expect(mark).toBeInViewport({ ratio: 1 });
 });
