@@ -1,6 +1,21 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
+  "leaveOut": {
+    "/zones/*/rate_limits*": "The API has closed it: it answers 410 Gone. Use the rulesets instead.",
+    "/zones/*/firewall/rules*": "The API has closed it: it answers 410 Gone. Use the rulesets instead.",
+    "/zones/*/firewall/waf/overrides*": "The API has closed it: it answers 410 Gone. Use the rulesets instead.",
+    "/live": "It returns only a success message after a liveness check, so there is nothing in it to manage.",
+    "/ready": "It returns only a success message after a readiness check, so there is nothing in it to manage.",
+    "/signed-url": "The document calls it an internal route for testing signed URLs.",
+    "/internal/submit": "The document calls it an internal route for testing URL submissions.",
+    "/feedback/*": "It sends feedback about Cloudflare to its team, and returns a prompt for a coding agent. It manages nothing in an account.",
+    "/produce": "It appends records to a stream at the stream's own address, as a worker does. It is not a page to manage.",
+    "/subscriptions/*/consume": "It leases the next batch of records of a stream at the stream's own address, as a worker does. It is not a page to manage.",
+    "/subscriptions/*/batches/*": "It confirms, returns, or extends the lease of a batch of stream records, as a worker does. It is not a page to manage.",
+    "/pages/assets/*": "These are the steps of Pages Direct Upload, which sends the files of a deployment with a short-lived token.",
+    "/accounts/*/browser-*/devtools/browser/*/json*": "They expose the Chrome DevTools Protocol of a remote browser session, which a script drives. They are not a page to manage."
+  },
   "resources": {
     "/zones": {
       "actions": {
@@ -11,52 +26,26 @@
       "fields": { "order": ["id", "name", "status", "type", "paused", "created_on"] }
     },
     "/zones/{zone_id}/dns_records": {
-      "fields": { "order": ["id", "type", "name", "content", "ttl", "proxied"] },
-      "actions": {
-        "batch": { "title": "Run batch DNS record changes" },
-        "scan": { "title": "Scan and add DNS records" }
-      }
+      "title": "DNS records",
+      "actions": { "batch": { "title": "Run batch DNS record changes" }, "scan": { "title": "Scan and add DNS records" } },
+      "fields": { "order": ["id", "type", "name", "content", "ttl", "proxied"] }
     },
-    "/accounts/{account_id}/addressing/address_maps": {
-      "actions": { "DELETE {address_map_id}/ips": { "reachesAll": false }, "DELETE {address_map_id}/zones": { "reachesAll": false } }
-    },
-    "/zones/{zone_id}/pagerules": { "fields": { "order": ["id", "status", "priority", "targets", "actions"] } },
-    "/zones/{zone_id}/workers/routes": { "fields": { "order": ["id", "pattern", "script"] } },
-    "/zones/{zone_id}/firewall/rules": {
-      "fields": { "order": ["id", "description", "action", "paused", "priority"] },
-      "actions": {
-        "put": { "reachesAll": false },
-        "delete": { "reachesAll": false }
-      }
-    },
+    "/accounts/{account_id}/addressing/address_maps": { "actions": { "DELETE {address_map_id}/ips": { "reachesAll": false }, "DELETE {address_map_id}/zones": { "reachesAll": false } } },
+    "/zones/{zone_id}/pagerules": { "title": "Page rules", "fields": { "order": ["id", "status", "priority", "targets", "actions"] } },
     "/zones/{zone_id}/rulesets": {
-      "pagination": {
-        "style": "cursor",
-        "parameter": "cursor",
-        "sizeParameter": "per_page",
-        "nextAt": ["result_info", "cursors", "after"]
-      },
+      "pagination": { "style": "cursor", "parameter": "cursor", "sizeParameter": "per_page", "nextAt": ["result_info", "cursors", "after"] },
       "fields": { "order": ["id", "name", "kind", "phase", "version", "last_updated"] }
     },
     "/accounts": {
-      "actions": {
-        "client-secret": { "title": "Create a setup intent" },
-        "move": { "title": "Move to an organization" },
-        "PUT {account_id}/builds/repos/connections": { "reachesAll": false }
-      },
+      "actions": { "client-secret": { "title": "Create a setup intent" }, "move": { "title": "Move to an organization" }, "PUT {account_id}/builds/repos/connections": { "reachesAll": false } },
       "fields": { "order": ["id", "name", "type", "created_on"] }
     },
     "/accounts/{account_id}/members": { "fields": { "order": ["id", "user", "status", "roles"] } },
     "/accounts/{account_id}/rulesets": {
-      "pagination": {
-        "style": "cursor",
-        "parameter": "cursor",
-        "sizeParameter": "per_page",
-        "nextAt": ["result_info", "cursors", "after"]
-      },
+      "pagination": { "style": "cursor", "parameter": "cursor", "sizeParameter": "per_page", "nextAt": ["result_info", "cursors", "after"] },
       "fields": { "order": ["id", "name", "kind", "phase", "version", "last_updated"] }
     },
-    "/accounts/{account_id}/workers/scripts": { "identifier": "id", "operations": { "read": null }, "fields": { "order": ["id", "modified_on", "created_on", "usage_model", "compatibility_date"] } },
+    "/accounts/{account_id}/workers/scripts": { "identifier": "id", "fields": { "order": ["id", "modified_on", "created_on", "usage_model", "compatibility_date"] } },
     "/accounts/{account_id}/storage/kv/namespaces": { "fields": { "order": ["id", "title"] } },
     "/accounts/{account_id}/r2/buckets": { "fields": { "order": ["name", "location", "storage_class", "creation_date"] } },
     "/accounts/{account_id}/d1/database": {
@@ -70,6 +59,7 @@
       "fields": { "order": ["uuid", "name", "version", "num_tables", "file_size", "created_at"] }
     },
     "/accounts/{account_id}/cfd_tunnel": {
+      "title": "Cloudflare Tunnels",
       "actions": { "management": { "title": "Get a management token" } },
       "fields": { "order": ["id", "name", "status", "tun_type", "created_at"] }
     },
@@ -86,36 +76,37 @@
     "/accounts/{account_id}/secrets_store/stores/{store_id}/secrets": { "actions": { "delete": { "reachesAll": false } } },
     "/accounts/{account_id}/workers/dispatch/namespaces/{dispatch_namespace}/scripts/{script_name}/secrets": { "actions": { "put": { "reachesAll": false } } },
     "/accounts/{account_id}/workers/scripts/{script_name}/secrets": { "actions": { "put": { "reachesAll": false } } },
-    "/accounts/{account_id}/workers/domains": { "actions": { "put": { "reachesAll": false } } },
+    "/accounts/{account_id}/workers/domains": { "actions": { "put": { "reachesAll": false } }, "fields": { "order": ["id", "hostname", "service", "environment", "zone_name"] } },
     "/accounts/{account_id}/queues/{queue_id}/purge": { "actions": { "post": { "reachesAll": true } } },
-    "/accounts/{account_id}/queues": { "actions": { "POST {queue_id}/messages/ack": { "title": "Acknowledge or retry messages" }, "POST {queue_id}/messages/preview/ack": { "title": "Delete previewed messages" } } },
+    "/accounts/{account_id}/queues": {
+      "actions": { "POST {queue_id}/messages/ack": { "title": "Acknowledge or retry messages" }, "POST {queue_id}/messages/preview/ack": { "title": "Delete previewed messages" } },
+      "fields": { "order": ["queue_id", "queue_name", "created_on", "consumers_total_count", "producers_total_count"] }
+    },
     "/accounts/{account_id}/intel/indicator-feeds": { "actions": { "snapshot": { "title": "Update feed data" } } },
     "/accounts/{account_id}/intel/attack-surface-report/issues": { "actions": { "dismiss": { "title": "Archive insight" } } },
     "/accounts/{account_id}/security-center/insights": { "actions": { "dismiss": { "title": "Archive insight" }, "classification": { "title": "Change insight classification" } } },
     "/accounts/{account_id}/r2-catalog/{bucket_name}": { "actions": { "enable": { "title": "Enable R2 catalog" } } },
-    "/accounts/{account_id}/media/live_inputs": { "actions": { "disable": { "title": "Disable live input" }, "enable": { "title": "Enable live input" }, "rotate_keys": { "title": "Rotate live input keys" } } },
-    "/accounts/{account_id}/stream/live_inputs": { "actions": { "disable": { "title": "Disable live input" }, "enable": { "title": "Enable live input" }, "rotate_keys": { "title": "Rotate live input keys" } } },
+    "/accounts/{account_id}/media/live_inputs": {
+      "identifier": "uid",
+      "actions": { "disable": { "title": "Disable live input" }, "enable": { "title": "Enable live input" }, "rotate_keys": { "title": "Rotate live input keys" } }
+    },
+    "/accounts/{account_id}/stream/live_inputs": {
+      "identifier": "uid",
+      "actions": { "disable": { "title": "Disable live input" }, "enable": { "title": "Enable live input" }, "rotate_keys": { "title": "Rotate live input keys" } }
+    },
     "/accounts/{account_id}/pages/projects/{project_name}/deployments": { "actions": { "retry": { "title": "Retry deployment" }, "rollback": { "title": "Roll back to this deployment" } } },
     "/accounts/{account_id}/slurper/jobs": { "actions": { "abort": { "title": "Abort job" }, "pause": { "title": "Pause job" }, "resume": { "title": "Resume job" } } },
     "/accounts/{account_id}/media/{identifier}/captions": { "actions": { "generate": { "title": "Generate captions with AI" } } },
     "/accounts/{account_id}/stream/{identifier}/captions": { "actions": { "generate": { "title": "Generate captions with AI" } } },
     "/accounts/{account_id}/workers/dispatch/namespaces/{dispatch_namespace}/scripts": {
-      "actions": {
-        "content": { "title": "Replace script content" },
-        "PUT {script_name}/tags": { "title": "Replace script tags" },
-        "assets-upload-session": { "title": "Create assets upload session" },
-        "secrets-bulk": { "title": "Change several secrets" }
-      }
+      "actions": { "content": { "title": "Replace script content" }, "assets-upload-session": { "title": "Create assets upload session" }, "secrets-bulk": { "title": "Change several secrets" } }
     },
-    "/accounts/{account_id}/email-security/investigate": { "actions": {} },
     "/accounts/{account_id}/tokens": { "actions": { "value": { "title": "Roll token secret" } } },
     "/accounts/{account_id}/ai-search/namespaces/{namespace}/instances/{id}/items": { "actions": { "put": { "reachesAll": false } } },
     "/accounts/{account_id}/alerting/v3/silences": { "actions": { "put": { "reachesAll": false } } },
     "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators": { "actions": { "delete": { "reachesAll": false } } },
     "/accounts/{account_id}/cloudforce-one/requests/{request_id}/asset/{asset_id}": { "actions": { "put": { "reachesAll": false }, "delete": { "reachesAll": false } } },
     "/accounts/{account_id}/devices/registrations": { "actions": { "delete": { "reachesAll": false } } },
-    "/accounts/{account_id}/ai-search/namespaces/{namespace}/instances": { "actions": { "purge_cache": { "reachesAll": true } } },
-    "/accounts/{account_id}/builds/workers": { "actions": { "purge_build_cache": { "reachesAll": true } } },
     "/accounts/{account_id}/basin-catalog/{bucket_name}": { "actions": { "enable": { "title": "Enable R2 bucket as a catalog" } } },
     "/accounts/{account_id}/containers/registries": { "actions": { "credentials": { "title": "Generate registry credentials" } } },
     "/accounts/{account_id}/abuse-reports": { "actions": { "post": { "title": "Submit an abuse report" } } },
@@ -143,7 +134,9 @@
     "/accounts/{account_id}/cloudforce-one/rules/structured": { "actions": { "resubmit": { "title": "Revise and resubmit rejected approval" } } },
     "/accounts/{account_id}/billing/profile": { "actions": { "payment-method": { "title": "Start adding a payment method" } } },
     "/zones/{zone_id}/api_gateway/labels/user": { "actions": { "delete": { "reachesAll": false }, "operation": { "reachesAll": true } } },
-    "/zones/{zone_id}/api_gateway/operations": { "actions": { "delete": { "reachesAll": false }, "PUT {operation_id}/labels": { "reachesAll": true }, "schema_validation": { "title": "Update schema validation settings" } } },
+    "/zones/{zone_id}/api_gateway/operations": {
+      "actions": { "delete": { "reachesAll": false }, "PUT {operation_id}/labels": { "reachesAll": true }, "schema_validation": { "title": "Update schema validation settings" } }
+    },
     "/zones/{zone_id}/filters": { "actions": { "put": { "reachesAll": false }, "delete": { "reachesAll": false } } },
     "/zones/{zone_id}/origin_tls_client_auth/hostnames": { "actions": { "put": { "reachesAll": false, "title": "Set hostname client authentication" } } },
     "/zones/{zone_id}/settings/zaraz/history": { "actions": { "put": { "reachesAll": false } } },
@@ -157,18 +150,45 @@
       "actions": {
         "DELETE {custom_hostname_id}/certificate_pack/{certificate_pack_id}/certificates/{certificate_id}": { "title": "Delete hostname certificate and key" },
         "PUT {custom_hostname_id}/certificate_pack/{certificate_pack_id}/certificates/{certificate_id}": { "title": "Replace hostname certificate and key" }
-      }
+      },
+      "fields": { "order": ["id", "hostname", "status", "ssl", "created_at"] }
     },
     "/zones/{zone_id}/ai-security/custom-topics": { "actions": { "put": { "title": "Replace AI Security custom topics" } } },
     "/zones/{zone_id}/security-center/insights": { "actions": { "classification": { "title": "Update insight classification" }, "dismiss": { "title": "Archive insight" } } },
     "/{account_or_zone}/{account_or_zone_id}/security-center/insights": { "actions": { "classification": { "title": "Update insight classification" }, "dismiss": { "title": "Archive insight" } } },
-    "/zones/{zone_id}/ssl/certificate_packs": { "actions": { "order": { "title": "Order an Advanced certificate pack" } } },
+    "/zones/{zone_id}/ssl/certificate_packs": {
+      "actions": { "order": { "title": "Order an Advanced certificate pack" } },
+      "fields": { "order": ["id", "hosts", "type", "status", "certificate_authority", "validity_days"] }
+    },
     "/zones/{zone_id}/email/routing/dns": { "actions": { "delete": { "title": "Disable Email Routing and remove MX" } } },
     "/zones/{zone_id}/schema_validation/settings/operations": { "actions": { "patch": { "title": "Edit schema validation per operation" } } },
     "/zones/{zone_id}/origin/cloud_regions": { "actions": { "PUT batch": { "title": "Add or update origin region mappings" } } },
     "/user/load_balancers/pools": { "actions": { "patch": { "title": "Update pools" } } },
     "/accounts/{account_id}/access/apps/{app_id}/policies": { "actions": { "make_reusable": { "title": "Convert to a reusable policy" } } },
     "/accounts/{account_id}/subscriptions": { "actions": { "append": { "title": "Append an action" } } },
-    "/accounts/{account_id}/workers/observability/issues": { "actions": { "notification-runs": { "title": "Run notification" } } }
+    "/accounts/{account_id}/workers/observability/issues": { "actions": { "notification-runs": { "title": "Run notification" } } },
+    "/accounts/{account_id}/stream": { "identifier": "uid", "fields": { "order": ["uid", "meta", "status", "duration", "created", "readyToStream", "size"] } },
+    "/accounts/{account_id}/media": { "identifier": "uid" },
+    "/accounts/{account_id}/realtime/sfu_apps": { "identifier": "uid" },
+    "/accounts/{account_id}/hyperdrive/configs": { "identifier": "id", "fields": { "order": ["id", "name", "origin", "caching", "created_on"] } },
+    "/accounts/{account_id}/warp_connector": { "identifier": "id" },
+    "/accounts/{account_id}/oauth_clients": { "identifier": "client_id" },
+    "/accounts/{account_id}/workers/dispatch/namespaces": { "identifier": "namespace_name" },
+    "/zones/{zone_id}/settings": { "fields": { "order": ["id", "value", "editable", "modified_on"] } },
+    "/zones/{zone_id}/load_balancers": { "fields": { "order": ["id", "name", "enabled", "steering_policy", "proxied", "default_pools", "fallback_pool"] } },
+    "/accounts/{account_id}/load_balancers/pools": { "fields": { "order": ["id", "name", "enabled", "origins", "minimum_origins", "monitor", "description"] } },
+    "/zones/{zone_id}/custom_certificates": { "fields": { "order": ["id", "hosts", "issuer", "status", "expires_on", "uploaded_on"] } },
+    "/accounts/{account_id}/access/groups": { "fields": { "order": ["id", "name", "include", "exclude", "require", "is_default"] } },
+    "/accounts/{account_id}/access/policies": { "fields": { "order": ["id", "name", "decision", "include", "exclude", "reusable"] } },
+    "/accounts/{account_id}/access/service_tokens": { "fields": { "order": ["id", "name", "client_id", "enabled", "expires_at", "last_seen_at"] } },
+    "/accounts/{account_id}/gateway/rules": { "fields": { "order": ["id", "name", "action", "enabled", "precedence", "description"] } },
+    "/accounts/{account_id}/gateway/lists": { "fields": { "order": ["id", "name", "type", "count", "description"] } },
+    "/zones/{zone_id}/logpush/jobs": { "fields": { "order": ["id", "name", "dataset", "destination_conf", "enabled", "last_complete", "last_error"] } },
+    "/zones/{zone_id}/email/routing/rules": { "fields": { "order": ["id", "name", "enabled", "priority", "matchers", "actions"] } },
+    "/zones/{zone_id}/waiting_rooms": { "fields": { "order": ["id", "name", "host", "path", "suspended", "queueing_method", "new_users_per_minute", "total_active_users"] } },
+    "/zones/{zone_id}/healthchecks": { "fields": { "order": ["id", "name", "address", "type", "status", "interval", "suspended"] } },
+    "/accounts/{account_id}/workers/workers": { "fields": { "order": ["id", "name", "updated_on", "created_on", "subdomain"] } },
+    "/accounts/{account_id}/devices": { "fields": { "order": ["id", "name", "user", "device_type", "os_version", "last_seen", "ip"] } },
+    "/accounts/{account_id}/workflows": { "fields": { "order": ["name", "class_name", "script_name", "created_on", "modified_on"] } }
   }
 }

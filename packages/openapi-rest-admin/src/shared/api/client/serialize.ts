@@ -14,7 +14,7 @@ export const isMissing = (value: unknown) => !isGiven(value) || value === '';
 export function writePath(operation: ApiOperation, values: Values): string {
   return operation.path.replace(/\{([^{}]+)\}/g, (_, name: string) => {
     const parameter = operation.parameters.find((candidate) => candidate.in === 'path' && candidate.name === name);
-    return writePathValue(name, values[name], parameter);
+    return isMissing(values[name]) ? `{${name}}` : writePathValue(name, values[name], parameter);
   });
 }
 

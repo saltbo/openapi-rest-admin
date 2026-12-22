@@ -9,8 +9,12 @@
     "SudoParam": null,
     "TOTPHeader": null
   },
+  "defaults": {
+    "fields": { "order": ["login", "number", "title", "name", "full_name", "email", "description", "private", "fork", "archived", "default_branch", "stars_count", "open_issues_count"] }
+  },
   "resources": {
     "/repos/{username}": {
+      "title": "Repositories",
       "operations": {
         "list": "GET /users/{username}/repos",
         "create": "POST /user/repos",
@@ -23,12 +27,11 @@
         "diffpatch": { "title": "Apply a diff patch" },
         "mirror-sync": { "title": "Sync the mirror" },
         "push_mirrors-sync": { "title": "Sync all push mirrors" },
-        "PUT {repo}/topics": { "title": "Replace topics", "reachesAll": true },
         "transfer": { "title": "Transfer ownership" }
-      },
-      "fields": { "order": ["name", "full_name", "description", "private", "fork", "archived", "default_branch", "stars_count", "open_issues_count", "updated_at"] }
+      }
     },
     "/orgs": {
+      "title": "Organizations",
       "identifier": "username",
       "fields": { "order": ["username", "full_name", "description", "visibility", "id"] },
       "actions": {
@@ -45,7 +48,7 @@
       "identifier": "id",
       "fields": { "order": ["name", "description", "permission", "includes_all_repositories", "id"] }
     },
-    "/orgs/{org}/members": { "identifier": "login", "fields": { "order": ["login", "full_name", "email", "id"] } },
+    "/orgs/{org}/members": { "identifier": "login" },
     "/admin/users": {
       "operations": { "read": "GET /users/{username}" },
       "identifier": "login",
@@ -56,10 +59,7 @@
       },
       "fields": { "order": ["login", "full_name", "email", "is_admin", "active", "prohibit_login", "last_login", "created"] }
     },
-    "/admin/cron": {
-      "identifier": "name",
-      "actions": { "run": { "operation": "POST /admin/cron/{task}", "title": "Run now" } }
-    },
+    "/admin/cron": { "identifier": "name", "actions": { "run": { "operation": "POST /admin/cron/{task}", "title": "Run now" } } },
     "/notifications": {
       "operations": {
         "read": "GET /notifications/threads/{id}",
@@ -83,6 +83,7 @@
       "fields": { "order": ["number", "title", "state", "user", "labels", "assignees", "comments", "created_at", "updated_at"] }
     },
     "/repos/{owner}/{repo}/pulls": {
+      "title": "Pull requests",
       "identifier": "number",
       "actions": {
         "merge": { "operation": "POST /repos/{owner}/{repo}/pulls/{index}/merge", "title": "Merge" },
@@ -96,9 +97,13 @@
     "/repos/{owner}/{repo}/milestones": { "fields": { "order": ["title", "state", "open_issues", "closed_issues", "due_on", "id"] } },
     "/repos/{owner}/{repo}/branches": { "identifier": "name", "fields": { "order": ["name", "protected", "commit", "user_can_push", "user_can_merge"] } },
     "/repos/{owner}/{repo}/tags": { "identifier": "name", "fields": { "order": ["name", "message", "id", "commit"] } },
-    "/repos/{owner}/{repo}/commits": { "operations": { "read": "GET /repos/{owner}/{repo}/git/commits/{sha}" }, "identifier": "sha", "fields": { "order": ["sha", "commit", "author", "committer", "created"] } },
-    "/repos/{owner}/{repo}/collaborators": { "identifier": "login", "fields": { "order": ["login", "full_name", "email", "id"] } },
-    "/repos/{owner}/{repo}/assignees": { "identifier": "login", "fields": { "order": ["login", "full_name", "id"] } },
+    "/repos/{owner}/{repo}/commits": {
+      "operations": { "read": "GET /repos/{owner}/{repo}/git/commits/{sha}" },
+      "identifier": "sha",
+      "fields": { "order": ["sha", "commit", "author", "committer", "created"] }
+    },
+    "/repos/{owner}/{repo}/collaborators": { "identifier": "login" },
+    "/repos/{owner}/{repo}/assignees": { "identifier": "login" },
     "/repos/{owner}/{repo}/hooks": { "fields": { "order": ["id", "type", "active", "events", "config", "updated_at"] } },
     "/repos/{owner}/{repo}/actions/runs": {
       "fields": { "order": ["id", "display_title", "event", "status", "conclusion", "head_branch", "run_number", "created_at"] },
@@ -117,7 +122,7 @@
     "/admin/actions/runner-groups": { "actions": { "registration-token": { "title": "Get runner group registration token" } } },
     "/orgs/{org}/actions/runner-groups": { "actions": { "registration-token": { "title": "Get runner group registration token" } } },
     "/repos/{owner}/{repo}/keys": { "actions": { "tokens": { "title": "Add a deploy token" } } },
-    "/repos/{owner}/{repo}/branch_protections": { "actions": { "priority": { "title": "Reorder branch protections" } } },
+    "/repos/{owner}/{repo}/branch_protections": { "actions": { "priority": { "title": "Reorder branch protections" } }, "identifier": "rule_name", "fields": { "order": ["rule_name", "priority"] } },
     "/repos/{owner}/{repo}/pulls/{index}/reviews": { "actions": { "undismissals": { "title": "Undo review dismissal" } } },
     "/repos/{owner}/{repo}/merge-queue/{branch}": { "actions": { "delete": { "title": "Clear the merge queue" } } },
     "/repos/{owner}/{repo}/actions/runs/{run}/jobs": { "actions": { "rerun": { "title": "Rerun job" } } },
@@ -131,6 +136,59 @@
       }
     },
     "/packages/{owner}/{type}/{name}": { "actions": { "unlink": { "title": "Unlink from repository" } } },
-    "/repos/{owner}/{repo}/actions/workflows": { "actions": { "dispatches": { "title": "Run workflow" } } }
+    "/repos/{owner}/{repo}/actions/workflows": { "actions": { "dispatches": { "title": "Run workflow" } } },
+    "/admin/emails/search": { "title": "Email search" },
+    "/orgs/{org}/teams/search": { "title": "Team search" },
+    "/repos/search": { "title": "Repository search" },
+    "/repos/issues/search": { "title": "Issue search" },
+    "/search/code": { "title": "Code search" },
+    "/repos/{owner}/{repo}/code/search": { "title": "Code search" },
+    "/topics/search": { "title": "Topic search" },
+    "/users/search": { "title": "User search" },
+    "/repositories": { "title": "Repository by ID" },
+    "/repos/{owner}/{repo}/git/tags": { "title": "Git tags" },
+    "/repos/{owner}/{repo}/git/refs/{ref}": { "title": "Refs matching a name" },
+    "/repos/{owner}/{repo}/releases/tags": { "title": "Releases by tag", "identifier": "tag_name" },
+    "/repos/{owner}/{repo}/releases/latest": { "title": "Latest release" },
+    "/repos/{owner}/{repo}/wiki/page": { "title": "Wiki page by name" },
+    "/repos/{owner}/{repo}/wiki/pages": { "title": "Wiki pages" },
+    "/label/templates": { "title": "Label templates" },
+    "/label/templates/{name}": { "title": "Labels of a template" },
+    "/gitignore/templates": { "title": "Gitignore templates" },
+    "/user/applications/oauth2": { "title": "OAuth2 applications" },
+    "/user/gpg_keys": { "title": "GPG keys" },
+    "/users/{username}/gpg_keys": { "title": "GPG keys" },
+    "/repos/{owner}/{repo}/commits/{ref}/status": { "title": "Combined status" },
+    "/repos/{owner}/{repo}/statuses/{sha}": { "title": "Statuses by commit" },
+    "/settings/api": { "title": "API settings" },
+    "/settings/attachment": { "title": "Attachment settings" },
+    "/settings/repository": { "title": "Repository settings" },
+    "/settings/ui": { "title": "UI settings" },
+    "/token": { "title": "Current token" },
+    "/repos/{owner}/{repo}/new_pin_allowed": { "title": "New pins allowed" },
+    "/teams/{id}/repos/{org}/{repo}": { "title": "Repository of a team" },
+    "/repos/{owner}/{repo}/actions/artifacts/{artifact_id}/zip": { "title": "Artifact download" },
+    "/repos/{owner}/{repo}/actions/jobs/{job_id}/logs": { "title": "Job logs" },
+    "/repos/{owner}/{repo}/actions/runs/{run}/logs": { "title": "Run logs" },
+    "/repos/{owner}/{repo}/media/{filepath}": { "title": "File or LFS object" },
+    "/repos/{owner}/{repo}/contents": { "identifier": "path", "fields": { "order": ["name", "path", "type", "size", "sha"] } },
+    "/repos/{owner}/{repo}/hooks/git": { "identifier": "name" },
+    "/repos/{owner}/{repo}/push_mirrors": { "identifier": "remote_name", "fields": { "order": ["remote_name", "remote_address", "interval", "last_update", "last_error"] } },
+    "/repos/{owner}/{repo}/teams": { "identifier": "name" },
+    "/repos/{owner}/{repo}/issues/comments/{id}/assets": { "identifier": "id" },
+    "/repos/{owner}/{repo}/issues/{index}/assets": { "identifier": "id" },
+    "/repos/{owner}/{repo}/releases/{id}/assets": { "identifier": "id" },
+    "/teams/{id}/members": { "identifier": "login" },
+    "/orgs/{org}/blocks": { "identifier": "login" },
+    "/orgs/{org}/public_members": { "identifier": "login" },
+    "/user/blocks": { "identifier": "login" },
+    "/user/following": { "identifier": "login" },
+    "/repos/{owner}/{repo}/issues/{index}/subscriptions": { "identifier": "login" },
+    "/user/actions/scoped-workflows/sources": { "actions": { "put": { "title": "Add a scoped workflow source" } } }
+  },
+  "leaveOut": {
+    "/org/{org}/repos": "Gitea has deprecated it. Create the repository from the repositories of the organization instead.",
+    "/repos/{owner}/{repo}/issues/{index}/comments/{id}": "Gitea has deprecated it. Edit and delete a comment from the comments of the repository instead.",
+    "/repos/{owner}/{repo}/times/{user}": "Gitea has deprecated it. Filter the times of the repository by user instead."
   }
 }

@@ -86,7 +86,7 @@ describe('an adapter', () => {
           operations: { create: null, list: { query: { state: 'all' } } },
           actions: { invite: { operation: 'POST /people/{id}/invitation' } },
         },
-        '/groups': { hidden: true },
+        '/groups': { hidden: 'It repeats the groups.' },
       },
     };
     const api = readPaths(paths, inDocument, {
@@ -257,16 +257,16 @@ describe('a rule for one resource', () => {
   });
 
   it('hides the resource [spec: adapters/hidden-resource]', () => {
-    const api = adapted({ resources: { '/people': { hidden: true, actions: { invite: { operation: 'POST /people/{id}/invitation' } } } } });
+    const api = adapted({ resources: { '/people': { hidden: 'It repeats the groups.', actions: { invite: { operation: 'POST /people/{id}/invitation' } } } } });
 
     expect(api.resources.map((resource) => resource.id)).toEqual(['/groups']);
     expect(reasonsOf(api)).toEqual({
-      'GET /people': 'hidden',
-      'POST /people': 'hidden',
-      'GET /people/{id}': 'hidden',
-      'POST /people/{id}': 'hidden',
-      'DELETE /people/{id}': 'hidden',
-      'POST /people/{id}/invitation': 'hidden',
+      'GET /people': 'left-out',
+      'POST /people': 'left-out',
+      'GET /people/{id}': 'left-out',
+      'POST /people/{id}': 'left-out',
+      'DELETE /people/{id}': 'left-out',
+      'POST /people/{id}/invitation': 'left-out',
     });
   });
 
@@ -300,11 +300,12 @@ describe('a rule for one resource', () => {
 
   it('leaves out addresses by their form [spec: adapters/addresses-left-out]', () => {
     const watched = { ...paths, '/watch/people': { get: listOf(person) }, '/watch/groups/{id}': { get: answers(person) } };
-    const api = adapted({ leaveOut: ['/watch/*'] }, watched);
+    const api = adapted({ leaveOut: { '/watch/*': 'It never ends.' } }, watched);
 
     expect(api.resources.map(({ id }) => id)).toEqual(['/people', '/groups']);
     expect(reasonsOf(api)).toMatchObject({ 'GET /watch/people': 'left-out', 'GET /watch/groups/{id}': 'left-out' });
-    expect(mistakes(() => adapted({ leaveOut: ['*/watched'] }, watched))).toEqual({ 'adapter#/leaveOut/0': 'The document has no address that fits "*/watched".' });
+    expect(api.unassigned.map(({ message }) => message)).toEqual(['It never ends.', 'It never ends.']);
+    expect(mistakes(() => adapted({ leaveOut: { '*/watched': 'It never ends.' } }, watched))).toEqual({ 'adapter#/leaveOut/*~1watched': 'The document has no address that fits "*/watched".' });
   });
 
   it('takes the list away, so that its records are opened by their identifier [spec: adapters/resource-without-a-list]', () => {
@@ -332,11 +333,13 @@ describe('a rule for one resource', () => {
     expect(resourceAt(api, scale)).toMatchObject({ kind: 'object', parent: { id: '/people' }, operations: { replace: { method: 'PUT' } } });
   });
 
-  it('does not take a list that is not recognized for the list of a resource it names', () => {
-    const api = adapted({ resources: { '/things': { title: 'Things' } } }, { '/things': { get: envelope({ theme: text }) }, '/things/{id}': { get: answers(person) } });
+  it('gives a title without changing what kind of resource it is [spec: adapters/title-keeps-the-kind]', () => {
+    const document = { '/things': { get: envelope({ theme: text }), patch: done }, '/things/{id}': { get: answers(person) } };
+    const kindsOf = (rules: Omit<Adapter, 'version'>) => adapted(rules, document).resources.map(({ id, kind }) => [id, kind]);
+    const named = { resources: { '/things': { title: 'Everything', fields: { order: ['theme'] } } } };
 
-    expect(Object.keys(resourceAt(api, '/things').operations)).toEqual(['read']);
-    expect(reasonsOf(api)).toHaveProperty('GET /things');
+    expect(kindsOf(named)).toEqual(kindsOf({}));
+    expect(resourceAt(adapted(named, document), '/things')).toMatchObject({ kind: 'object', title: 'Everything', operations: { read: { path: '/things' } } });
   });
 
   it('makes no resource of what an action reads', () => {
@@ -366,7 +369,7 @@ describe('a mistake', () => {
         adapted({
           defaults: { listAt: 'data', query: { limit: 3 }, fields: { hide: ['name', 'size'] } },
           resources: {
-            '/persons': { hidden: true },
+            '/persons': { hidden: 'It repeats the groups.' },
             '/people/': { operations: { list: 'GET /people' } },
             '/people': {},
             '/groups': {

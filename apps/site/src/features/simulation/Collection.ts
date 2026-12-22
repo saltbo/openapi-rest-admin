@@ -13,6 +13,7 @@ export class Collection {
   private readonly assigned = new WeakMap<Fields, string>();
   private readonly parameter?: Parameter;
   private readonly fields: [string, Schema][];
+  private readonly isDescribed: boolean;
 
   constructor(
     readonly resource: Resource,
@@ -20,6 +21,7 @@ export class Collection {
     private readonly key: string,
   ) {
     this.fields = Object.entries(resource.schema.properties ?? {}) as [string, Schema][];
+    this.isDescribed = this.fields.length > 0 || resource.schema.additionalProperties !== undefined;
     this.parameter = parameterOfRecord(resource);
     if (resource.kind === 'object') {
       this.reset();
@@ -45,7 +47,7 @@ export class Collection {
 
   identifierOf(record: Fields): string | undefined {
     const { identifier } = this.resource;
-    const value = identifier.recognized ? valueAt(record, identifier.at) : this.assigned.get(record);
+    const value = identifier.recognized ? valueAt(record, identifier.at) : this.isDescribed ? this.assigned.get(record) : record.id;
     return value === undefined || value === null ? undefined : String(value);
   }
 
@@ -80,13 +82,20 @@ export class Collection {
   replaceAll(items: unknown[], operation: Operation): void {
     this.records = [];
     for (const item of [...items].reverse()) {
-      const [name = 'name'] = this.resource.identifier.recognized ? this.resource.identifier.at : [];
-      this.create(isObject(item) ? item : { [name]: item }, operation);
+      this.create(isObject(item) ? item : { [this.fieldOfValues]: item }, operation);
     }
   }
 
+  addNamed(value: string): void {
+    if (this.find(value)) return;
+    const record = place(value, [this.fieldOfValues], this.generateUnusedRecord()) as Fields;
+    this.assign(record, value);
+    this.records.unshift(record);
+  }
+
   changeNamed(items: unknown[], operation: Operation): void {
-    for (const item of items.filter(isObject)) {
+    for (const given of items) {
+      const item = isObject(given) ? given : { [this.fieldOfValues]: given };
       const current = this.find(this.identifierIn(item, operation));
       if (current) this.change(current, item, operation);
       else this.create(item, operation);
@@ -112,6 +121,11 @@ export class Collection {
     return identified;
   }
 
+  private get fieldOfValues(): string {
+    const { valueField, identifier } = this.resource;
+    return valueField ?? (identifier.recognized ? identifier.at[0] : 'name');
+  }
+
   delete(removed: Fields[]): void {
     this.records = this.records.filter((record) => !removed.includes(record));
   }
@@ -127,9 +141,14 @@ export class Collection {
 
   private add(record: Fields): void {
     const identifier = this.identifierOf(record);
-    if (this.find(identifier)) return;
+    if (this.find(identifier) || this.holdsValueOf(record)) return;
     this.assign(record, identifier);
     this.records.push(record);
+  }
+
+  private holdsValueOf(record: Fields): boolean {
+    const { valueField } = this.resource;
+    return valueField !== undefined && this.records.some((other) => other[valueField] === record[valueField]);
   }
 
   private assign(record: Fields, wanted: string | undefined): void {
@@ -145,9 +164,10 @@ export class Collection {
   }
 
   private listedExamples(): Fields[] {
-    const { operations, listAt } = this.resource;
+    const { operations, listAt, valueField } = this.resource;
     const listed = valueAt(operations.list?.response?.example, listAt);
-    return Array.isArray(listed) ? listed.filter(isObject) : [];
+    if (!Array.isArray(listed)) return [];
+    return valueField === undefined ? listed.filter(isObject) : listed.map((value) => ({ [valueField]: value }));
   }
 
   private recordExample(): Fields | undefined {
@@ -183,6 +203,7 @@ export class Collection {
     startSeries(`${this.key} ${this.made}`);
     const { schema, identifier, name } = this.resource;
     const example = this.recordExample();
+    if (!this.isDescribed && !example && this.resource.kind === 'records') return this.withAddress({ id: this.nextIdentifier(this.parameter?.schema), name: generate({ type: 'string' }, { name: 'name', owner: name, isExample: false }) });
     const isExample = this.made === 1 && this.listedExamples().length === 0;
     const generated = generate(schema, { name, owner: name, example, isExample }) as Fields;
     const record = this.withAddress(this.fields.length === 0 && Object.keys(generated).length === 0 ? generateMap(schema) : generated);

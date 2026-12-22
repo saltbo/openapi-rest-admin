@@ -1,20 +1,24 @@
 import { ChevronRightIcon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { type ActionGroup, hasList, recordParametersOf, type Resource, type UnassignedOperation, type UnassignedReason, useApi } from '~/shared/api';
+import { type ActionGroup, hasList, recordParametersOf, type Resource, type UnassignedOperation, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
+import { titleOfTag } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
-import { groupByTag, type IndexedResource, indexResources, isNamedByItsEntry } from './resourceIndex';
+import { groupByTag, type IndexedResource, indexResources, isNamedByItsEntry, type ResourceGroup } from './resourceIndex';
 
 const MOST_LISTED = 50;
+const MOST_OPEN_ENTRIES = 200;
 
 export function ResourceOverview() {
   const t = useText();
   const { parser } = useApi();
   const groups = useMemo(() => groupByTag(indexResources(parser.getResources()), parser.getActionGroups()), [parser]);
   const alone = groups.filter(isNamedByItsEntry);
+  const others = groups.filter((group) => !alone.includes(group));
+  const isLarge = groups.reduce((count, { entries }) => count + entries.length, 0) > MOST_OPEN_ENTRIES;
   const unassigned = parser.getUnassignedOperations();
   return (
     <div className="flex flex-col gap-10">
@@ -28,14 +32,22 @@ export function ResourceOverview() {
       ) : (
         <div className="flex flex-col gap-8">
           {alone.length > 0 && <Entries entries={alone.flatMap((group) => group.entries)} />}
-          {groups.filter((group) => !alone.includes(group)).map(({ tag, entries, details, actions }) => (
-            <section key={tag} aria-label={tag || t.other} className="flex flex-col gap-2">
-              {(tag || groups.length > 1) && <h2 className="font-medium text-muted-foreground">{tag || t.other}</h2>}
-              {entries.length > 0 && <Entries entries={entries} />}
-              {details.length > 0 && <Details entries={details} />}
-              {actions && <ActionsLink group={actions} />}
-            </section>
-          ))}
+          {isLarge ? (
+            <div className="flex flex-col gap-1">
+              {others.map((group) => (
+                <Closed key={group.tag} label={`${titleOfTag(group.tag) || t.other} (${group.entries.length + group.details.length + Number(group.actions !== undefined)})`}>
+                  <GroupContent group={group} />
+                </Closed>
+              ))}
+            </div>
+          ) : (
+            others.map((group) => (
+              <section key={group.tag} aria-label={titleOfTag(group.tag) || t.other} className="flex flex-col gap-2">
+                {(group.tag || groups.length > 1) && <h2 className="font-medium text-muted-foreground">{titleOfTag(group.tag) || t.other}</h2>}
+                <GroupContent group={group} />
+              </section>
+            ))
+          )}
         </div>
       )}
       {unassigned.length > 0 && <LeftOut operations={unassigned} />}
@@ -43,16 +55,30 @@ export function ResourceOverview() {
   );
 }
 
-function Details({ entries }: { entries: IndexedResource[] }) {
+function GroupContent({ group: { entries, details, actions } }: { group: ResourceGroup }) {
   const t = useText();
+  return (
+    <>
+      {entries.length > 0 && <Entries entries={entries} />}
+      {details.length > 0 && (
+        <Closed label={`${t.settingsAndDetails} (${details.length})`}>
+          <Entries entries={details} />
+        </Closed>
+      )}
+      {actions && <ActionsLink group={actions} />}
+    </>
+  );
+}
+
+function Closed({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Collapsible>
       <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger -ml-2.5 text-muted-foreground" />}>
         <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
-        {t.settingsAndDetails} ({entries.length})
+        {label}
       </CollapsibleTrigger>
       <CollapsibleContent className="pl-5">
-        <Entries entries={entries} />
+        {children}
       </CollapsibleContent>
     </Collapsible>
   );
@@ -106,7 +132,7 @@ function ActionsLink({ group }: { group: ActionGroup }) {
 
 function LeftOut({ operations }: { operations: UnassignedOperation[] }) {
   const t = useText();
-  const groups = useMemo(() => [...Map.groupBy(operations, ({ reason }) => reason)].sort(([, a], [, b]) => b.length - a.length), [operations]);
+  const groups = useMemo(() => [...Map.groupBy(operations, ({ reason, message }) => (reason === 'left-out' ? message : t.reasons[reason]))].sort(([, a], [, b]) => b.length - a.length), [operations, t]);
   return (
     <Collapsible className="border-t pt-4">
       <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger -ml-2.5 h-auto min-h-8 whitespace-normal text-left" />}>
@@ -123,17 +149,20 @@ function LeftOut({ operations }: { operations: UnassignedOperation[] }) {
   );
 }
 
-function ReasonGroup({ reason, operations }: { reason: UnassignedReason; operations: UnassignedOperation[] }) {
+function ReasonGroup({ reason, operations }: { reason: string; operations: UnassignedOperation[] }) {
   const t = useText();
   const [showsAll, setShowsAll] = useState(false);
   const shown = showsAll ? operations : operations.slice(0, MOST_LISTED);
   return (
     <section className="flex flex-col items-start gap-1.5">
-      <h3 className="font-medium">{t.reasons[reason]}</h3>
-      <ul className="flex flex-col gap-0.5 font-mono text-xs text-muted-foreground">
-        {shown.map(({ operation: { method, path } }) => (
+      <h3 className="font-medium">{reason}</h3>
+      <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+        {shown.map(({ operation: { method, path, summary } }) => (
           <li key={`${method} ${path}`} className="wrap-anywhere">
-            {method} {path}
+            {summary && <span className="block">{summary}</span>}
+            <span className="font-mono">
+              {method} {path}
+            </span>
           </li>
         ))}
       </ul>

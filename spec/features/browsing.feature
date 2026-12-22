@@ -73,3 +73,10 @@ Feature: Browsing
     Given an account with hundreds of resources under it
     When a person opens the account and searches what belongs to it
     Then they see only what matches, and can open it for that account
+
+  @browsing/overview-of-a-large-api @unit
+  Scenario: The overview of a very large API stays short
+    Given an API with more resources than anyone reads through
+    When a person opens it
+    Then its parts are listed closed, each with the number of its resources
+    And what stays out is listed under the reason, operation by operation

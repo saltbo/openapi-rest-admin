@@ -111,6 +111,7 @@
   "/v1/quotes": "id",
   "/v1/quotes/{quote}/computed_upfront_line_items": "id",
   "/v1/quotes/{quote}/line_items": "id",
+  "/v1/quotes/{quote}/pdf": null,
   "/v1/radar/early_fraud_warnings": "id",
   "/v1/radar/value_list_items": "id",
   "/v1/radar/value_lists": "id",
@@ -272,6 +273,7 @@
   "/v1/quotes": 36,
   "/v1/quotes/{quote}/computed_upfront_line_items": 14,
   "/v1/quotes/{quote}/line_items": 14,
+  "/v1/quotes/{quote}/pdf": 0,
   "/v1/radar/early_fraud_warnings": 8,
   "/v1/radar/value_list_items": 7,
   "/v1/radar/value_lists": 10,
@@ -722,6 +724,7 @@
   "POST /v1/quotes/{quote}/finalize": "finalize of a record in /v1/quotes",
   "GET /v1/quotes/{quote}/computed_upfront_line_items": "list of /v1/quotes/{quote}/computed_upfront_line_items",
   "GET /v1/quotes/{quote}/line_items": "list of /v1/quotes/{quote}/line_items",
+  "GET /v1/quotes/{quote}/pdf": "read of /v1/quotes/{quote}/pdf",
   "GET /v1/radar/early_fraud_warnings": "list of /v1/radar/early_fraud_warnings",
   "GET /v1/radar/early_fraud_warnings/{early_fraud_warning}": "read of /v1/radar/early_fraud_warnings",
   "GET /v1/radar/value_list_items": "list of /v1/radar/value_list_items",
@@ -936,7 +939,5 @@
   "POST /v1/test_helpers/issuing/settlements": "settlements of the API",
   "POST /v1/test_helpers/issuing/settlements/{settlement}/complete": "complete of the API"
  },
- "leftOut": {
-  "GET /v1/quotes/{quote}/pdf": "response-not-described"
- }
+ "leftOut": {}
 }

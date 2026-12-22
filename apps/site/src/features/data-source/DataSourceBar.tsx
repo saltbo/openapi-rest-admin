@@ -6,13 +6,14 @@ interface DataSourceBarProps {
   isSimulated: boolean;
   state?: RealState;
   isCovered: boolean;
+  notApplied?: string[];
   onHeight: (height: number) => void;
   children: ReactNode;
 }
 
 const HALF = 0.5;
 
-export function DataSourceBar({ isSimulated, state, isCovered, onHeight, children }: DataSourceBarProps) {
+export function DataSourceBar({ isSimulated, state, isCovered, notApplied, onHeight, children }: DataSourceBarProps) {
   const t = useText();
   const bar = useRef<HTMLElement>(null);
   const [isInView, setIsInView] = useState(true);
@@ -34,7 +35,7 @@ export function DataSourceBar({ isSimulated, state, isCovered, onHeight, childre
     <>
       <aside ref={bar} aria-label={t.dataSource} data-data={data} className="flex flex-wrap items-center gap-x-3 bg-data px-3 py-1.5 text-data-foreground sm:px-4">
         <strong className="font-semibold">{label}</strong>
-        <span className="hidden md:inline">{isSimulated ? t.simulatedHint : realHint}</span>
+        {notApplied ? <span role="status">{t.notApplied(notApplied.join(', '))}</span> : <span className="hidden md:inline">{isSimulated ? t.simulatedHint : realHint}</span>}
         <div className="ml-auto flex flex-wrap items-center gap-x-4 [&>*]:py-0.5 [&>*]:underline [&>*]:underline-offset-4">{children}</div>
       </aside>
       {(isCovered || !isInView) && (

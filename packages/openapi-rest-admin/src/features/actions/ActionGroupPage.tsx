@@ -1,13 +1,14 @@
 import { usePanel } from '~/features/editing';
 import type { ActionGroup } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
+import { titleOfTag } from '~/shared/lib/names';
 import { ActionList } from './ActionList';
 import { ActionPanels } from './ActionPanels';
 
 export function ActionGroupPage({ group: { tag, actions } }: { group: ActionGroup }) {
   const t = useText();
   const { open } = usePanel();
-  const title = tag || t.actions;
+  const title = titleOfTag(tag) || t.actions;
   return (
     <div className="flex max-w-3xl flex-col gap-5">
       <header className="flex flex-col gap-1">

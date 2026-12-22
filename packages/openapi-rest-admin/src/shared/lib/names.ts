@@ -7,3 +7,5 @@ export function titleOf(name: string): string {
     .join(' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+export const titleOfTag = (tag: string): string => (tag === tag.toLowerCase() ? titleOf(tag) : tag);

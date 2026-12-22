@@ -29,7 +29,7 @@ const widthOf = (index: number) => WIDTHS[index] ?? 'hidden @6xl/list:table-cell
 export function RecordTable({ resource, page, records, label, sorts = [], sort = '', onSort, onView, rowMenu }: RecordTableProps) {
   const t = useText();
   const { pageOf } = useApi();
-  const columns = columnsOf(resource);
+  const columns = columnsOf(resource, records);
   return (
     <div className="@container/list overflow-hidden rounded-lg border">
       <Table aria-label={label}>

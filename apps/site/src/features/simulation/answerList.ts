@@ -2,7 +2,7 @@ import type { Operation, Resource, Schema } from 'openapi-rest-admin';
 import type { Collection } from './Collection';
 import { fit } from './fit';
 import { type Fields, place } from './places';
-import { sortRecords } from './sort';
+import { sortParametersOf, sortRecords } from './sort';
 
 const PAGE_SIZE = 10;
 const SEARCH_PARAMETERS = ['search', 'q', 'query', 'keyword', 'keywords'];
@@ -13,20 +13,32 @@ const SEPARATORS: Record<string, string> = { form: ',', spaceDelimited: ' ', pip
 const textsOf = (value: unknown) => [value].flat().filter((item) => typeof item !== 'object').map(String);
 
 export function answerList(resource: Resource, collection: Collection, url: URL): Response {
-  const { listAt, pagination, operations } = resource;
+  const { listAt, pagination, operations, valueField } = resource;
   const records = select(resource, collection, url.searchParams);
   const isWhole = pagination.style === 'none' && !pagination.nextAt;
   const size = isWhole ? records.length : sizeOf(operations.list!, pagination.sizeParameter, url.searchParams);
   const start = startOf(resource, collection, records, size, url.searchParams);
   const end = start + size;
   const hasMore = end < records.length;
-  let answer = place(records.slice(start, end), listAt);
+  const shown = records.slice(start, end);
+  let answer = place(valueField === undefined ? shown : shown.map((record) => record[valueField]), listAt);
   if (pagination.totalAt) answer = place(records.length, pagination.totalAt, answer);
   if (pagination.moreAt) answer = place(hasMore, pagination.moreAt, answer);
   if (pagination.nextAt) answer = place(hasMore ? nextOf(resource, url, end, size) : null, pagination.nextAt, answer);
   const isUnsaid = pagination.style === 'cursor' && !pagination.moreAt && !pagination.nextAt;
   return Response.json(answer, isUnsaid && hasMore ? { headers: { link: `<${addressAt(url, pagination.parameter!, collection.identifierOf(records[end - 1]) ?? String(end))}>; rel="next"` } } : {});
 }
+
+export function notApplied(resource: Resource, query: URLSearchParams): string[] {
+  const { operations, pagination, query: preset } = resource;
+  const { list } = operations;
+  if (!list) return [];
+  const applied = [pagination.parameter, pagination.sizeParameter, searchOf(list)?.name, ...sortParametersOf(resource), ...Object.keys(preset.list ?? {})];
+  const fields = list.parameters.filter(({ name }) => VALUE_TYPES.includes(typeOfValues(resource.schema.properties?.[name] as Schema | undefined) ?? '')).map(({ name }) => name);
+  return [...new Set(query.keys())].filter((name) => query.get(name) !== '' && !applied.includes(name) && !fields.includes(name));
+}
+
+const searchOf = ({ parameters }: Operation) => parameters.find(({ name, in: place }) => place === 'query' && SEARCH_PARAMETERS.includes(name.toLowerCase()));
 
 export function select(resource: Resource, collection: Collection, query: URLSearchParams): Fields[] {
   const { operations, schema, pagination } = resource;
@@ -44,7 +56,7 @@ export function select(resource: Resource, collection: Collection, query: URLSea
     if (owners.length > 0) collection.addMatching(Object.fromEntries(owners.map(({ name, given, field }) => [name, fit(field?.type === 'array' ? given : given[0], field)])));
   }
 
-  const search = operations.list!.parameters.find(({ name, in: place }) => place === 'query' && SEARCH_PARAMETERS.includes(name.toLowerCase()));
+  const search = searchOf(operations.list!);
   const text = (search && query.get(search.name)?.toLowerCase()) ?? '';
   const narrowed = found().filter((record) => !text || Object.values(record).flatMap(textsOf).some((value) => value.toLowerCase().includes(text)));
   return sortRecords(resource, narrowed, query);

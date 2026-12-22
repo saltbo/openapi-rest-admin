@@ -25,7 +25,7 @@ export type ResourceSettings = Members<Omit<ResourceRules, 'fields' | 'operation
 
 export interface Adaptation {
   securitySchemes: Record<string, SecuritySchemeRule | null>;
-  leaveOut: Placed<string>[];
+  leaveOut: { pattern: string; reason: string; at: string }[];
   defaults: DefaultSettings;
   resources: Map<string, Placed<ResourceSettings>>;
 }
@@ -61,10 +61,10 @@ export function readAdaptation(root: Record<string, unknown>, configured: unknow
 const explainPattern = ({ propertyName }: ErrorObject) =>
   propertyName === undefined ? 'This must be a method and an address, such as "GET /pets".' : `The address "${propertyName}" must start with "/".`;
 
-function placeRules({ securitySchemes = {}, leaveOut = [], defaults = {}, resources = {} }: Adapter, prefix: string): Adaptation {
+function placeRules({ securitySchemes = {}, leaveOut = {}, defaults = {}, resources = {} }: Adapter, prefix: string): Adaptation {
   return {
     securitySchemes,
-    leaveOut: leaveOut.map((value, index) => ({ value, at: `${prefix}leaveOut/${index}` })),
+    leaveOut: Object.entries(leaveOut).map(([pattern, reason]) => ({ pattern, reason, at: `${prefix}leaveOut/${escapePointer(pattern)}` })),
     defaults: placeMembers(defaults, `${prefix}defaults`, DEFAULT_GROUPS),
     resources: new Map(
       Object.entries(resources).map(([address, rules]) => {

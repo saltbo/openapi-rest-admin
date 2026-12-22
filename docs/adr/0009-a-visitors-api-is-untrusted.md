@@ -17,6 +17,10 @@ The site opens an API from a document and an adapter that a visitor gives, and l
 
 **What looks like a credential is refused rather than removed.** That covers a password or key in an address, and a value that an adapter gives to a parameter with the name of a key. A silent removal would share an admin that does not work, and leave the visitor believing the secret had never been there. Credentials entered in the admin are [never stored](0004-credentials-stay-in-memory-and-with-one-origin.md), so they cannot reach a link.
 
+**The interface shows the request, because the titles are the stranger's.** Titles, descriptions, and names in an admin come from the document and the adapter, so "Refresh" can be the title of an operation that deletes a list. Every form and question that leads to a change shows the method and the full address below its text, in small type, with the values entered so far and without credentials. The title stays in words, since a person who knows the API works by it. This holds for every admin and not only for `/try`, because the product cannot tell whose document it reads.
+
+**What an API answers is never run.** A text, HTML included, is shown as text. A file is saved, or shown as text or as a picture without scripts, and never opened in a tab of the site, whose origin it would share.
+
 Keeping trials on the site under a short name lost: it needs storage, a way to delete, and a policy for other people's documents.
 
 ## Consequences

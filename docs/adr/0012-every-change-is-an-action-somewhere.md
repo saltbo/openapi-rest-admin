@@ -9,7 +9,7 @@
 
 ## Decision
 
-**The address decides the place, the document the title.** An operation without a purpose of its own is an action of the longest part of its address that is a place: a record or a single object, else a list, else its tag. The admin offers it with the title of the document and says nothing about its effect. Reading operations never become actions by themselves, because a page has to show what they answer.
+**The address decides the place, the document the title.** An operation without a purpose of its own is an action of the longest part of its address that is a place: a record or a single object, else a list, else its tag. The admin offers it with the title of the document and says nothing about its effect. `GET` never becomes an action by itself, because a page has to show what it answers. A question that is sent with a body, by `QUERY` or `POST`, is an action, because it needs a form.
 
 **What the place does not know is asked for.** An address that goes on with further parameters makes a field for each in the form of the action, and is not a resource that nothing reads.
 
@@ -25,6 +25,6 @@ Alternatives that lost:
 
 ## Consequences
 
-- What stays out is what the adapter leaves out, what is hidden, and what reads something that no page can show.
+- What stays out is what the adapter leaves out or hides, each with the reason it gives, and an answer that never ends.
 - The title is only as good as the document. Where actions of one place share a title, the admin adds the word of the address that differs.
 - An operation that empties a list from another address than the list's own is confirmed like any other action until an adapter says that it reaches everything.

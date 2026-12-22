@@ -9,9 +9,11 @@ const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'tr
 const PLAIN_JSON = /^application\/json\s*(;|$)/i;
 const LIST_OF_CHANGES = /^application\/json-patch\+json/i;
 const MAP_FEATURES = /^application\/(vnd\.)?geo\+json/i;
-const JSON_MEDIA_TYPE = /^(application\/json|[^/]+\/([^;]+\+)?json|\*\/\*|application\/\*)\s*(;|$)/i;
+export const JSON_MEDIA_TYPE = /^(application\/json|[^/]+\/([^;]+\+)?json|\*\/\*|application\/\*)\s*(;|$)/i;
 const FORM_LEVELS = 4;
 const RESPONSE_LEVELS = 3;
+const TEXT_MEDIA_TYPE = /^(text\/|application\/([^;]+\+)?(xml|yaml|x-yaml|sql|x-ndjson|jsonl|javascript))/i;
+const NO_CONTENT = ['204', '205'];
 export const RAW_MEDIA_TYPE = /^(text\/(?!event-stream)|application\/(octet-stream|(x-)?yaml|sql))/i;
 const FORM_MEDIA_TYPE = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i;
 
@@ -70,6 +72,7 @@ function readPath(path: string, pathItem: Raw, security: Raw[] | undefined, docu
       parameters: readParameters([...(pathItem.parameters ?? []), ...(operation.parameters ?? [])], reader),
       requestBody: readRequestBody(operation.requestBody, reader),
       response: readResponse(operation.responses, reader),
+      ...answerWithoutContent(operation.responses),
       ...(servers.length > 0 && { servers }),
       ...(requirements && { security: requirements.map((requirement) => Object.keys(requirement)) }),
     };
@@ -117,19 +120,46 @@ const textOrFile = (mediaType: string): Schema => ({ type: 'string', ...(/octet-
 function readResponse(responses: Raw = {}, reader: SchemaReader): ApiOperation['response'] {
   const declared = Object.keys(responses).filter((status) => /^2/.test(status)).sort();
   const statuses = declared.length > 0 ? declared : ['default'];
-  for (const status of statuses) {
-    const body = pickBody(reader.follow(responses[status]) ?? {}, JSON_MEDIA_TYPE, reader);
-    if (!body) continue;
-    let content: Schema | undefined;
-    return {
-      ...body,
-      status,
-      get content() {
-        return (content ??= reader.expandRecord(body.schema, RESPONSE_LEVELS));
-      },
-    };
+  for (const pick of [pickJson, pickContent]) {
+    for (const status of statuses) {
+      const body = pick(reader.follow(responses[status]) ?? {}, reader);
+      if (!body) continue;
+      let content: Schema | undefined;
+      return {
+        ...body,
+        status,
+        get content() {
+          return (content ??= reader.expandRecord(body.schema, RESPONSE_LEVELS));
+        },
+      };
+    }
   }
   return undefined;
+}
+
+function answerWithoutContent(responses: Raw = {}): Pick<ApiOperation, 'answersWith'> {
+  const declared = Object.keys(responses).filter((status) => /^2|^30[12378]$/.test(status));
+  if (declared.length === 0) return {};
+  if (declared.every((status) => NO_CONTENT.includes(status))) return { answersWith: 'nothing' };
+  return declared.every((status) => status.startsWith('3')) ? { answersWith: 'redirect' } : {};
+}
+
+function pickJson(described: Raw, reader: SchemaReader): ApiBody | undefined {
+  const body = pickBody(described, JSON_MEDIA_TYPE, reader);
+  const isOnlyText = body !== undefined && reader.read(body.schema).type === 'string';
+  const givesFile = Object.keys(described.content ?? {}).some((type) => !JSON_MEDIA_TYPE.test(type) && !TEXT_MEDIA_TYPE.test(type));
+  return isOnlyText && givesFile ? undefined : body;
+}
+
+function pickContent({ content = {} }: Raw, reader: SchemaReader): ApiBody | undefined {
+  const mediaTypes = Object.keys(content);
+  const mediaType = mediaTypes.find((type) => TEXT_MEDIA_TYPE.test(type)) ?? mediaTypes[0];
+  if (mediaType === undefined) return undefined;
+  const described = reader.follow(content[mediaType]) ?? {};
+  const schema = reader.read(described.schema);
+  const isText = schema.format !== 'binary' && (TEXT_MEDIA_TYPE.test(mediaType) || (/^application\//i.test(mediaType) && schema.type === 'string' && !schema.format));
+  const example = exampleOf(described, reader) ?? schema.example;
+  return { mediaType, schema: { type: 'string', ...(!isText && { format: 'binary' }) }, ...(typeof example === 'string' && { example }) };
 }
 
 function pickBody(described: Raw, accepted: RegExp, reader: SchemaReader): ApiBody | undefined {
@@ -137,6 +167,8 @@ function pickBody(described: Raw, accepted: RegExp, reader: SchemaReader): ApiBo
   const mediaType = mediaTypes.find((type) => PLAIN_JSON.test(type)) ?? mediaTypes.find((type) => !MAP_FEATURES.test(type)) ?? mediaTypes[0];
   const content = mediaType && reader.follow(described.content[mediaType]);
   if (!content || !content.schema) return undefined;
-  const example = content.example ?? reader.follow(Object.values(content.examples ?? {})[0])?.value;
+  const example = exampleOf(content, reader);
   return { mediaType, schema: content.schema, ...(example !== undefined && { example }) };
 }
+
+const exampleOf = (content: Raw, reader: SchemaReader): unknown => content.example ?? reader.follow(Object.values(content.examples ?? {})[0])?.value;

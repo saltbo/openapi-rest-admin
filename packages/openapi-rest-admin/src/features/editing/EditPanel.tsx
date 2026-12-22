@@ -8,6 +8,7 @@ import { BodyForm } from './BodyForm';
 import { FormFooter } from './FormFooter';
 import { acceptedPart, changedPart, describeForm } from './formSchema';
 import { LeaveGuard } from './LeaveGuard';
+import { RequestLine } from './RequestLine';
 import { SendProblem } from './SendProblem';
 import { useChange } from './useChange';
 
@@ -82,6 +83,7 @@ export function EditPanel({ resource, page, record, name, onClose }: EditPanelPr
         }}
         onSubmit={submit}
       >
+        <RequestLine resource={resource} page={page} record={record} use={role} />
         <FormFooter submit={t.save} isSending={save.isPending} note={isUnchanged ? t.nothingChanged : undefined} onCancel={onClose} />
       </BodyForm>
       <LeaveGuard hasChanges={hasChanges} />

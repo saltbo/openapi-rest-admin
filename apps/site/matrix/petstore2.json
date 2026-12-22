@@ -29,12 +29,12 @@
   "PUT /user/{username}": "replace of /user",
   "DELETE /user/{username}": "delete of /user",
   "POST /user": "create of /user",
-  "POST /user/createWithArray": "createWithArray of /user",
-  "POST /user/createWithList": "createWithList of /user"
+  "GET /user/login": "login of /user",
+  "GET /user/logout": "logout of /user",
+  "POST /user/createWithList": "createWithList of /user",
+  "POST /user/createWithArray": "createWithArray of /user"
  },
  "leftOut": {
-  "GET /pet/findByTags": "hidden",
-  "GET /user/logout": "response-not-described",
-  "GET /user/login": "plain-value"
+  "GET /pet/findByTags": "left-out"
  }
 }

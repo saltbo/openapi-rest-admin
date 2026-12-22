@@ -3,6 +3,7 @@ import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { type ActionGroup, type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
+import { titleOfTag } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '~/shared/ui/input-group';
@@ -48,7 +49,7 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
       ) : (
         <div className="flex flex-col gap-1">
           {groups.map((group) => hasOnlyActions(group) ? (
-            <ActionsEntry key={group.tag} group={group.actions!} title={group.tag || t.actions} isCurrent={group.actions === top} onNavigate={onNavigate} />
+            <ActionsEntry key={group.tag} group={group.actions!} title={titleOfTag(group.tag) || t.actions} isCurrent={group.actions === top} onNavigate={onNavigate} />
           ) : isNamedByItsEntry(group) ? (
             <Entries key={group.tag} entries={group.entries} current={top} onNavigate={onNavigate} />
           ) : (
@@ -84,7 +85,7 @@ interface EntriesProps {
 function Group({ group, isOpen, current, onNavigate }: { group: ResourceGroup; isOpen: boolean; current: Current; onNavigate?: () => void }) {
   const t = useText();
   return (
-    <Section title={group.tag || t.other} isOpen={isOpen}>
+    <Section title={titleOfTag(group.tag) || t.other} isOpen={isOpen}>
       <GroupEntries group={group} current={current} onNavigate={onNavigate} />
     </Section>
   );
@@ -150,7 +151,7 @@ function Results({ entries, actions, query, onNavigate }: { entries: IndexedReso
         ))}
         {foundActions.map((group) => (
           <li key={`actions ${group.tag}`}>
-            <ActionsEntry group={group} title={group.tag ? `${group.tag}: ${t.actions}` : t.actions} isCurrent={false} onNavigate={onNavigate} />
+            <ActionsEntry group={group} title={group.tag ? `${titleOfTag(group.tag)}: ${t.actions}` : t.actions} isCurrent={false} onNavigate={onNavigate} />
           </li>
         ))}
       </ul>

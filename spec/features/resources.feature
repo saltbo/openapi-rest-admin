@@ -109,9 +109,35 @@ Feature: Resources
     Given an API with operations that depart from the conventions
     When the admin reads the document
     Then every operation has one place in the admin, or carries the reason it has none
+    And an answer that never ends is such a reason
 
   @resources/read-without-the-interface @unit
   Scenario: A page can read the resources the admin finds without showing the admin
     Given a page that needs to know what the admin finds in a document
     When it reads the document with the package
     Then it gets the resources the admin would show, the examples of the document included
+
+  @resources/plain-values @unit
+  Scenario: A list of plain values is a list with one column
+    Given an API that lists names, and nothing else about them
+    When a person opens the list
+    Then each name is a row under one column
+
+  @resources/records-of-several-forms @unit
+  Scenario: A list that comes in one of several forms is one list
+    Given a list whose records the document describes in several ways, of which each answer uses one
+    When the admin reads the document
+    Then it is one resource with the fields of all of them
+
+  @resources/records-not-described @unit
+  Scenario: Records that the document does not describe are shown as they come
+    Given a list whose document says nothing about the fields of its records
+    When a person opens it
+    Then the columns are the fields of the records that arrived
+    And the page says that the document does not describe them
+
+  @resources/setting-that-holds-a-list @unit
+  Scenario: A setting that holds a list is a single object
+    Given something that holds a list of plain values and takes that list when it is changed
+    When the admin reads the document
+    Then it is a single object with that list as a field

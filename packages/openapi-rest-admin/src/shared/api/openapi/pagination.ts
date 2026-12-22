@@ -38,6 +38,8 @@ export function isPagingParameter(name: string): boolean {
   return [PAGE, OFFSET, CURSOR, SIZE, BACK].some((names) => names.includes(plain(name)));
 }
 
+export const isPagingField = (name: string): boolean => [PAGE, OFFSET, CURSOR, SIZE, BACK, TOTAL, NEXT, MORE].some((names) => names.includes(plain(name)));
+
 export function findMore(reader: SchemaReader, operation: ApiOperation): string[] | undefined {
   return findField(reader, operation.response!.schema, MORE);
 }

@@ -145,17 +145,15 @@ describe('operations', () => {
       '/people': { get: listOf(person), head: operation },
       '/people/{id}': { get: answers(person) },
       '/people/{personId}': { get: answers(person) },
-      '/motto': { get: answers(text), put: operation },
-      '/reports': { get: { responses: { 200: { description: 'A file' } } } },
-      '/tags': { get: listOf({ type: 'string' }) },
+      '/people/log': { get: { responses: { 200: { content: { 'text/event-stream': { schema: text } } } } } },
+      '/mixture': { get: envelope({ first: people, second: people }), parameters: [{ name: 'page', in: 'query', schema: {} }] },
     });
 
     expect(reasonsOf(api)).toEqual({
       'HEAD /people': 'method-outside-conventions',
       'GET /people/{personId}': 'address-already-taken',
-      'GET /motto': 'plain-value',
-      'GET /reports': 'response-not-described',
-      'GET /tags': 'records-without-fields',
+      'GET /people/log': 'endless-answer',
+      'GET /mixture': 'list-unclear',
     });
     expect(api.unassigned.every(({ message }) => message.endsWith('.'))).toBe(true);
   });
@@ -191,7 +189,7 @@ describe('records without a list', () => {
     const api = readPaths({ '/people': { get: answers(text) }, '/people/{id}': { get: envelope({ person }) } });
 
     expect(resourceAt(api, '/people')).toMatchObject({ recordAt: ['person'], operations: { read: { path: '/people/{id}' } } });
-    expect(reasonsOf(api)).toEqual({ 'GET /people': 'plain-value' });
+    expect(reasonsOf(api)).toEqual({ 'GET /people': 'address-already-taken' });
   });
 
   it('are a list when the answer to a value is one', () => {

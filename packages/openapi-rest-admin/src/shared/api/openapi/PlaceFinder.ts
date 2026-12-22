@@ -1,22 +1,23 @@
 import type { FieldPlace } from '../../../../adapter.d.ts';
 import type { AdapterRules, Declaration } from './AdapterRules';
-import { type Address, baseKeyOf, collectionKeyOf, endsInParameter, parseAddress, recordParametersOf } from './addresses';
+import { type Address, baseKeyOf, collectionKeyOf, endsInParameter, nounOf, parseAddress, recordParametersOf, wordsOf } from './addresses';
 import { type Description, describeResource, namesOf, type Place, quoted, schemaAt, sourceAt } from './describeResource';
 import { identifyRecords } from './identifier';
-import { findList, findObject, isListOf, isObject } from './listShape';
+import { contentFormOf } from './contentForm';
+import { findList, findObject, isListOf, isObject, isPlainValue } from './listShape';
 import { readPagination } from './pagination';
 import type { SchemaReader } from './SchemaReader';
-import { nameOfPlace, titleOfObject } from './titles';
+import { nameOfPlace, saysNothing, titleOfContent, titleOfList, titleOfObject } from './titles';
 import { titleOf } from '~/shared/lib/names';
-import type { ApiOperation, ApiParameter, SchemaSource, UnassignedReason } from './types';
+import type { ApiOperation, ApiParameter, Refusal, SchemaSource, UnassignedReason } from './types';
 
 export interface Located {
   operation: ApiOperation;
   address: Address;
 }
 
-export interface Refusal {
-  reason: UnassignedReason;
+interface NoList {
+  reason: UnassignedReason | 'not-a-list';
   message: string;
 }
 
@@ -27,14 +28,20 @@ interface Opened {
   declaration?: Declaration;
 }
 
-const NOT_DESCRIBED: Refusal = { reason: 'response-not-described', message: 'The document does not describe a JSON response.' };
+const NOT_DESCRIBED: NoList = { reason: 'not-a-list', message: 'The document does not describe a JSON response.' };
+const ENDLESS: Refusal = { reason: 'endless-answer', message: 'The answer is a stream of events that does not end.' };
+const TAKEN: Refusal = { reason: 'address-already-taken', message: 'The records at this address are opened by their identifier, and this operation gives something else.' };
+const NOT_A_RECORD = ['text', 'file', 'yes-or-no'];
 
 export class PlaceFinder {
   readonly places = new Map<string, Place>();
   readonly refusals = new Map<string, Refusal>();
+  private readonly noLists = new Map<string, NoList>();
   private readonly reads = new Map<string, ApiOperation>();
   private readonly addressed = new Set<string>();
   private readonly parameters: Map<string, ApiParameter>;
+  private readonly words: Set<string>;
+  private readonly isWord = (word: string) => this.words.has(word);
 
   constructor(
     private readonly located: Located[],
@@ -42,6 +49,7 @@ export class PlaceFinder {
     private readonly rules: AdapterRules,
   ) {
     this.parameters = findRecordParameters(located);
+    this.words = new Set(located.flatMap(({ operation: { summary = '', tags } }) => [summary, ...tags].flatMap(wordsOf)));
     for (const { operation, address } of located) {
       if (endsInParameter(address)) this.addressed.add(baseKeyOf(address));
       if (operation.method === 'GET' && !this.reads.has(address.key)) this.reads.set(address.key, operation);
@@ -49,24 +57,42 @@ export class PlaceFinder {
   }
 
   find(): void {
-    for (const declaration of this.rules.declarations) this.placeDeclared(declaration);
+    for (const declaration of this.rules.declarations) if (declaration.saysHowToRead) this.placeDeclared(declaration);
     const free = this.located.filter(({ operation, address }) => this.reads.get(address.key) === operation && !this.places.has(address.key) && !this.rules.isNamed(operation) && !this.rules.isShortcut(operation) && !this.rules.hides(operation, address));
     const [atValue, atWord] = [free.filter(({ address }) => endsInParameter(address)), free.filter(({ address }) => !endsInParameter(address))];
     for (const place of atWord) this.keep(place.address, this.readList({ id: place.operation.path, read: place.operation, address: place.address }));
     for (const place of atWord) if (!this.places.has(place.address.key)) this.placeObject(place);
     for (const place of atValue) this.placeAddressed(place);
+    for (const place of free) this.placeContent(place);
+    for (const { at, id, address, saysHowToRead } of this.rules.declarations) {
+      if (!saysHowToRead && !this.places.has(address.key)) this.rules.report(at, nothingReads(id));
+    }
+  }
+
+  readsRecord(key: string): boolean {
+    return this.reads.has(key) && this.places.get(key)?.resource.kind !== 'content';
   }
 
   hasRecords(key: string): boolean {
     return this.addressed.has(key);
   }
 
-  private keep({ key }: Address, found: Place | Refusal): void {
-    if ('reason' in found) this.refusals.set(key, found);
+  private keep({ key }: Address, found: Place | NoList): void {
+    if ('reason' in found) this.noLists.set(key, found);
     else {
       this.places.set(key, found);
-      this.refusals.delete(key);
+      this.noLists.delete(key);
     }
+  }
+
+  private placeContent({ operation: read, address }: Located): void {
+    const refusal = this.noLists.get(address.key);
+    if (!refusal) return;
+    const form = contentFormOf(read, this.reader);
+    if (this.places.has(address.key)) this.refusals.set(address.key, TAKEN);
+    else if (form === 'endless') this.refusals.set(address.key, ENDLESS);
+    else if (refusal.reason !== 'not-a-list') this.refusals.set(address.key, refusal as Refusal);
+    else this.places.set(address.key, this.describe({ id: read.path, name: nameOfPlace(address) || read.path, address, source: {}, kind: 'content', content: form, title: titleOfContent(address, read), operations: { read } }));
   }
 
   private placeDeclared(declaration: Declaration): void {
@@ -77,9 +103,9 @@ export class PlaceFinder {
     const opened = isOnlyList ? undefined : this.openDeclared(declaration);
     if (opened) {
       this.places.set(address.key, opened);
-      if (listed) this.refusals.set(address.key, listed);
+      if (listed) this.refusals.set(address.key, { reason: 'list-unclear', message: listed.message });
     }
-    else this.rules.report(at, listed?.message ?? `Nothing in the document reads "${id}". Name the operation that lists these records, or the one that reads one, in "operations".`);
+    else this.rules.report(at, listed?.message ?? nothingReads(id));
   }
 
   private openDeclared(declaration: Declaration): Place | undefined {
@@ -93,9 +119,9 @@ export class PlaceFinder {
   }
 
   private placeObject({ operation: read, address }: Located): void {
-    const refusal = this.refusals.get(address.key)!;
+    const refusal = this.noLists.get(address.key)!;
     if (!read.response || refusal === NOT_DESCRIBED || !isObject(this.reader, read.response.schema)) return;
-    if (refusal.reason !== 'plain-value' && this.isUnclearList(read, address)) return;
+    if (refusal.reason !== 'not-a-list' && this.isUnclearList(read, address)) return;
     this.keep(address, this.describeObject({ id: read.path, read, address }));
   }
 
@@ -110,11 +136,14 @@ export class PlaceFinder {
     const base = parseAddress(read.path.replace(/\/$/, '').replace(/\/[^/]*$/, ''));
     const collection = this.places.get(base.key);
     const isRecord = collection?.resource.kind === 'records' && !collection.recordsAreListed;
-    if (isRecord) return;
+    if (isRecord) {
+      if (NOT_A_RECORD.includes(contentFormOf(read, this.reader))) this.keep(address, NOT_DESCRIBED);
+      return;
+    }
     const list = this.readList({ id: read.path, read, address });
     if (!('reason' in list) && (collection?.recordsAreListed || this.isListItself(read, address))) return this.keep(address, list);
     if (!read.response || !isObject(this.reader, read.response.schema)) {
-      return this.keep(address, 'reason' in list ? list : { reason: 'plain-value', message: 'The response is one value, not a list or an object.' });
+      return this.keep(address, 'reason' in list ? list : NOT_DESCRIBED);
     }
     const holdsRecords = !collection && base.segments.length > 0 && !endsInParameter(base);
     if (!holdsRecords) return this.keep(address, this.describeObject({ id: read.path, read, address }));
@@ -129,32 +158,38 @@ export class PlaceFinder {
     return !identifyRecords(this.reader, response, name, pathParameterOf(read, address.parameters.at(-1)!)).recognized;
   }
 
-  private readList({ id, read: list, address, declaration }: Opened): Place | Refusal {
+  private readList({ id, read: list, address, declaration }: Opened): Place | NoList {
     const { reader, rules } = this;
     const name = nameOfPlace(address) || id;
     const response = list.response && reader.readRecord(list.response.schema);
     if (!response || Object.keys(response).length === 0) return NOT_DESCRIBED;
-    const source = list.response!.schema;
+    const answer = list.response!.schema;
     const parameter = this.recordParameterOf(address, declaration);
     const isKnownAsList = this.addressed.has(address.key) || (declaration !== undefined && parameter !== undefined) || readPagination(reader, list).style !== 'none';
-    const declared = rules.choose(rules.settingsOf(id).listAt, rules.defaults.listAt, (place) => listAtPlace(reader, source, place));
-    const shape = declared ?? findList(reader, source, name, isKnownAsList);
+    const declared = rules.choose(rules.settingsOf(id).listAt, rules.defaults.listAt, (place) => listAtPlace(reader, answer, place));
+    const shape = declared ?? findList(reader, answer, name, isKnownAsList);
     if (!shape.found) return shape;
-    const record = reader.readRecord(shape.record);
-    if (Object.keys(record.properties ?? {}).length === 0) {
-      return { reason: 'records-without-fields', message: `The document names no fields for the records of ${name}.` };
-    }
+    const isSetting = declared === undefined && shape.at.length > 0 && isPlainValue(reader.readRecord(shape.record)) && this.changesFields(address, shape.at.at(-1)!);
+    if (isSetting) return { reason: 'not-a-list', message: 'The response is an object that another operation changes.' };
+    const valueField = isPlainValue(reader.readRecord(shape.record)) ? (parameter?.name ?? (saysNothing(name) ? 'value' : nounOf(name).join('_'))) : undefined;
+    const source = valueField === undefined ? shape.record : { type: 'object' as const, properties: { [valueField]: shape.record }, required: [valueField] };
+    const record = reader.readRecord(source);
     const read = this.reads.get(`${address.key}/{}`)?.response;
     const recordsAreListed = read !== undefined && !declaration?.named.read && isListOf(reader, read.schema, record, name);
     return this.describe({
       ...{ id, name, address, declaration, recordsAreListed },
       kind: 'records',
-      title: titleOf(name),
-      source: shape.record,
+      title: titleOfList(name, address, list, { parameter, isWord: this.isWord }),
+      source,
+      valueField,
       operations: { list },
       listAt: shape.at,
       parameter: recordsAreListed ? undefined : parameter,
     });
+  }
+
+  private changesFields({ key }: Address, field: string): boolean {
+    return this.located.some(({ operation: { method, requestBody }, address }) => address.key === key && method === 'POST' && requestBody?.form.properties?.[field] !== undefined);
   }
 
   private describeRecords({ id, read, address, declaration }: Opened): Place {
@@ -163,7 +198,7 @@ export class PlaceFinder {
     const root = identifyRecords(this.reader, this.reader.readRecord(read.response!.schema), name, parameter);
     const recordAt = this.placeOfObject(id, read, name, root.recognized ? root.at[0] : undefined);
     const source = sourceAt(this.reader, read.response!.schema, recordAt)!;
-    return this.describe({ id, name, address, declaration, source, recordAt, parameter, kind: 'records', title: titleOf(name), operations: { read } });
+    return this.describe({ id, name, address, declaration, source, recordAt, parameter, kind: 'records', title: titleOfList(name, address, read, { parameter, isWord: this.isWord }), operations: { read } });
   }
 
   private describeObject({ id, read, address, declaration }: Opened): Place {
@@ -174,7 +209,8 @@ export class PlaceFinder {
   }
 
   private describe(description: Description): Place {
-    return describeResource(description, this.reader, this.rules);
+    const declaration = description.declaration ?? this.rules.declarations.find(({ address }) => address.key === description.address.key);
+    return describeResource({ ...description, declaration, id: declaration?.id ?? description.id }, this.reader, this.rules);
   }
 
   private placeOfObject(id: string, read: ApiOperation, name: string, identifier?: string): string[] {
@@ -197,6 +233,8 @@ export class PlaceFinder {
     return of(read) ?? this.parameters.get(address.key) ?? of(replace) ?? of(update) ?? of(remove);
   }
 }
+
+const nothingReads = (id: string) => `Nothing in the document reads "${id}". Name the operation that lists these records, or the one that reads one, in "operations".`;
 
 function findRecordParameters(located: Located[]): Map<string, ApiParameter> {
   const found = new Map<string, ApiParameter>();

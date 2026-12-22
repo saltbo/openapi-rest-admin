@@ -29,11 +29,11 @@
   "PUT /user/{username}": "replace of /user",
   "DELETE /user/{username}": "delete of /user",
   "POST /user": "create of /user",
+  "GET /user/login": "login of /user",
+  "GET /user/logout": "logout of /user",
   "POST /user/createWithList": "createWithList of /user"
  },
  "leftOut": {
-  "GET /pet/findByTags": "hidden",
-  "GET /user/login": "plain-value",
-  "GET /user/logout": "response-not-described"
+  "GET /pet/findByTags": "left-out"
  }
 }

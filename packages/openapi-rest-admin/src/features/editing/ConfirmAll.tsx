@@ -6,11 +6,15 @@ import { Confirm } from '~/shared/ui/confirm';
 import { Field, FieldLabel } from '~/shared/ui/field';
 import { Input } from '~/shared/ui/input';
 import { nameInAddress } from './nameInAddress';
+import { RequestLine } from './RequestLine';
+import type { Change } from './useChange';
 
 interface ConfirmAllProps {
   resource?: Resource;
   action: ResourceAction;
   page: string;
+  record?: Record<string, unknown>;
+  change?: Change;
   name: string;
   isWorking: boolean;
   onConfirm: () => void;
@@ -20,7 +24,7 @@ interface ConfirmAllProps {
 
 const COUNTED = 10;
 
-export function ConfirmAll({ resource, action, page, name, isWorking, onConfirm, onCancel, children }: ConfirmAllProps) {
+export function ConfirmAll({ resource, action, page, record, change, name, isWorking, onConfirm, onCancel, children }: ConfirmAllProps) {
   const t = useText();
   const id = useId();
   const [typed, setTyped] = useState('');
@@ -34,6 +38,7 @@ export function ConfirmAll({ resource, action, page, name, isWorking, onConfirm,
         <div className="flex flex-col gap-2 text-left">
           {list ? <Reach list={list} page={page} replaces={action.operation.method === 'PUT'} /> : <p>{t.reachesAllIn(what)}</p>}
           <p>{t.cannotBeUndone}</p>
+          <RequestLine resource={resource} page={page} record={record} use={action} change={change} />
         </div>
       }
       confirm={t.run}

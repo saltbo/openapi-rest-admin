@@ -77,7 +77,7 @@ describe('an adapter', () => {
   const documentText = JSON.stringify(document);
 
   it('can be the address of a YAML file', async () => {
-    respond(new Response('version: 1\nresources:\n  /people: { hidden: true }'), new Response(documentText));
+    respond(new Response('version: 1\nresources:\n  /people: { hidden: Not needed }'), new Response(documentText));
     const parser = new OpenAPIDocumentParser();
     await parser.parseDocument('/openapi.json', '/adapter.yaml');
 

@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router';
 import { RequestError } from '~/features/connection';
 import { hasList, type ListedResource, missingValuesOf, PathParamResolver, prepareRequest, type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
+import { titleOfTag } from '~/shared/lib/names';
 import { Button, buttonVariants } from '~/shared/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
 import { Input } from '~/shared/ui/input';
@@ -119,7 +120,7 @@ function RelatedList({ related, address }: { related: Resource[]; address: strin
             <Collapsible key={`${tag} ${isOpen}`} defaultOpen={isOpen}>
               <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger -ml-2.5 text-muted-foreground" />}>
                 <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
-                {tag || t.other} ({grouped.length})
+                {titleOfTag(tag) || t.other} ({grouped.length})
               </CollapsibleTrigger>
               <CollapsibleContent className="pl-5">
                 <RelatedLinks related={grouped} address={address} />

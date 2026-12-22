@@ -119,3 +119,28 @@ Feature: Simulated data
     Then it reads as they left it
     And the objects of other records stay as they were
     And changing an object that was deleted does not bring it back when the API has an operation that creates it
+
+  @simulation/content @unit
+  Scenario: What is no record is simulated as what it is
+    Given an API that reads a text, a file, and whether something is so
+    When a visitor opens them on simulated data
+    Then they get a text, a file that says it is simulated, and an answer that follows what they put there or took away
+
+  @simulation/plain-values @unit
+  Scenario: A simulated list of plain values keeps what is put into it
+    Given an API that lists names and replaces them as a whole
+    When a visitor replaces them
+    Then the list holds the names they gave
+
+  @simulation/records-not-described @unit
+  Scenario: Simulated records without a description can still be told apart
+    Given a list whose records the document does not describe
+    When a visitor opens it
+    Then each record has an identifier and a name, and opens by its identifier
+
+  @simulation/says-what-it-ignores @unit
+  Scenario: Simulated data says which conditions it does not follow
+    Given a list that can be narrowed by an expression only the real API understands
+    When a visitor gives one
+    Then the site says that this list does not follow it
+    And deleting everything that matches it is refused, and every record stays

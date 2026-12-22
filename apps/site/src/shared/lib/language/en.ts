@@ -4,6 +4,7 @@ export const en = {
   dataSource: 'Data source',
   simulated: 'Simulated data',
   simulatedHint: 'Changes stay in this page and are gone after a reload.',
+  notApplied: (names: string) => `This list does not follow ${names}, which only the real API can apply.`,
   real: 'Real API',
   realHint: "Requests go to the API's own server.",
   useReal: 'Switch to real',

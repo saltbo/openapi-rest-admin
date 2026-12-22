@@ -30,8 +30,9 @@ function reducePath(path: Raw): Raw {
 }
 
 function reduceOperation({ responses = {}, ...operation }: Raw): Raw {
-  const succeeded = Object.entries(responses).filter(([status]) => /^2/.test(status));
-  return { ...operation, responses: Object.fromEntries(succeeded.length > 0 ? succeeded : Object.entries(responses).filter(([status]) => status === 'default')) };
+  const answering = (statuses: RegExp) => Object.entries(responses).filter(([status]) => statuses.test(status));
+  const kept = [/^2/, /^30[12378]$/, /^default$/].map(answering).find((found) => found.length > 0) ?? [];
+  return { ...operation, responses: Object.fromEntries(kept) };
 }
 
 function keepRead(node: unknown, holdsNames = false): any {

@@ -1,9 +1,8 @@
 import { type AdapterRules, REACHING_ALL } from './AdapterRules';
 import { type Address, collectionKeyOf, parametersIn } from './addresses';
 import type { Place } from './describeResource';
-import type { Refusal } from './PlaceFinder';
 import { tellApart, titleOfAction } from './titles';
-import type { ActionGroup, ApiOperation, ResourceAction } from './types';
+import type { ActionGroup, ApiOperation, Refusal, ResourceAction } from './types';
 
 export interface Unclaimed {
   operation: ApiOperation;
@@ -20,17 +19,15 @@ interface Placed extends Unclaimed, Spot {
   name: string;
 }
 
-export const HIDDEN: Refusal = { reason: 'hidden', message: 'The adapter hides this resource.' };
-
 export function placeActions(unclaimed: Unclaimed[], located: Unclaimed[], places: Map<string, Place>, hasRecords: (key: string) => boolean, rules: AdapterRules) {
   const refused = new Map<ApiOperation, Refusal>();
   const groups = new Map<string, ActionGroup>();
   const collections = new Set(located.filter(({ address }) => address.parameters.at(-1)).map(({ address }) => collectionKeyOf(address, address.segments.length - 1)));
   const reachesAll = ({ operation, address }: Unclaimed) => REACHING_ALL.includes(operation.method) && collections.has(address.key);
   const placed = unclaimed.flatMap((one): Placed[] => {
-    const spot = findSpot(one.address, places, hasRecords, rules);
-    if (spot) return [{ ...one, ...spot, name: shortNameOf(one, spot) }];
-    refused.set(one.operation, HIDDEN);
+    const spot = findSpot(one, places, hasRecords, rules);
+    if (!('reason' in spot)) return [{ ...one, ...spot, name: shortNameOf(one, spot) }];
+    refused.set(one.operation, spot);
     return [];
   });
 
@@ -76,19 +73,23 @@ function offer(name: string, one: Placed, { resource }: Place, rules: AdapterRul
   return undefined;
 }
 
-function findSpot(address: Address, places: Map<string, Place>, hasRecords: (key: string) => boolean, rules: AdapterRules): Spot | null {
+function findSpot({ operation, address }: Unclaimed, places: Map<string, Place>, hasRecords: (key: string) => boolean, rules: AdapterRules): Spot | Refusal {
   for (let length = address.segments.length; length > 0; length--) {
     const key = collectionKeyOf(address, length);
-    if (rules.hidesKey(key)) return null;
+    const hidden = rules.hiddenAt(key);
+    if (hidden) return hidden;
     const place = places.get(key);
-    if (!place) continue;
+    if (!place || place.resource.kind === 'content') continue;
     const { kind, identifier, operations } = place.resource;
     const isAddressed = kind === 'records' && !place.recordsAreListed && Boolean(address.parameters[length]);
     const takesOneValue = !address.parameters[length + 1] || hasRecords(key);
-    return { place, length, onRecord: isAddressed && takesOneValue && (identifier.recognized || operations.read !== undefined) };
+    const adds = isBareAddition(operation) && operations.read === undefined && length === address.segments.length - 1;
+    return { place, length, onRecord: isAddressed && !adds && takesOneValue && (identifier.recognized || operations.read !== undefined) };
   }
   return { onRecord: false, length: 0 };
 }
+
+export const isBareAddition = ({ method, requestBody }: ApiOperation) => method === 'PUT' && !requestBody;
 
 const asksOf = ({ address, length, onRecord }: Placed) => address.segments.slice(length + Number(onRecord)).flatMap(parametersIn);
 

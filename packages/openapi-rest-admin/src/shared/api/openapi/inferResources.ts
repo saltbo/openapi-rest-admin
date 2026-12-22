@@ -3,22 +3,25 @@ import { AdapterRules } from './AdapterRules';
 import { type Address, baseKeyOf, collectionKeyOf, endsInParameter, parametersIn, parseAddress, recordParametersOf } from './addresses';
 import { namesOf, type Place, quoted, schemaAt } from './describeResource';
 import { findRecord } from './listShape';
-import { HIDDEN, placeActions } from './placeActions';
-import { type Located, PlaceFinder, type Refusal } from './PlaceFinder';
+import { isBareAddition, placeActions } from './placeActions';
+import { type Located, PlaceFinder } from './PlaceFinder';
 import type { SchemaReader } from './SchemaReader';
-import type { ApiOperation, OperationRole, Resource, ResourceMap } from './types';
+import type { ApiOperation, OperationRole, Refusal, Resource, ResourceMap } from './types';
 
-const CONVENTIONAL_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+const CONVENTIONAL_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'QUERY'];
 const ROLES: Record<string, OperationRole> = { GET: 'read', PUT: 'replace', PATCH: 'update', DELETE: 'delete' };
-const LEFT_OUT: Refusal = { reason: 'left-out', message: 'The adapter leaves out this address.' };
 const UNCLAIMED = 'unclaimed';
 
 type Outcome = Refusal | typeof UNCLAIMED | null;
 
 export function inferResources(operations: ApiOperation[], reader: SchemaReader, adaptation: Adaptation): ResourceMap {
   const rules = new AdapterRules(adaptation, operations);
-  const kept = new Set(operations.filter((operation) => !rules.leavesOut(operation)));
-  const located = [...kept].map((operation) => ({ operation, address: parseAddress(operation.path) }));
+  const leftOut = new Map(operations.flatMap((operation) => {
+    const refusal = rules.leavesOut(operation);
+    return refusal ? [[operation, refusal] as const] : [];
+  }));
+  const kept = operations.filter((operation) => !leftOut.has(operation));
+  const located = kept.map((operation) => ({ operation, address: parseAddress(operation.path) }));
   const finder = new PlaceFinder(located, reader, rules);
   finder.find();
   const assigned = new OperationAssigner(located, finder, reader, rules).assign();
@@ -39,7 +42,7 @@ export function inferResources(operations: ApiOperation[], reader: SchemaReader,
     resources: places.map(({ resource }) => resource).sort((a, b) => placeOf(a) - placeOf(b)),
     groups,
     unassigned: operations.flatMap((operation) => {
-      const refusal = kept.has(operation) ? refused.get(operation) : LEFT_OUT;
+      const refusal = leftOut.get(operation) ?? refused.get(operation);
       return refusal ? [{ operation, ...refusal }] : [];
     }),
   };
@@ -70,9 +73,10 @@ function findParent(address: Address, places: Map<string, Place>): { parent: Res
     if (address.parameters[index] === null) continue;
     const length = index + 1;
     const own = length < address.segments.length ? places.get(collectionKeyOf(address, length)) : undefined;
-    if (own) return { parent: own.resource, length, byRecord: false };
+    if (own && own.resource.kind !== 'content') return { parent: own.resource, length, byRecord: false };
     const collection = places.get(collectionKeyOf(address, index));
     if (collection?.resource.kind === 'records') return { parent: collection.resource, length, byRecord: true };
+    if (own) return { parent: own.resource, length, byRecord: false };
   }
   return undefined;
 }
@@ -114,7 +118,7 @@ class OperationAssigner {
     const isPost = ({ operation }: Located) => Number(operation.method === 'POST');
     for (const place of [...this.located].sort((a, b) => isPost(a) - isPost(b))) {
       const outcome = this.assignOne(place);
-      if (outcome === null || (this.rules.isShortcut(place.operation) && outcome !== HIDDEN)) continue;
+      if (outcome === null || (this.rules.isShortcut(place.operation) && !this.rules.hides(place.operation, place.address))) continue;
       if (outcome === UNCLAIMED) unclaimed.add(place);
       else refused.set(place.operation, outcome);
     }
@@ -123,13 +127,17 @@ class OperationAssigner {
 
   private assignOne({ operation, address }: Located): Outcome {
     const { method } = operation;
-    if (this.rules.hides(operation, address)) return HIDDEN;
+    const hidden = this.rules.hides(operation, address);
+    if (hidden) return hidden;
     if (this.rules.isNamed(operation)) return null;
     if (!CONVENTIONAL_METHODS.includes(method)) {
       return { reason: 'method-outside-conventions', message: `${method} is not one of the methods that act on a resource.` };
     }
     const { places, refusals } = this.finder;
-    const own = places.get(address.key)?.resource;
+    const found = places.get(address.key)?.resource;
+    if (found?.operations.read === operation && found.kind === 'content') return null;
+    const own = found?.kind === 'content' ? undefined : found;
+    if (method === 'QUERY') return UNCLAIMED;
     if (own?.kind === 'object') return this.assignToObject(own, operation, address);
     if (this.rules.isShortcut(operation)) return UNCLAIMED;
     if (own) return this.assignToCollection(own, operation, address);
@@ -166,6 +174,8 @@ class OperationAssigner {
   }
 
   private assignToRecord(resource: Resource, operation: ApiOperation): Outcome {
+    const canBeOpened = this.finder.readsRecord(parseAddress(operation.path).key);
+    if (operation.method !== 'GET' && !canBeOpened && (!resource.identifier.recognized || isBareAddition(operation))) return UNCLAIMED;
     if (operation.method !== 'POST') return this.take(resource, ROLES[operation.method], operation);
     const { postToRecord } = this.rules.defaults;
     if (!postToRecord) return UNCLAIMED;

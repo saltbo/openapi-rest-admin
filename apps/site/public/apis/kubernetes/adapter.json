@@ -2,37 +2,83 @@
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
   "securitySchemes": { "BearerToken": { "type": "http", "scheme": "bearer", "description": "The token of a service account or a user." } },
-  "leaveOut": ["*/watch/*", "/api/", "/api/v1/", "/apis/", "/apis/*/", "*/proxy", "*/proxy/{path}", "*/exec", "*/attach", "*/portforward"],
-  "defaults": { "identifier": ["metadata", "name"], "fields": { "order": ["metadata", "spec", "status"], "hide": ["apiVersion", "kind"] } },
+  "leaveOut": {
+    "*/watch/*": "It keeps the connection open and reports changes until it is closed. Kubernetes has deprecated these addresses, and the lists have the same records.",
+    "*/proxy": "It passes a request on to a program in the cluster, and only that program knows what it does.",
+    "*/proxy/{path}": "It passes a request on to a program in the cluster, and only that program knows what it does.",
+    "*/exec": "It opens a live session in a container, which needs a terminal. Use kubectl.",
+    "*/attach": "It opens a live session in a container, which needs a terminal. Use kubectl.",
+    "*/portforward": "It opens a tunnel to a container, which needs a program on your computer. Use kubectl.",
+    "/.well-known/*": "It publishes the settings that programs use to check the tokens of service accounts. It is not for people.",
+    "/openid/*": "It publishes the public keys that programs use to check the tokens of service accounts. It is not for people.",
+    "/logs/*": "It serves log files of the machine that runs the API, and the document does not describe them. The log of a pod is on the pod.",
+    "*/binding": "The scheduler uses it to put a pod on a node. Nobody does this by hand.",
+    "*/namespaces/{namespace}/bindings": "The scheduler uses it to put a pod on a node. Nobody does this by hand.",
+    "/apis/admissionregistration.k8s.io/v1alpha1/*": "The document has the same resource under version v1, which this admin shows.",
+    "/apis/admissionregistration.k8s.io/v1beta1/*": "The document has the same resource under version v1, which this admin shows.",
+    "/apis/certificates.k8s.io/v1beta1/*": "The document has the same resource under version v1, which this admin shows.",
+    "/apis/resource.k8s.io/v1beta2/*": "The document has the same resource under version v1, which this admin shows.",
+    "/apis/storagemigration.k8s.io/v1beta1/*": "The document has the same resource under version v1, which this admin shows.",
+    "/apis/resource.k8s.io/v1alpha3/devicetaintrules*": "The document has the same resource under version v1, which this admin shows.",
+    "/apis/autoscaling/v1/*": "The document has the same resource under version v2, which this admin shows.",
+    "/apis/coordination.k8s.io/v1alpha2/*": "The document has the same resource under version v1beta1, which this admin shows.",
+    "/apis/scheduling.k8s.io/v1alpha3/*": "The document has the same resource under version v1beta1, which this admin shows.",
+    "/api/": "It lists the parts of the API for programs. The same parts are in this admin already.",
+    "/api/v1/": "It lists the parts of the API for programs. The same parts are in this admin already.",
+    "/apis/": "It lists the parts of the API for programs. The same parts are in this admin already.",
+    "/apis/*/": "It lists the parts of the API for programs. The same parts are in this admin already."
+  },
+  "defaults": { "identifier": ["metadata", "name"], "fields": { "order": ["metadata", "status", "spec"], "hide": ["apiVersion", "kind"] } },
   "resources": {
-    "/api/v1/namespaces": {
-      "fields": { "order": ["metadata", "status", "spec"] },
-      "actions": { "finalize": { "title": "Finalize" } }
-    },
-    "/api/v1/nodes": { "fields": { "order": ["metadata", "status", "spec"] } },
-    "/api/v1/namespaces/{namespace}/pods": {
-      "actions": { "eviction": { "title": "Evict" } },
-      "fields": { "order": ["metadata", "status", "spec"] }
-    },
+    "/api/v1/namespaces": { "actions": { "finalize": { "title": "Finalize" } } },
+    "/api/v1/namespaces/{namespace}/pods": { "actions": { "eviction": { "title": "Evict" } } },
     "/apis/apps/v1/namespaces/{namespace}/deployments": {
-      "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/deployments/{name}/scale", "title": "Scale" } },
-      "fields": { "order": ["metadata", "status", "spec"] }
+      "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/deployments/{name}/scale", "title": "Scale" } }
     },
     "/apis/apps/v1/namespaces/{namespace}/statefulsets": {
       "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/statefulsets/{name}/scale", "title": "Scale" } },
-      "fields": { "order": ["metadata", "status", "spec"] }
+      "title": "Stateful sets"
     },
     "/apis/apps/v1/namespaces/{namespace}/replicasets": {
       "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/replicasets/{name}/scale", "title": "Scale" } },
-      "fields": { "order": ["metadata", "status", "spec"] }
+      "title": "Replica sets"
     },
     "/api/v1/namespaces/{namespace}/replicationcontrollers": {
       "actions": { "scale": { "operation": "PUT /api/v1/namespaces/{namespace}/replicationcontrollers/{name}/scale", "title": "Scale" } },
-      "fields": { "order": ["metadata", "status", "spec"] }
+      "title": "Replication controllers"
     },
-    "/api/v1/namespaces/{namespace}/configmaps": { "fields": { "order": ["metadata", "data"] } },
+    "/api/v1/namespaces/{namespace}/configmaps": { "fields": { "order": ["metadata", "data"] }, "title": "Config maps" },
     "/api/v1/namespaces/{namespace}/secrets": { "fields": { "order": ["metadata", "type", "data"] } },
-    "/api/v1/namespaces/{namespace}/serviceaccounts": { "actions": { "token": { "title": "Create token" } } },
-    "/apis/batch/v1/namespaces/{namespace}/jobs": { "fields": { "order": ["metadata", "status", "spec"] } }
+    "/api/v1/namespaces/{namespace}/serviceaccounts": { "actions": { "token": { "title": "Create token" } }, "title": "Service accounts" },
+    "/api/v1/configmaps": { "title": "Config maps in all namespaces", "fields": { "order": ["metadata", "data"] } },
+    "/api/v1/events": {
+      "title": "Events in all namespaces",
+      "fields": { "order": ["type", "reason", "message", "involvedObject", "count", "lastTimestamp", "metadata"] }
+    },
+    "/api/v1/namespaces/{namespace}/events": {
+      "fields": { "order": ["type", "reason", "message", "involvedObject", "count", "lastTimestamp", "metadata"] }
+    },
+    "/api/v1/persistentvolumeclaims": { "title": "Persistent volume claims in all namespaces" },
+    "/api/v1/namespaces/{namespace}/persistentvolumeclaims": { "title": "Persistent volume claims" },
+    "/api/v1/pods": { "title": "Pods in all namespaces" },
+    "/api/v1/secrets": { "title": "Secrets in all namespaces", "fields": { "order": ["metadata", "type", "data"] } },
+    "/api/v1/serviceaccounts": { "title": "Service accounts in all namespaces" },
+    "/api/v1/services": { "title": "Services in all namespaces", "fields": { "order": ["metadata", "spec", "status"] } },
+    "/api/v1/namespaces/{namespace}/services": { "fields": { "order": ["metadata", "spec", "status"] } },
+    "/apis/apps/v1/deployments": { "title": "Deployments in all namespaces" },
+    "/apis/apps/v1/statefulsets": { "title": "Stateful sets in all namespaces" },
+    "/apis/apps/v1/daemonsets": { "title": "Daemon sets in all namespaces" },
+    "/apis/apps/v1/namespaces/{namespace}/daemonsets": { "title": "Daemon sets" },
+    "/apis/apps/v1/replicasets": { "title": "Replica sets in all namespaces" },
+    "/apis/batch/v1/jobs": { "title": "Jobs in all namespaces" },
+    "/apis/batch/v1/cronjobs": { "title": "Cron jobs in all namespaces" },
+    "/apis/batch/v1/namespaces/{namespace}/cronjobs": { "title": "Cron jobs" },
+    "/apis/networking.k8s.io/v1/ingresses": { "title": "Ingresses in all namespaces" },
+    "/api/v1/replicationcontrollers": { "title": "Replication controllers in all namespaces" },
+    "/api/v1/persistentvolumes": { "title": "Persistent volumes" },
+    "/apis/storage.k8s.io/v1/storageclasses": { "title": "Storage classes" },
+    "/apis/apiextensions.k8s.io/v1/customresourcedefinitions": { "title": "Custom resource definitions" },
+    "/apis/rbac.authorization.k8s.io/v1/clusterroles": { "title": "Cluster roles" },
+    "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings": { "title": "Cluster role bindings" }
   }
 }

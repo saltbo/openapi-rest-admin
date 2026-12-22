@@ -67,6 +67,10 @@ export class ApiConnection {
     return url;
   }
 
+  shownBaseUrlOf(operation: ApiOperation): string {
+    return this.fill(this.serverOf(operation));
+  }
+
   requireOwnAddress(url: string): void {
     if (!this.configuredServer || isWithin(url, this.configuredServer)) return;
     const about = addressWithoutQuery(url);

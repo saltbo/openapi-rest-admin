@@ -69,7 +69,7 @@ Feature: Adapters
     Given an adapter that hides a resource
     When the admin reads the document
     Then the resource is absent
-    And its operations say that the adapter hides them
+    And its operations carry the reason that the adapter gives
 
   @adapters/actions @unit
   Scenario: An adapter names what else can be done with a record
@@ -134,4 +134,10 @@ Feature: Adapters
     Given an API that offers the same data at many addresses
     When an adapter leaves out the addresses that match a pattern
     Then none of them is in the admin
-    And their operations say that the adapter leaves them out
+    And their operations carry the reason that the adapter gives
+
+  @adapters/title-keeps-the-kind @unit
+  Scenario: A title does not change what a resource is
+    Given a record, a list, or a single object to which an adapter gives nothing but titles for it and its actions
+    When the admin reads the adapter
+    Then it is the same kind of resource as before, with the same operations

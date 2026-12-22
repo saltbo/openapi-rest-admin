@@ -34,10 +34,20 @@ export function sortRecords(resource: Resource, records: Fields[], query: URLSea
   });
 }
 
-function ordersOf({ operations }: Resource, query: URLSearchParams): Order[] {
+function sortingOf({ operations }: Resource): { sort?: Parameter; direction?: Parameter } {
   const parameters = operations.list!.parameters.filter(({ in: place }) => place === 'query');
   const direction = parameters.find((parameter) => DIRECTION.includes(plain(parameter.name)) && isDirection(parameter));
   const sort = parameters.find((parameter) => SORT.includes(plain(parameter.name)) && parameter !== direction && choicesOf(parameter.schema).length > 0);
+  return { sort, direction };
+}
+
+export function sortParametersOf(resource: Resource): string[] {
+  const { sort, direction } = sortingOf(resource);
+  return sort ? [sort.name, ...(direction ? [direction.name] : [])] : [];
+}
+
+function ordersOf(resource: Resource, query: URLSearchParams): Order[] {
+  const { sort, direction } = sortingOf(resource);
   if (!sort) return [];
   const values = query.getAll(sort.name).flatMap((value) => value.split(','));
   const asked = direction && query.get(direction.name);

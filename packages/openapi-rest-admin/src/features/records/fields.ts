@@ -8,8 +8,9 @@ const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 export type Column = Pick<RecordField, 'schema'> & { name: string; at: string[] };
 
-export function columnsOf(resource: Resource): Column[] {
-  const { fields, identifier } = resource;
+export function columnsOf(resource: Resource, records: Record<string, unknown>[] = []): Column[] {
+  const { identifier } = resource;
+  const fields = resource.fields.length > 0 ? resource.fields : fieldsFoundIn(records);
   const isIdentifier = ({ name }: RecordField) => identifier.recognized && identifier.at.length === 1 && identifier.at[0] === name;
   const isOrdered = '0' in fields && 'x-order' in (resource.schema.properties?.[fields[0].name] ?? {});
   const rankOf = (field: RecordField) => {
@@ -25,6 +26,16 @@ export function columnsOf(resource: Resource): Column[] {
   return [...(inside ? [inside] : []), ...own.map(({ name, schema }) => ({ name, schema, at: [name] }))].slice(0, MOST_COLUMNS);
 }
 
+function fieldsFoundIn(records: Record<string, unknown>[]): RecordField[] {
+  const found = new Map<string, unknown>();
+  for (const record of records) {
+    for (const [name, value] of Object.entries(record ?? {})) if (value !== null && !found.has(name)) found.set(name, value);
+  }
+  return [...found].map(([name, value]) => ({ name, required: false, schema: { type: typeof value === 'object' ? 'object' : (typeof value as 'string') } }));
+}
+
+export const isUndescribed = ({ kind, fields, valueField }: Resource) => kind === 'records' && fields.length === 0 && valueField === undefined;
+
 function identifierInside({ identifier, schema }: Resource): Column | undefined {
   if (!identifier.recognized || identifier.at.length < 2) return undefined;
   const { at } = identifier;
@@ -33,7 +44,7 @@ function identifierInside({ identifier, schema }: Resource): Column | undefined 
 }
 
 export function nameOf(resource: Resource, record: Record<string, unknown>): string | undefined {
-  const names = resource.fields.map((field) => field.name).filter((name) => typeof record?.[name] === 'string' && record[name] !== '');
+  const names = (resource.fields.length > 0 ? resource.fields.map((field) => field.name) : Object.keys(record)).filter((name) => typeof record?.[name] === 'string' && record[name] !== '');
   return NAMING.map((naming) => names.find((name) => plain(name) === naming))
     .filter((name) => name !== undefined)
     .map((name) => String(record[name]))[0];

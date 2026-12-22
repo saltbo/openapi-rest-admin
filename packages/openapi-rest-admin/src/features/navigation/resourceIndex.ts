@@ -1,4 +1,5 @@
 import { type ActionGroup, hasList, type Resource } from '~/shared/api';
+import { titleOf } from '~/shared/lib/names';
 
 export interface IndexedResource {
   resource: Resource;
@@ -39,11 +40,12 @@ export function groupByTag(entries: IndexedResource[], actions: ActionGroup[]): 
     ({ tag }) => tag,
   );
   const tags = new Set([...groups.keys(), ...actions.map(({ tag }) => tag)]);
-  return [...tags].map((tag) => ({ tag, ...arrange(groups.get(tag) ?? []), actions: actions.find((group) => group.tag === tag) })).sort((a, b) => Number(a.tag === '') - Number(b.tag === ''));
+  const placeOf = (group: ResourceGroup) => (group.tag === '' ? 2 : Number(!isNamedByItsEntry(group)));
+  return [...tags].map((tag) => ({ tag, ...arrange(groups.get(tag) ?? []), actions: actions.find((group) => group.tag === tag) })).sort((a, b) => placeOf(a) - placeOf(b));
 }
 
 function arrange(entries: IndexedResource[]): Pick<ResourceGroup, 'entries' | 'details'> {
-  const rankOf = ({ resource }: IndexedResource) => (resource.kind === 'object' ? 2 : Number(!hasList(resource)));
+  const rankOf = ({ resource }: IndexedResource) => (resource.kind === 'content' ? 3 : resource.kind === 'object' ? 2 : Number(!hasList(resource)));
   const ordered = [...entries].sort((a, b) => rankOf(a) - rankOf(b));
   const records = ordered.filter(({ resource }) => resource.kind === 'records');
   const objects = ordered.slice(records.length);
@@ -52,7 +54,7 @@ function arrange(entries: IndexedResource[]): Pick<ResourceGroup, 'entries' | 'd
 
 export const hasOnlyActions = ({ entries, details, actions }: ResourceGroup) => actions !== undefined && entries.length + details.length === 0;
 
-export const isNamedByItsEntry = ({ tag, entries, details, actions }: ResourceGroup) => !actions && entries.length === 1 && details.length === 0 && entries[0].title.toLowerCase() === tag.toLowerCase();
+export const isNamedByItsEntry = ({ tag, entries, details, actions }: ResourceGroup) => !actions && entries.length === 1 && details.length === 0 && titleOf(entries[0].title).toLowerCase() === titleOf(tag).toLowerCase();
 
 export function findResources(entries: IndexedResource[], query: string): IndexedResource[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

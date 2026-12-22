@@ -11,19 +11,33 @@
   "resources": {
     "/v1/invoices": {
       "actions": {
-        "finalize": { "operation": "POST /v1/invoices/{invoice}/finalize", "title": "Finalize" },
-        "pay": { "operation": "POST /v1/invoices/{invoice}/pay", "title": "Pay" },
-        "send": { "operation": "POST /v1/invoices/{invoice}/send", "title": "Send" },
-        "void": { "operation": "POST /v1/invoices/{invoice}/void", "title": "Void" }
-      }
+        "finalize": { "title": "Finalize" },
+        "pay": { "title": "Pay" },
+        "send": { "title": "Send" },
+        "void": { "title": "Void" }
+      },
+      "fields": { "order": ["id", "number", "customer_name", "customer_email", "status", "total", "amount_due", "currency", "due_date", "created"] }
     },
     "/v1/payment_intents": {
       "actions": {
-        "confirm": { "operation": "POST /v1/payment_intents/{intent}/confirm", "title": "Confirm" },
-        "capture": { "operation": "POST /v1/payment_intents/{intent}/capture", "title": "Capture" },
-        "cancel": { "operation": "POST /v1/payment_intents/{intent}/cancel", "title": "Cancel" }
-      }
+        "confirm": { "title": "Confirm" },
+        "capture": { "title": "Capture" },
+        "cancel": { "title": "Cancel" },
+        "apply_customer_balance": { "title": "Apply customer balance" }
+      },
+      "fields": { "order": ["id", "customer", "status", "amount", "currency", "description", "payment_method", "created"] }
     },
+    "/v1/subscriptions": { "fields": { "order": ["id", "customer", "status", "collection_method", "cancel_at_period_end", "latest_invoice", "created"] } },
+    "/v1/products": { "fields": { "order": ["id", "name", "active", "default_price", "description", "created"] } },
+    "/v1/prices": { "fields": { "order": ["id", "nickname", "product", "unit_amount", "currency", "type", "recurring", "active", "created"] } },
+    "/v1/refunds": {
+      "actions": { "test_expire": { "operation": "POST /v1/test_helpers/refunds/{refund}/expire", "title": "Expire (test)" } },
+      "fields": { "order": ["id", "amount", "currency", "status", "reason", "charge", "payment_intent", "created"] }
+    },
+    "/v1/disputes": { "fields": { "order": ["id", "amount", "currency", "status", "reason", "charge", "created"] } },
+    "/v1/payouts": { "fields": { "order": ["id", "amount", "currency", "status", "arrival_date", "method", "destination", "description", "created"] } },
+    "/v1/charges": { "fields": { "order": ["id", "amount", "currency", "status", "customer", "description", "paid", "refunded", "created"] } },
+    "/v1/charges/{charge}/dispute": { "actions": { "close": { "title": "Close" } } },
     "/v1/customers": {
       "actions": {
         "funding_instructions": { "title": "Create funding instructions" },
@@ -43,6 +57,7 @@
       }
     },
     "/v1/issuing/cards": {
+      "title": "Issuing cards",
       "actions": {
         "test_submit": { "operation": "POST /v1/test_helpers/issuing/cards/{card}/shipping/submit", "title": "Submit shipping (test)" },
         "test_ship": { "operation": "POST /v1/test_helpers/issuing/cards/{card}/shipping/ship", "title": "Ship (test)" },
@@ -59,13 +74,13 @@
       }
     },
     "/v1/issuing/transactions": {
+      "title": "Issuing transactions",
       "actions": {
         "test_capture": { "operation": "POST /v1/test_helpers/issuing/transactions/create_force_capture", "title": "Create a test force capture" },
         "test_unlinked": { "operation": "POST /v1/test_helpers/issuing/transactions/create_unlinked_refund", "title": "Create a test unlinked refund" },
         "test_refund": { "operation": "POST /v1/test_helpers/issuing/transactions/{transaction}/refund", "title": "Refund (test)" }
       }
     },
-    "/v1/refunds": { "actions": { "test_expire": { "operation": "POST /v1/test_helpers/refunds/{refund}/expire", "title": "Expire (test)" } } },
     "/v1/terminal/readers": {
       "actions": {
         "test_present": { "operation": "POST /v1/test_helpers/terminal/readers/{reader}/present_payment_method", "title": "Present a payment method (test)" },
@@ -97,6 +112,20 @@
       }
     },
     "/v1/treasury/received_credits": { "actions": { "test_create": { "operation": "POST /v1/test_helpers/treasury/received_credits", "title": "Create a test received credit" } } },
-    "/v1/treasury/received_debits": { "actions": { "test_create": { "operation": "POST /v1/test_helpers/treasury/received_debits", "title": "Create a test received debit" } } }
+    "/v1/treasury/received_debits": { "actions": { "test_create": { "operation": "POST /v1/test_helpers/treasury/received_debits", "title": "Create a test received debit" } } },
+    "/v1/payment_intents/search": { "title": "Search payment intents" },
+    "/v1/apps/secrets/find": { "title": "Find a secret" },
+    "/v1/tax/associations/find": { "title": "Tax association" },
+    "/v1/treasury/financial_accounts/{financial_account}/features": { "title": "Financial account features" },
+    "/v1/balance/history": { "title": "Balance history" },
+    "/v1/checkout/sessions": { "title": "Checkout sessions" },
+    "/v1/financial_connections/accounts": { "title": "Financial connections accounts" },
+    "/v1/financial_connections/sessions": { "title": "Financial connections sessions" },
+    "/v1/financial_connections/transactions": { "title": "Financial connections transactions" },
+    "/v1/issuing/disputes": { "title": "Issuing disputes" },
+    "/v1/tax/transactions": { "title": "Tax transactions" },
+    "/v1/treasury/transactions": { "title": "Treasury transactions" },
+    "/v1/terminal/locations": { "title": "Terminal locations" },
+    "/v1/tax/locations": { "title": "Tax locations" }
   }
 }

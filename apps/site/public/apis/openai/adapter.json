@@ -10,14 +10,39 @@
   "resources": {
     "/models": { "fields": { "order": ["id", "owned_by", "created"] } },
     "/files": { "fields": { "order": ["id", "filename", "purpose", "status", "bytes", "created_at"] } },
-    "/chat/completions": { "fields": { "order": ["id", "model", "created", "metadata"] } },
+    "/chat/completions": { "title": "Chat completions", "fields": { "order": ["id", "model", "created", "metadata"] } },
     "/organization/audit_logs": { "fields": { "order": ["id", "type", "effective_at", "actor", "project"] } },
-    "/organization/projects/{project_id}/service_accounts": { "actions": { "api_keys": { "title": "Create API key" } } },
+    "/organization/projects/{project_id}/service_accounts": { "title": "Project service accounts" },
+    "/organization/admin_api_keys": { "title": "Admin API keys" },
+    "/organization/projects/{project_id}/api_keys": { "title": "Project API keys" },
+    "/organization/users": { "title": "Organization users" },
+    "/organization/projects/{project_id}/users": { "title": "Project users" },
+    "/organization/groups/{group_id}/users": { "title": "Group users" },
+    "/organization/roles": { "title": "Organization roles" },
+    "/projects/{project_id}/roles": { "title": "Project roles" },
+    "/organization/projects/{project_id}/groups": { "title": "Project groups" },
+    "/organization/certificates": { "title": "Organization certificates" },
+    "/organization/projects/{project_id}/certificates": { "title": "Project certificates" },
+    "/organization/spend_alerts": { "title": "Organization spend alerts" },
+    "/organization/projects/{project_id}/spend_alerts": { "title": "Project spend alerts" },
+    "/organization/health/alerts": { "title": "Organization health alerts" },
+    "/organization/projects/{project_id}/health/alerts": { "title": "Project health alerts" },
+    "/organization/health/alert_rules": { "title": "Organization health alert rules" },
+    "/organization/projects/{project_id}/health/alert_rules": { "title": "Project health alert rules" },
+    "/organization/usage/completions": { "title": "Completion usage" },
+    "/agents/sessions": { "actions": { "events": { "title": "Send input events" } } },
     "/organization/webhook_endpoints": { "actions": { "test": { "title": "Send test event" }, "rotate_secret": { "title": "Rotate signing secret" } } },
     "/webhook_endpoints": { "actions": { "test": { "title": "Send test event" }, "rotate_secret": { "title": "Rotate signing secret" } } },
     "/responses": { "actions": { "cancel": { "title": "Cancel response" } } },
-    "/threads/{thread_id}/runs": { "actions": { "cancel": { "title": "Cancel run" } } },
     "/organization/external_keys": { "actions": { "validate": { "title": "Validate" } } }
   },
-  "leaveOut": ["*?beta=true"]
+  "leaveOut": {
+    "*?beta=true": "It is a trial version of something that is already here.",
+    "/assistants*": "The Assistants API shut down on August 26, 2026. The document points to Responses and Conversations instead.",
+    "/threads*": "The Assistants API shut down on August 26, 2026. The document points to Responses and Conversations instead.",
+    "/evals*": "The Evals API shut down on November 30, 2026. The document points to Promptfoo instead.",
+    "/fine_tuning/*": "Self-serve fine-tuning shut down on December 15, 2026. Models that were tuned before are still in the list of models.",
+    "/completions": "The models of this endpoint shut down on September 28, 2026. The document points to Responses instead.",
+    "/images/variations": "Image variations were retired on May 12, 2026. The document points to image edits instead."
+  }
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
-  "defaults": { "postToRecord": "update", "identifier": "sid", "listAt": "available_phone_numbers", "fields": { "order": ["sid", "friendly_name", "status", "date_created"] } },
+  "defaults": { "postToRecord": "update", "identifier": "sid", "fields": { "order": ["sid", "friendly_name", "status", "date_created"] } },
   "resources": {
     "/2010-04-01/Accounts.json": { "actions": { "Tokens": { "title": "Create network traversal token" } } },
     "/2010-04-01/Accounts/{AccountSid}/Messages.json": {
@@ -26,6 +26,30 @@
     },
     "/2010-04-01/Accounts/{AccountSid}/IncomingPhoneNumbers.json": { "fields": { "order": ["sid", "phone_number", "friendly_name", "status", "date_created"] } },
     "/2010-04-01/Accounts/{AccountSid}/Recordings.json": { "fields": { "order": ["sid", "call_sid", "status", "duration", "date_created"] } },
-    "/2010-04-01/Accounts/{AccountSid}/Queues/{QueueSid}/Members.json": { "actions": { "dequeue": { "operation": "POST /2010-04-01/Accounts/{AccountSid}/Queues/{QueueSid}/Members/{CallSid}.json", "title": "Dequeue member" } } }
+    "/2010-04-01/Accounts/{AccountSid}/Queues/{QueueSid}/Members.json": { "title": "Queue members", "actions": { "dequeue": { "operation": "POST /2010-04-01/Accounts/{AccountSid}/Queues/{QueueSid}/Members/{CallSid}.json", "title": "Dequeue member" } } },
+    "/2010-04-01/Accounts/{AccountSid}/AvailablePhoneNumbers/{CountryCode}/Local.json": { "title": "Available local numbers" },
+    "/2010-04-01/Accounts/{AccountSid}/AvailablePhoneNumbers/{CountryCode}/MachineToMachine.json": { "title": "Available machine-to-machine numbers" },
+    "/2010-04-01/Accounts/{AccountSid}/AvailablePhoneNumbers/{CountryCode}/Mobile.json": { "title": "Available mobile numbers" },
+    "/2010-04-01/Accounts/{AccountSid}/AvailablePhoneNumbers/{CountryCode}/National.json": { "title": "Available national numbers" },
+    "/2010-04-01/Accounts/{AccountSid}/AvailablePhoneNumbers/{CountryCode}/SharedCost.json": { "title": "Available shared-cost numbers" },
+    "/2010-04-01/Accounts/{AccountSid}/AvailablePhoneNumbers/{CountryCode}/TollFree.json": { "title": "Available toll-free numbers" },
+    "/2010-04-01/Accounts/{AccountSid}/AvailablePhoneNumbers/{CountryCode}/Voip.json": { "title": "Available VoIP numbers" },
+    "/2010-04-01/Accounts/{AccountSid}/IncomingPhoneNumbers/Local.json": { "title": "Incoming local numbers" },
+    "/2010-04-01/Accounts/{AccountSid}/IncomingPhoneNumbers/Mobile.json": { "title": "Incoming mobile numbers" },
+    "/2010-04-01/Accounts/{AccountSid}/IncomingPhoneNumbers/TollFree.json": { "title": "Incoming toll-free numbers" },
+    "/2010-04-01/Accounts/{AccountSid}/Calls/{CallSid}/Recordings.json": { "title": "Call recordings" },
+    "/2010-04-01/Accounts/{AccountSid}/Calls/{CallSid}/Notifications.json": { "title": "Call notifications" },
+    "/2010-04-01/Accounts/{AccountSid}/Calls/{CallSid}/Events.json": { "title": "Call events" },
+    "/2010-04-01/Accounts/{AccountSid}/Conferences/{ConferenceSid}/Recordings.json": { "title": "Conference recordings" },
+    "/2010-04-01/Accounts/{AccountSid}/Conferences/{ConferenceSid}/Participants.json": { "title": "Conference participants" },
+    "/2010-04-01/Accounts/{AccountSid}/Messages/{MessageSid}/Media.json": { "title": "Message media" },
+    "/2010-04-01/Accounts/{AccountSid}/Recordings/{RecordingSid}/Transcriptions.json": { "title": "Recording transcriptions" },
+    "/2010-04-01/Accounts/{AccountSid}/Recordings/{ReferenceSid}/AddOnResults/{AddOnResultSid}/Payloads/{PayloadSid}/Data.json": { "title": "Add-on payload data" },
+    "/2010-04-01/Accounts/{AccountSid}/SIP/Domains/{DomainSid}/Auth/Calls/CredentialListMappings.json": { "title": "Credential lists for calls to a domain" },
+    "/2010-04-01/Accounts/{AccountSid}/SIP/Domains/{DomainSid}/Auth/Calls/IpAccessControlListMappings.json": { "title": "IP access control lists for calls to a domain" },
+    "/2010-04-01/Accounts/{AccountSid}/SIP/Domains/{DomainSid}/Auth/Registrations/CredentialListMappings.json": { "title": "Credential lists for registrations to a domain" },
+    "/2010-04-01/Accounts/{AccountSid}/SIP/Domains/{DomainSid}/CredentialListMappings.json": { "title": "Credential lists of a domain" },
+    "/2010-04-01/Accounts/{AccountSid}/SIP/Domains/{DomainSid}/IpAccessControlListMappings.json": { "title": "IP access control lists of a domain" },
+    "/2010-04-01/Accounts/{AccountSid}/Usage/Records.json": { "title": "Usage records" }
   }
 }

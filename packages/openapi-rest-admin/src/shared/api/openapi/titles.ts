@@ -1,6 +1,7 @@
+import pluralize from 'pluralize';
 import { titleOf } from '~/shared/lib/names';
-import { type Address, isSameNoun, nounOf, parseAddress } from './addresses';
-import type { ApiOperation, Resource, ResourceAction } from './types';
+import { type Address, isSameNoun, joined, nounOf, parseAddress, wordsOf as wordsIn } from './addresses';
+import type { ApiOperation, ApiParameter, Resource, ResourceAction } from './types';
 
 const READING = /^(?:gets?|retrieves?|reads?|fetch(?:es)?|shows?|returns?|views?|lists?|finds?|describes?)\s+/i;
 const ARTICLE = /^(?:(?:a|an|the|your|all|current)\s+)+/i;
@@ -8,11 +9,23 @@ const WHOSE = /\s+(?:for|in|from|on|of|by|associated with)\s+(?:a|an|the|your|th
 const VERSION = /^v?\d+(?:\.\d+)*(?:(?:alpha|beta)\d*)?$/i;
 const OBJECT = /\s+(?:(?:for|in|from|on|of|to|by|using|with)\s+)?(?:a|an|the|your|this|that|given|specific|specified)\s+(?:(?:given|specific|specified|existing|single)\s+)?(\S+(?:\s+\S+)?)$/i;
 const SAYS_NOTHING_ALONE = /^(?:create|add|delete|remove|update|change|replace|set|get|list|edit)$/i;
+const SAY_NOTHING = ['all', 'list', 'query', 'raw', 'search', 'sql'];
 const FIRST_SENTENCE = /\n|\.\s/;
 const VERBS: Record<string, string> = { DELETE: 'Delete', PUT: 'Set', PATCH: 'Change' };
 const MOST_LETTERS_OF_ACTION = 80;
 const MOST_WORDS = 7;
 const MOST_LETTERS = 60;
+
+export function titleOfList(name: string, address: Address, read: ApiOperation, { parameter, isWord }: { parameter?: ApiParameter; isWord: (word: string) => boolean }): string {
+  if (saysNothing(name)) return titleOfObject(address, read);
+  const noun = nounOf(name).join(' ');
+  const isNamedAsOne = parameter !== undefined && noun === wordsIn(name).join(' ') && joined(parameter.name) !== joined(name) && joined(parameter.name).startsWith(joined(name));
+  return titleOf(isNamedAsOne && isWord(pluralize(noun.split(' ').at(-1)!)) ? pluralize(name) : name);
+}
+
+export const titleOfContent = (address: Address, read: ApiOperation): string => (read.answersWith === 'nothing' && read.summary ? titleOfAction(read, address) : titleOfObject(address, read));
+
+export const saysNothing = (name: string): boolean => SAY_NOTHING.includes(name.toLowerCase());
 
 export function titleOfObject(address: Address, read: ApiOperation): string {
   const words = wordsOf(address);

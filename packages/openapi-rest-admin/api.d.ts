@@ -35,6 +35,8 @@ export interface Operation {
   requestBody?: { mediaType: string; readonly form: Schema; encoding: Record<string, FieldEncoding> };
   /** The successful response: its status as the document writes it, the first example the document gives for it, and what it holds. */
   response?: { status: string; mediaType: string; example?: unknown; readonly content: Schema };
+  /** Set when a success carries no content, or only the address of the content. */
+  answersWith?: 'nothing' | 'redirect';
 }
 
 export type Role = 'list' | 'create' | 'read' | 'replace' | 'update' | 'delete';
@@ -76,7 +78,7 @@ export interface ActionGroup {
 /** An operation that the admin leaves out, with the reason. */
 export interface UnassignedOperation {
   operation: Operation;
-  /** A word for the kind of reason, such as "plain-value". */
+  /** A word for the kind of reason, such as "endless-answer". */
   reason: string;
   message: string;
 }
@@ -84,8 +86,12 @@ export interface UnassignedOperation {
 export interface Resource {
   /** The address of the resource, which is unique in the document. */
   id: string;
-  /** "records" when the address stands for many records, and "object" when it stands for a single one. */
-  kind: 'records' | 'object';
+  /** "records" when the address stands for many records, "object" when it stands for a single one, and "content" when it gives something else. */
+  kind: 'records' | 'object' | 'content';
+  /** What the address of a "content" gives. "value" is JSON that is neither a list nor an object, and "yes-or-no" is said by the status alone. */
+  content?: 'text' | 'value' | 'file' | 'yes-or-no' | 'unknown';
+  /** The name under which a list of plain values holds each of them. */
+  valueField?: string;
   name: string;
   /** What the admin calls the resource. */
   title: string;

@@ -124,7 +124,7 @@ describe('readApi', () => {
     const list = { get: { responses: { 200: { description: 'OK', content: { 'application/json': { schema: { type: 'array', items: person }, examples: { all: { value: example } } } } } } } };
     const files: Record<string, unknown> = {
       'https://docs.example.com/openapi.json': { ...sample, paths: { '/people': { ...described, ...list }, '/pets': { get: listOf(person) } } },
-      [`${window.location.origin}/adapter.json`]: { version: 1, resources: { '/pets': { hidden: true } } },
+      [`${window.location.origin}/adapter.json`]: { version: 1, resources: { '/pets': { hidden: 'Not needed' } } },
     };
     const supplied = vi.fn(async (address: unknown) => Response.json(files[String(address)]));
 
