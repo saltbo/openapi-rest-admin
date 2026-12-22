@@ -1,6 +1,6 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { recordPage, type Resource, useApi } from '~/shared/api';
+import { prepareRequest, recordPage, type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { titleOf } from '~/shared/lib/names';
 import { Panel } from '~/shared/ui/panel';
@@ -8,9 +8,11 @@ import { useToastManager } from '~/shared/ui/toast';
 import { BodyForm } from './BodyForm';
 import { FormFooter } from './FormFooter';
 import { describeForm, describesNoFields } from './formSchema';
+import { GivenOnce } from './GivenOnce';
 import { LeaveGuard } from './LeaveGuard';
 import { SendProblem } from './SendProblem';
 import { useChange } from './useChange';
+import { type GivenValue, valuesGivenOnce } from './valuesGivenOnce';
 
 interface CreatePanelProps {
   resource: Resource;
@@ -22,23 +24,40 @@ export function CreatePanel({ resource, page, onClose }: CreatePanelProps) {
   const t = useText();
   const navigate = useNavigate();
   const toasts = useToastManager();
-  const { pageOf } = useApi();
+  const { client, pageOf } = useApi();
   const hasChanges = useRef(false);
   const operation = resource.operations.create!;
   const form = useMemo(() => describeForm(operation, resource), [operation, resource]);
-  const create = useChange({ resource, page }, 'create', ({ body }) => {
-    hasChanges.current = false;
+  const [given, setGiven] = useState<GivenValue[]>([]);
+  const readAgain = async (address: string) => {
+    try {
+      const { operation: read, options } = prepareRequest(resource, 'read', address);
+      return { answer: (await client.send(read, options)).body };
+    } catch {
+      return { answer: undefined };
+    }
+  };
+  const create = useChange({ resource, page }, 'create', async ({ body }, { body: sent }) => {
     const address = addressOfCreated(resource, page, body);
+    const once = valuesGivenOnce(resource, { sent, answer: body, ...(address && { readAgain: await readAgain(address) }) });
+    hasChanges.current = false;
     toasts.add({
       type: 'success',
       title: t.created,
       ...(address && { actionProps: { children: t.open, onClick: () => void navigate(pageOf(address)) } }),
     });
-    onClose();
+    if (once.length > 0) setGiven(once);
+    else onClose();
   });
 
+  const close = () => {
+    if (!create.isPending) onClose();
+  };
+
+  if (given.length > 0) return <GivenOnce title={t.created} values={given} onClose={onClose} />;
+
   return (
-    <Panel title={t.newRecordOf(titleOf(resource.name))} description={operation.summary} isOpen onClose={onClose}>
+    <Panel title={t.newRecordOf(titleOf(resource.name))} description={operation.summary} isOpen onClose={close}>
       <SendProblem error={create.error} onRetry={() => create.mutate(create.variables!)} />
       {describesNoFields(form) && <p className="text-muted-foreground">{t.noFields}</p>}
       <BodyForm
@@ -47,7 +66,7 @@ export function CreatePanel({ resource, page, onClose }: CreatePanelProps) {
         onChange={() => (hasChanges.current = true)}
         onSubmit={(body) => create.mutate({ body: operation.requestBody ? (body ?? {}) : undefined })}
       >
-        <FormFooter submit={t.create} isSending={create.isPending} onCancel={onClose} />
+        <FormFooter submit={t.create} isSending={create.isPending} onCancel={close} />
       </BodyForm>
       <LeaveGuard hasChanges={hasChanges} />
     </Panel>

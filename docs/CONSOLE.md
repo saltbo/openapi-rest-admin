@@ -64,9 +64,11 @@ The server listens on the port in `PORT`, 8080 by default, and answers `/health`
 
 With `auth: entered`, people enter the credentials that the document of the service asks for. They stay in memory and are sent to that service only.
 
-With `auth: oidc`, the service receives the access token of the sign-in that all such services share. Register the console at the provider as a public client with the redirect address `https://<console>/auth/callback`. Every service with `auth: oidc` receives the same token and could use it at the others, so declare it only for services that trust one another.
+With `auth: oidc`, the service receives the access token of the sign-in that all such services share. Register the console at the provider as a public client that uses PKCE, with the redirect address `https://<console>/auth/callback`, and allow the origin of the console if the provider asks for it. Every service with `auth: oidc` receives the same token and could use it at the others, so declare it only for services that trust one another.
 
 When a provider answers at more addresses than its issuer, as Amazon Cognito does, list the others under `oidc.origins`. Otherwise the content security policy of the page blocks them.
+
+The document and an adapter that is given by its address are read before anyone signs in, without credentials. When a service gives its document only to people who are signed in, put a copy of the document into `/config/files`.
 
 ## Forwarding
 

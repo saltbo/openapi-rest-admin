@@ -42,3 +42,10 @@ Feature: Editing
     When a person edits a record
     Then the form has these fields
     And the record is sent back whole, with the change in it
+
+  @editing/given-only-once @unit
+  Scenario: What the API gives only when a record is added is shown to the person
+    Given an API that answers a new record with a secret and does not show it with the record afterwards
+    When a person adds a record
+    Then they see the secret, and can take it with them
+    And they are asked before it goes away

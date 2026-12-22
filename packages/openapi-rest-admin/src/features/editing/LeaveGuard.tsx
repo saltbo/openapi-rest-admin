@@ -3,7 +3,15 @@ import { useBlocker } from 'react-router';
 import { useText } from '~/shared/lib/language';
 import { Confirm } from '~/shared/ui/confirm';
 
-export function LeaveGuard({ hasChanges }: { hasChanges: RefObject<boolean> }) {
+interface LeaveGuardProps {
+  hasChanges: RefObject<boolean>;
+  question?: string;
+  hint?: string;
+  leave?: string;
+  stay?: string;
+}
+
+export function LeaveGuard({ hasChanges, question, hint, leave, stay }: LeaveGuardProps) {
   const t = useText();
   const blocker = useBlocker(useCallback(() => hasChanges.current, [hasChanges]));
 
@@ -18,10 +26,10 @@ export function LeaveGuard({ hasChanges }: { hasChanges: RefObject<boolean> }) {
   return (
     <Confirm
       isOpen={blocker.state === 'blocked'}
-      title={t.discardQuestion}
-      description={t.discardHint}
-      confirm={t.discard}
-      cancel={t.keepEditing}
+      title={question ?? t.discardQuestion}
+      description={hint ?? t.discardHint}
+      confirm={leave ?? t.discard}
+      cancel={stay ?? t.keepEditing}
       isDestructive
       onConfirm={() => blocker.proceed?.()}
       onCancel={() => blocker.reset?.()}

@@ -4,12 +4,13 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -58,7 +59,7 @@ jobs:
         run: uvx --from "git+https://github.com/saltbo/bstack@${BSTACK_COMMIT}#subdirectory=lint" bstack-lint --base "$BASE"
         env:
           BSTACK_COMMIT: 3807951c593d217ac38321855ab8d7d1bee9c6d9
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || (github.ref_type == 'tag' && 'HEAD^') || github.event.before }}
 
       - uses: actions/upload-artifact@v7
         if: failure()

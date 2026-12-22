@@ -1,46 +1,104 @@
-<div align="center">
-  <h1>🚀 OpenAPI Admin</h1>
-  <p>Automatically generate admin interfaces from OpenAPI specifications</p>
-  
-  [![React Router](https://img.shields.io/badge/React%20Router-v7-blue.svg)](https://reactrouter.com/)
-  [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
-  [![React](https://img.shields.io/badge/React-19.1-blue.svg)](https://reactjs.org/)
-  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+# OpenAPI REST Admin
 
-  <img src="docs/snapshots/home.png" alt="OpenAPI Admin Dashboard" width="100%" />
-</div>
+OpenAPI REST Admin reads the OpenAPI document of a REST API and gives you an admin for it: lists, records, and forms to create, change, and delete them, with no code per resource. It runs in the browser and calls your API directly.
 
----
+It is for people who run services with a REST API and want to manage the data behind it. It is not a reader for API documentation.
 
-OpenAPI REST Admin reads an API's OpenAPI document and gives you an admin for it: tables, forms, and create, read, update, and delete, with no code per resource. It runs in the browser and calls your API directly.
+![The books of a sample API in a table, next to the list of its resources](docs/snapshots/list.png)
 
-Try it on well-known APIs, or on your own, at https://openapi-rest-admin.saltbo.workers.dev.
+Try it on well-known APIs, or on your own, at https://openapi-rest-admin.saltbo.workers.dev. The site also writes the code or the configuration below for the API you opened there.
 
-Embed it in one service as that service's admin, or deploy it once as a console over several services. [spec/README.md](spec/README.md) says which APIs it supports and what it leaves out.
+## Embed it, or run a console
 
-## Use it in a page
+- **[Embed it](#embed-it-in-your-service)** when one service should carry its own admin. You add a script, an npm package, or a Go handler to that service, and people open the admin at an address of the service.
+- **[Run a console](#run-a-console-for-several-services)** when people manage several services, or a service you cannot change. You run one image with one configuration file, and nothing is added to the services.
+
+Both open the same admin and understand the same [adapters](#adapters).
+
+## Embed it in your service
+
+The examples open the sample API of the site, which can only be read. Put the address of your own document in its place.
+
+### With a script tag
 
 ```html
 <!DOCTYPE html>
 <html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
   <body style="margin: 0">
     <div id="app"></div>
     <script src="https://cdn.jsdelivr.net/npm/openapi-rest-admin/dist/assets/openapi-rest-admin.js"></script>
     <script>
       OpenAPIRestAdmin.createAdminInterface('#app', {
-        openapiDocUrl: 'https://api.example.com/openapi.json',
-        siteTitle: 'My API Admin',
+        openapiDocUrl: 'https://openapi-rest-admin.saltbo.workers.dev/apis/bookstore/openapi.json',
+        server: 'https://openapi-rest-admin.saltbo.workers.dev/api',
+        siteTitle: 'Bookstore',
       });
     </script>
   </body>
 </html>
 ```
 
-[docs/STANDALONE_USAGE.md](docs/STANDALONE_USAGE.md) covers npm, every option, and signing in through OIDC. A Go service can mount the admin with the handler in [integrations/go](integrations/go).
+Save it as `index.html` and serve the folder, for example with `npx http-server`.
+
+### With npm
+
+In a project with a bundler, such as one from `npm create vite@latest admin -- --template vanilla`:
+
+```bash
+npm install openapi-rest-admin
+```
+
+This is the whole `src/main.js` of that project, and the page has an element with the id `app`:
+
+```js
+import { createAdminInterface } from 'openapi-rest-admin';
+
+document.body.style.margin = '0';
+createAdminInterface('#app', {
+  openapiDocUrl: 'https://openapi-rest-admin.saltbo.workers.dev/apis/bookstore/openapi.json',
+  server: 'https://openapi-rest-admin.saltbo.workers.dev/api',
+  siteTitle: 'Bookstore',
+});
+```
+
+### With Go
+
+```bash
+go get github.com/saltbo/openapi-rest-admin/integrations/go
+```
+
+The handler answers every address under the path it is mounted at with the page of the admin, and the page loads the script of its own version from a CDN:
+
+```go
+package main
+
+import (
+	"log"
+	"net/http"
+
+	ora "github.com/saltbo/openapi-rest-admin/integrations/go"
+)
+
+func main() {
+	http.Handle("/admin/", ora.New(ora.Config{
+		Basename:      "/admin",
+		OpenapiDocUrl: "https://openapi-rest-admin.saltbo.workers.dev/apis/bookstore/openapi.json",
+		Server:        "https://openapi-rest-admin.saltbo.workers.dev/api",
+		SiteTitle:     "Bookstore",
+	}))
+	log.Fatal(http.ListenAndServe("localhost:8080", nil))
+}
+```
+
+The admin is then at http://localhost:8080/admin/.
+
+[Embedding the admin](docs/EMBEDDING.md) covers the options, signing in through OpenID Connect, and what the page and the API have to allow, such as CORS and `'unsafe-eval'` in a content security policy.
 
 ## Run a console for several services
-
-List the services in a file, and run the image that this repository builds:
 
 ```bash
 git clone https://github.com/saltbo/openapi-rest-admin.git
@@ -48,65 +106,52 @@ cd openapi-rest-admin
 docker compose up --build
 ```
 
-The console at http://localhost:8080 shows the services in [example/console/console.yaml](example/console/console.yaml). [docs/CONSOLE.md](docs/CONSOLE.md) covers the configuration, a shared sign-in, and services that do not allow cross-origin requests.
+The console at http://localhost:8080 opens the two services in [example/console/console.yaml](example/console/console.yaml). To add a service, name its document and its address there and restart:
 
-## Run it from source
-
-You need Node.js 22.19 or later and pnpm.
-
-```bash
-git clone https://github.com/saltbo/openapi-rest-admin.git
-cd openapi-rest-admin
-pnpm install
-pnpm dev
+```yaml
+services:
+  - id: orders
+    name: Orders
+    openapiDocUrl: https://orders.example.com/openapi.json
+    server: https://orders.example.com/v1
 ```
 
-This serves the site in `apps/site` at http://localhost:8787: a console over well-known public APIs, with data simulated in the browser. To open your own API, give its document at http://localhost:8787/try.
+[The console](docs/CONSOLE.md) covers the whole configuration, a sign-in that services share, and services that allow no requests from other sites.
 
-[example/simple-rest-server](example/simple-rest-server) is an API with full create, read, update, and delete to try the admin against. Its document is at `http://localhost:3000/openapi.json`.
+## What your API should look like
 
-To work on the package itself with hot reload, run `pnpm --filter openapi-rest-admin dev` and add the address of your document to the page as `?document=`.
+The admin works without an adapter for an API that follows these conventions, in OpenAPI 2.0 to 3.2:
 
-## 🔧 Supported OpenAPI Features
+- `GET /orders` answers with a list of records whose fields the document describes, alone or in an envelope such as `data` or `items`.
+- `POST /orders` creates. `GET`, `PUT`, `PATCH`, and `DELETE` on `/orders/{id}` read, replace, update, and delete.
+- `POST /orders/{id}/cancel` is an action of an order, and becomes a button.
+- Lists are paged by page number, offset, or cursor, in query parameters.
 
-### Resource Detection
+What is missing in the document is missing in the admin: it offers only what an operation can do, and lists what it left out with the reason. [The conventions](spec/README.md#conventions) are described in full there.
 
-OpenAPI 2.0, 3.0, 3.1, and 3.2 documents, in JSON or YAML. [The conventions](spec/README.md#conventions) say what is recognized as a resource, and an [adapter](docs/ADAPTERS.md) connects an API that departs from them.
+## Adapters
 
-### Schema Support
+An adapter tells the admin where an API departs from the conventions, without changing the API. Petstore 3 has no address that lists its pets, so its adapter names the search that does:
 
-- Basic types (string, number, boolean)
-- Complex types (objects, arrays)
-- Validation (required fields, formats, enums)
-- Example values
+```json
+{
+  "version": 1,
+  "resources": {
+    "/pet": {
+      "operations": {
+        "list": { "operation": "GET /pet/findByStatus", "query": { "status": "available" } }
+      }
+    }
+  }
+}
+```
 
-## � Troubleshooting
+It is given as the option `adapter`, in the configuration of a console, or inside the document. [Adapters](docs/ADAPTERS.md) describes the format.
 
-<img src="docs/snapshots/list.png" width="100%" />
-<img src="docs/snapshots/detail.png" width="100%" />
+## Development
 
-### Common Issues
-
-1. **CORS Errors**: Ensure your API allows cross-origin requests, or let a [console](docs/CONSOLE.md#forwarding) forward them
-2. **Invalid Schema**: Check that your OpenAPI spec is valid JSON/YAML
-3. **No Resources Found**: Compare your spec with [the conventions](spec/README.md#conventions), and describe the differences in an [adapter](docs/ADAPTERS.md)
-4. **Config Loading Failed**: Check browser console for errors
-
-## 🤝 Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to run the project from source. [example/simple-rest-server](example/simple-rest-server) is a small API with every operation, to try the admin against on your own machine.
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- [React Router v7](https://reactrouter.com/) - Routing
-- [shadcn/ui](https://ui.shadcn.com/) - UI components
-- [react-jsonschema-form](https://github.com/rjsf-team/react-jsonschema-form) - Forms from schemas
-- [@scalar/openapi-upgrader](https://github.com/scalar/scalar) - Reading every OpenAPI version
-
----
-
-**Made with ❤️ for the API development community**
+[MIT](LICENSE)

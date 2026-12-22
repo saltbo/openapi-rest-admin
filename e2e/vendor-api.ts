@@ -42,7 +42,9 @@ function customers(): Handler {
       records.unshift(record);
       return answer(response, 200, record);
     }
-    const query = new URL(url, 'http://localhost').searchParams;
+    const { pathname, searchParams: query } = new URL(url, 'http://localhost');
+    const opened = records.find(({ id }) => pathname === `/v1/customers/${id}`);
+    if (opened) return answer(response, 200, opened);
     const start = records.findIndex(({ id }) => id === query.get('starting_after')) + 1;
     const end = start + Number(query.get('limit') ?? 10);
     return answer(response, 200, { object: 'list', url: '/v1/customers', data: records.slice(start, end), has_more: end < records.length });

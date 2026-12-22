@@ -46,4 +46,4 @@ In a console the service comes first in the address. The resource, the record, s
 
 - Deleting always asks, and the question names the record.
 - An action that asks for no values runs after a question. One that asks for values runs from its form. When the API answers it with content, the panel shows the answer.
-- The page waits for the API and then loads what it shows again. A short message confirms success. A failure stays where it happened, with the status and reason the API gave and a way to try again.
+- The page waits for the API and then loads what it shows again. A short message confirms success. What the API gave only when a record was added, such as a secret, stays in the panel until the person is done with it, because nothing shows it again. A failure stays where it happened, with the status and reason the API gave and a way to try again.

@@ -1,4 +1,4 @@
-import type { Adapter, RequestHooks } from './adapter';
+import type { Adapter, RequestHooks } from './adapter.js';
 
 /** One text for everyone, or one for each language of the interface. */
 export type ConsoleText = string | { en: string; 'zh-CN': string };

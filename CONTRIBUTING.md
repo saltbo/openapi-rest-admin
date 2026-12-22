@@ -1,124 +1,47 @@
-# Contributing to OpenAPI Admin
+# Contributing
 
-We welcome contributions to OpenAPI Admin! This guide will help you get started with contributing to the project.
+Report a bug with the steps, the browser, and the part of the OpenAPI document it happens with. For a new feature, open an issue first, so that it can be held against the [positioning](spec/README.md) before anyone builds it.
 
-## 🛠️ Development Setup
+## Running it
 
-1. **Fork the repository** on GitHub
-2. **Clone your fork**
-   ```bash
-   git clone https://github.com/your-username/openapi-rest-admin.git
-   cd openapi-rest-admin
-   ```
+You need Node.js 22.19 or later, pnpm, and Go for the tests of the Go module.
 
-3. **Install dependencies**
-   ```bash
-   pnpm install
-   ```
-
-4. **Create a feature branch**
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-
-5. **Start the development server**
-   ```bash
-   pnpm run dev
-   ```
-
-## 🔧 Development Workflow
-
-### Making Changes
-
-1. **Make your changes** following the existing code style
-2. **Test your changes**
-   ```bash
-   pnpm exec playwright install --only-shell chromium
-   pnpm verify
-   ```
-
-### Code Style
-
-- **TypeScript**: Use strict typing throughout
-- **React**: Follow React 19 best practices
-- **Conventional Commits**: Use conventional commit messages
-
-### Testing
-
-- Write tests for new features using Vitest
-- Run unit tests with `pnpm test` and end-to-end tests with `pnpm build && pnpm test:e2e`
-- Ensure all existing tests still pass
-- When a test says that the admin reads an API's document differently than the matrix, fix what got worse. If the change is intended, accept it with `pnpm matrix <id>`, commit the files, and say why in the pull request
-- See which bugs the tests would miss with `MUTATE_UNIT=site pnpm exec stryker run --mutate '<files>'`. The whole repository is tested this way every week
-
-## 📝 Pull Request Guidelines
-
-1. **Provide a clear description** of what your PR does
-2. **Include screenshots** for UI changes
-3. **Reference any related issues** using GitHub keywords (fixes #123)
-4. **Keep changes focused** - one feature or fix per PR
-5. **Update documentation** if needed
-
-## 🐛 Bug Reports
-
-When reporting bugs, please include:
-
-- **Steps to reproduce** the issue
-- **Expected vs actual behavior**
-- **Browser and version**
-- **OpenAPI specification** you're using (if relevant)
-- **Screenshots or error logs**
-- **Configuration details** (the options passed to `createAdminInterface`)
-
-## 💡 Feature Requests
-
-Before requesting a feature:
-
-1. **Check existing issues** to avoid duplicates
-2. **Provide clear use cases** explaining why the feature is needed
-3. **Consider implementation complexity** and discuss alternatives
-4. **Be open to discussion** and feedback from maintainers
-
-## 🏗️ Project Structure
-
-Understanding the codebase:
-
-```
-packages/openapi-rest-admin/   # The product, published to npm
-├── src/app/                   # Mounting the admin or the console, and opening a service
-├── src/routes/                # The pages, which put features together
-├── src/features/              # Navigation, records, editing, connection, session, services, preferences
-├── src/shared/                # OpenAPI parsing, API client, and interface parts
-└── index.js, index.d.ts       # The public entry
-apps/site/                     # The public site, which uses the published entry only
-apps/console/                  # The image of the console: its page, its server, and forwarding
-e2e/                           # End-to-end tests of the site and the console
-apps/site/matrix/              # What the admin finds in each preset API's document
-spec/                          # Product behavior and the project's lint rules
-docs/adr/                      # Architecture decisions
-UX.md, DESIGN.md               # Interaction rules and visual design
+```bash
+pnpm install
+pnpm dev
 ```
 
-## 🚀 Release Process
+This serves the site at http://localhost:8787, with data simulated in the browser. To open an API of your own, give its document at http://localhost:8787/try.
 
-Releases are handled by maintainers:
+To work on the package with hot reload, run `pnpm --filter openapi-rest-admin dev` and add the address of a document to the page as `?document=`.
 
-1. Features are merged into the `master` branch
-2. Version is bumped following semantic versioning
-3. Release notes are generated from commit messages
-4. GitHub release is created with build artifacts
+## Where things are
 
-## 📞 Getting Help
+```
+packages/openapi-rest-admin/   The product, published to npm
+apps/site/                     The site, which uses the public entry only
+apps/console/                  The image of the console: its page, its server, and forwarding
+integrations/go/               The handler for Go services
+e2e/                           End-to-end tests of the site and the console
+apps/site/matrix/              What the admin finds in the document of each well-known API
+spec/                          Product behavior, and the project's own lint rules
+docs/adr/                      Architecture decisions
+UX.md, DESIGN.md               Interaction rules and visual design
+```
 
-- **GitHub Issues**: For bugs and feature requests
-- **GitHub Discussions**: For questions and general discussion
-- **Code Review**: PRs are reviewed by maintainers and community members
+## Before a pull request
 
-## 🙏 Recognition
+```bash
+pnpm exec playwright install --only-shell chromium
+pnpm verify
+```
 
-Contributors are recognized in:
-- GitHub contributors list
-- Release notes for significant contributions
-- README acknowledgments section
+`pnpm verify` is what CI runs. Commits follow [Conventional Commits](https://www.conventionalcommits.org), because the release notes are made from them.
 
-Thank you for contributing to OpenAPI Admin! 🎉
+When a test says that the admin reads the document of a well-known API differently than the matrix, fix what got worse. If the change is intended, accept it with `pnpm matrix <id>`, commit the files, and say why in the pull request.
+
+`MUTATE_UNIT=site pnpm exec stryker run --mutate '<files>'` shows which bugs the tests would miss. The whole repository is tested this way every week.
+
+## Releasing
+
+Push a tag `v1.2.3` on `master`. The [workflow](.github/workflows/release.yml) takes the version from it, publishes the npm package and the image, tags the Go module, and commits the version to `master`.

@@ -8,6 +8,9 @@ build/
 .react-router/
 dist/
 
+# Copied from the root for the npm package
+/packages/openapi-rest-admin/LICENSE
+
 # Environment variables
 .env
 .env.local
