@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const target = process.env.E2E_BASE_URL;
-const local = 'http://127.0.0.1:4173';
+const port = process.env.E2E_PORT ?? '4173';
+const local = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -12,7 +13,7 @@ export default defineConfig({
   webServer: target
     ? undefined
     : {
-        command: 'pnpm --dir apps/site exec wrangler dev --ip 127.0.0.1 --port 4173',
+        command: `pnpm --dir apps/site exec wrangler dev --ip 127.0.0.1 --port ${port} --inspector-port 0`,
         url: local,
         reuseExistingServer: false,
       },
