@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Card, Typography, Button, Space,  Modal } from 'antd';
 import { JsonViewer } from "~/components/shared/JsonViewer";
-import type { ResourceInfo } from '~/lib/core';
+import type { Resource } from '~/lib/core';
 
 const { Title, Text } = Typography;
 
 interface ResourceHeaderProps {
-  resource: ResourceInfo;
+  resource: Resource;
   resourceData: any;
 }
 

@@ -5,19 +5,13 @@
  */
 
 import { OpenapiRestClient } from "./openapi-reset-client/src";
-import {
-  OpenAPIDocumentParser,
-  type ResourceInfo,
-} from "./OpenAPIDocumentParser";
+import { OpenAPIDocumentParser, type ResourceLocation } from "./OpenAPIDocumentParser";
+import type { Resource } from "./openapi";
 import { SchemaRenderer } from "./SchemaRenderer";
 
 export { OpenAPIDocumentParser } from "./OpenAPIDocumentParser";
-export type {
-  ResourceStatistics,
-  ResourceInfo,
-  ResourceOperation,
-  ResourceDataItem,
-} from "./OpenAPIDocumentParser";
+export type { ResourceStatistics, ResourceDataItem, ResourceLocation } from "./OpenAPIDocumentParser";
+export type { ApiOperation, Resource } from "./openapi";
 
 export { SchemaRenderer } from "./SchemaRenderer";
 export { PathParamResolver } from "./PathParamResolver";
@@ -96,46 +90,32 @@ export class OpenAPIService {
   }
 
   /**
-   * 获取所有资源信息
+   * 根据具体地址（如 /books/3）找到资源，以及该地址是否是单条记录
    */
-  getResource(path: string): ResourceInfo | null {
-    return this.parser.getResourceByPath(path);
+  locate(path: string): ResourceLocation | null {
+    return this.parser.locate(path);
   }
 
   /**
    * 获取顶级资源
    */
-  getTopLevelResources() {
-    return this.parser.getAllResources();
+  getTopLevelResources(): Resource[] {
+    return this.parser.getTopLevelResources();
   }
 
   /**
-   * 获取特定资源唯一标识符的值
-   * @param resourceName 资源名
-   * @param resourceData 资源数据
-   * @returns {string} 资源的唯一标识符
+   * 获取记录的标识符，用于填充资源地址中的路径参数
    */
-  getResourceIdentifier(resourceName: string, data: any): string {
-    const allResources = this.parser.getAllResources();
-    const resource = allResources.find((r) => r.name === resourceName);
-    if (!resource) {
-      throw new Error(`Resource '${resourceName}' not found`);
+  getRecordParams(resource: Resource, data: any): Record<string, string> {
+    const { identifier } = resource;
+    if (!identifier.recognized) {
+      throw new Error(`Resource '${resource.id}': ${identifier.message}`);
     }
-
-    const identifierField = resource.identifierField;
-    if (!identifierField) {
-      throw new Error(
-        `Resource '${resourceName}' does not have an identifier field`
-      );
+    const value = identifier.at.reduce((node, field) => node?.[field], data);
+    if (value === undefined || value === null) {
+      throw new Error(`Resource '${resource.id}': the record has no value for '${identifier.at.join(".")}'`);
     }
-
-    const identifierValue = data[identifierField];
-    if (identifierValue === undefined || identifierValue === null) {
-      throw new Error(
-        `Resource '${resourceName}' identifier field '${identifierField}' is missing in data`
-      );
-    }
-    return String(identifierValue);
+    return { [identifier.parameter]: String(value) };
   }
 
   /**
@@ -145,7 +125,7 @@ export class OpenAPIService {
    * @returns { schema, uiSchema, formData }
    */
   getResourceFormSchema(
-    resource: ResourceInfo,
+    resource: Resource,
     options: {
       action?: "create" | "edit";
       initialData?: any;
@@ -207,7 +187,7 @@ export class OpenAPIService {
   /**
    * 为特定资源生成表格 schema
    */
-  getResourceTableSchema(resource: ResourceInfo, options?: any) {
+  getResourceTableSchema(resource: Resource, options?: any) {
     if (!resource || !resource.schema) {
       throw new Error(
         `Resource '${resource.name}' does not have a schema defined`

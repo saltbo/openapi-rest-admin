@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import {
   PathParamResolver,
   type OpenAPIService,
-  type ResourceInfo,
+  type Resource,
 } from "~/lib/core";
 import type { PaginatedResponse } from "~/lib/core/openapi-reset-client/lib/types";
 
@@ -13,7 +13,7 @@ import type { PaginatedResponse } from "~/lib/core/openapi-reset-client/lib/type
  */
 export function useResourceList(
   service: OpenAPIService | null,
-  resource: ResourceInfo | null,
+  resource: Resource | null,
   currentPage: number = 1,
   pageSize: number = 10,
   searchQuery: string = ""
@@ -23,7 +23,7 @@ export function useResourceList(
   return useQuery({
     queryKey: [
       "resourceListData",
-      resource?.name,
+      resource?.id,
       currentPage,
       pageSize,
       searchQuery,
@@ -35,15 +35,7 @@ export function useResourceList(
         throw new Error("Service or resource not available");
       }
 
-      const listOperation = resource.operations.find(
-        (op) => op.method.toLowerCase() === "get" && !op.path.endsWith("}")
-      );
-      if (!listOperation) {
-        throw new Error(
-          `No GET list operation found for resource ${resource.name}`
-        );
-      }
-
+      const listOperation = resource.operations.list;
       const pathParams = PathParamResolver.extractPathParams(
         resourcePath,
         listOperation.path
@@ -56,7 +48,7 @@ export function useResourceList(
       }
 
       // 使用客户端获取数据
-      return service.getClient().requestList(listOperation, resource.schema!, {
+      return service.getClient().requestList(listOperation, resource.schema, {
         pathParams, // 传递路径参数（用于子资源）
         page: currentPage,
         pageSize,

@@ -2,14 +2,14 @@ import React, { useCallback } from 'react';
 import { Modal, Typography, Space, Tag, Descriptions, message } from 'antd';
 import { ExclamationCircleOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { OpenAPIService, PathParamResolver, type ResourceDataItem, type ResourceInfo } from '~/lib/core';
+import { OpenAPIService, PathParamResolver, type ResourceDataItem, type Resource } from '~/lib/core';
 import { useLocation } from 'react-router-dom';
 
 const { Text, Paragraph } = Typography;
 
 interface ResourceDeleteConfirmProps {
   service: OpenAPIService;
-  resource: ResourceInfo;
+  resource: Resource;
   item: ResourceDataItem;
   open: boolean;
   onSuccess?: () => void;
@@ -32,21 +32,23 @@ export const ResourceDeleteConfirm: React.FC<ResourceDeleteConfirmProps> = ({
   const deleteMutation = useMutation({
     mutationFn: async () => {
       // 获取资源的删除操作
-      const deleteOperation = resource.operations.find(op => op.method === 'DELETE');
+      const deleteOperation = resource.operations.delete;
       if (!deleteOperation) {
         throw new Error(`资源 '${resource.name}' 不支持删除操作`);
       }
       
-      const pathParams = PathParamResolver.extractPathParams(resourcePath, resource.pathPattern);
-      pathParams[resource.identifierField] = service.getResourceIdentifier(resource.name, item);
+      const pathParams = {
+        ...PathParamResolver.extractPathParams(resourcePath, deleteOperation.path),
+        ...service.getRecordParams(resource, item),
+      };
 
       // 使用RESTful API客户端执行删除
       const client = service.getClient();
-      return await client.request(deleteOperation, resource.schema!, { pathParams });
+      return await client.request(deleteOperation, resource.schema, { pathParams });
     },
     onSuccess: () => {
       message.success('删除成功');
-      queryClient.invalidateQueries({ queryKey: ['resourceListData', resource.name] });
+      queryClient.invalidateQueries({ queryKey: ['resourceListData', resource.id] });
       onSuccess?.();
     },
     onError: (error) => {

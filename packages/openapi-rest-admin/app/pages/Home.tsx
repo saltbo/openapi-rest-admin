@@ -58,7 +58,6 @@ export default function Home() {
     totalResources: stats.totalResources,
     totalPaths: stats.totalPaths,
     topLevelResources: topLevelResources.length,
-    restfulResources: stats.restfulResources,
     totalEndpoints: stats.totalOperations,
     getEndpoints: httpMethodStats.GET || 0,
     postEndpoints: httpMethodStats.POST || 0,
@@ -230,17 +229,16 @@ export default function Home() {
         >
           <List
             dataSource={topLevelResources}
-            renderItem={(resource: any) => (
+            renderItem={(resource) => (
               <List.Item
                 actions={[
-                  <Link key="view" to={`/r/${resource.name}`}>
+                  <Link key="view" to={`/r${resource.id}`}>
                     <Button type="link" size="small" icon={<EyeOutlined />}>
                       查看资源
                     </Button>
                   </Link>,
                   <Text key="endpoints" type="secondary">
-                    {resource.operations ? resource.operations.length : 0}{" "}
-                    个接口
+                    {Object.keys(resource.operations).length} 个接口
                   </Text>,
                 ].filter(Boolean)}
               >
@@ -249,27 +247,25 @@ export default function Home() {
                   title={
                     <Space>
                       <Text strong>{resource.name}</Text>
-                      {resource.operations?.[0]?.description && (
+                      {resource.operations.list.description && (
                         <Text type="secondary">
-                          - {resource.operations[0].description}
+                          - {resource.operations.list.description}
                         </Text>
                       )}
                     </Space>
                   }
                   description={
                     <Space wrap>
-                      <Text>路径: {resource.basePath || "/"}</Text>
-                      {resource.operations && (
-                        <Text type="secondary">
-                          方法:
-                          {resource.operations
-                            .map((op: any) => op.method)
-                            .join(", ")}
-                        </Text>
-                      )}
-                      {resource.subResources.length > 0 && (
+                      <Text>路径: {resource.id}</Text>
+                      <Text type="secondary">
+                        方法:
+                        {Object.values(resource.operations)
+                          .map((operation) => operation.method)
+                          .join(", ")}
+                      </Text>
+                      {resource.children.length > 0 && (
                         <Tag color="purple">
-                          {resource.subResources.length} 个子资源
+                          {resource.children.length} 个子资源
                         </Tag>
                       )}
                     </Space>

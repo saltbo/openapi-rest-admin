@@ -80,7 +80,7 @@ The `createAdminInterface` function accepts the following configuration options:
 
 | Option | Type | Description | Default |
 |--------|------|-------------|---------|
-| `openapiDocUrl` | `string` | URL to your OpenAPI/Swagger JSON document | `/openapi/apidocs.json` |
+| `openapiDocUrl` | `string` | URL to your OpenAPI/Swagger document, in JSON or YAML | `/openapi/apidocs.json` |
 | `siteTitle` | `string` | Custom title for the admin interface | `'OpenAPI Admin'` |
 | `basename` | `string` | Base path for routing (useful if hosted under a subpath) | `'/'` |
 | `oidcIssuer` | `string` | OIDC issuer URL for authentication | - |
