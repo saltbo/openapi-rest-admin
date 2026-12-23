@@ -27,14 +27,14 @@ Feature: Preset APIs
     Given APIs that answer anyone, that need an account, and that a page cannot reach
     When a visitor looks at them on the first page
     Then each says whether its real API was verified, and what for
+    And the site says so again where the real API was not verified
     And real data is offered only for those that a page can reach
 
   @presets/key-of-the-visitor @e2e
   Scenario: A real API that needs an account takes the visitor's own key
-    Given a visitor with a key for an API that this site has not verified with an account
+    Given a visitor with a key for an API that needs an account
     When they open the API with real data and enter the key
-    Then the site says that this is not verified
-    And they can add, change, and delete records of their account, and the key goes to that API alone
+    Then they can add, change, and delete records of their account, and the key goes to that API alone
 
   @presets/loads-itself-again @e2e
   Scenario: A page whose script has just been replaced loads itself again

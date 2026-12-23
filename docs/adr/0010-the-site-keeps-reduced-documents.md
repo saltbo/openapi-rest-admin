@@ -20,9 +20,11 @@ Every week the latest documents of the vendors are compared with the matrix, and
 | Value | Verified |
 | --- | --- |
 | `changed`, `read` | In a browser without an account: records were added, changed, and deleted, or only read. |
-| `account`, `account-verified` | A person may enter a key, because the API lets the site send requests. Not tried with an account, or tried. |
+| `account` | Not with an account. A person may enter a key, because the API lets the site send requests. |
+| `account-changed`, `account-read` | The same, tried with an account: records were added, changed, and deleted, or only read. |
 | `own` | On a server that was started for it. The API has no public one. |
-| `blocked`, `down` | Not at all, because the API lets no other site send requests, or because its public test server does not answer. |
+| `blocked` | With an account through a console, because the API lets no other site send requests. |
+| `down` | Not at all, because its public test server does not answer. |
 
 An API is offered with real data unless it is `own`, `blocked`, or `down`. `own: true` lets a visitor connect a server of theirs.
 

@@ -23,9 +23,10 @@ export const en = {
     changed: 'real API checked without an account: read, added, changed, and deleted',
     read: 'real API checked without an account: read only',
     account: 'real API takes your own key, not verified with an account',
-    'account-verified': 'real API takes your own key, verified with an account',
+    'account-changed': 'real API takes your own key, checked with an account: read, added, changed, and deleted',
+    'account-read': 'real API takes your own key, checked with an account: read only',
     own: 'real API is your own server, verified on a local one',
-    blocked: 'real API not verified: it allows no requests from other sites',
+    blocked: 'real API allows no requests from this site, checked with an account through a console',
     down: 'real API not verified: its public test server does not answer',
   } satisfies Record<RealState, string>,
   introduction: `Generates an admin for an API from its OpenAPI document: lists, forms, and actions for its records, with no code per resource. It is not a documentation reader.

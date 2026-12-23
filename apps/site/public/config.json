@@ -58,7 +58,7 @@
       "source": "https://raw.githubusercontent.com/github/rest-api-description/71ca417c7b4469e6f3a3ab376751ba48e3dd1985/descriptions/api.github.com/api.github.com.json",
       "license": "MIT",
       "licenseText": "https://raw.githubusercontent.com/github/rest-api-description/71ca417c7b4469e6f3a3ab376751ba48e3dd1985/LICENSE.md",
-      "real": "read"
+      "real": "account-changed"
     },
     {
       "id": "gitea",
@@ -79,7 +79,7 @@
       "source": "https://raw.githubusercontent.com/stripe/openapi/b6295d7ece092b1007bd2ab9f833ddd32373172c/openapi/spec3.json",
       "license": "MIT",
       "licenseText": "https://raw.githubusercontent.com/stripe/openapi/b6295d7ece092b1007bd2ab9f833ddd32373172c/LICENSE",
-      "real": "account"
+      "real": "account-changed"
     },
     {
       "id": "twilio",
@@ -89,7 +89,7 @@
       "source": "https://raw.githubusercontent.com/twilio/twilio-oai/a3e114330c3a24cf88118553ce9d4c69b7c0b67c/spec/json/twilio_api_v2010.json",
       "license": "MIT",
       "licenseText": "https://raw.githubusercontent.com/twilio/twilio-oai/a3e114330c3a24cf88118553ce9d4c69b7c0b67c/LICENSE",
-      "real": "account"
+      "real": "account-read"
     },
     {
       "id": "openai",
@@ -99,7 +99,7 @@
       "source": "https://raw.githubusercontent.com/openai/openai-openapi/bcebb19ea6f419e0aa129b54b0ee1079017536e7/openapi.yaml",
       "license": "MIT",
       "licenseText": "https://raw.githubusercontent.com/openai/openai-openapi/bcebb19ea6f419e0aa129b54b0ee1079017536e7/LICENSE",
-      "real": "account"
+      "real": "account-changed"
     },
     {
       "id": "cloudflare",
