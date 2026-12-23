@@ -76,7 +76,7 @@ it('a record that is replaced keeps the null of a choice [spec: editing/null-in-
   await vi.waitFor(() => expect(sent).toEqual([{ title: 'It does not open at all', milestone: null }]));
 });
 
-const meta = { type: 'object', properties: { name: { type: 'string' }, namespace: { type: 'string' }, resourceVersion: { type: 'string' }, creationTimestamp: { type: 'string', format: 'date-time' } } };
+const meta = { type: 'object', properties: { namespace: { type: 'string' }, name: { type: 'string' }, resourceVersion: { type: 'string' }, creationTimestamp: { type: 'string', format: 'date-time' } } };
 const count = { type: 'object', properties: { replicas: { type: 'integer' } } };
 const kindOf = (properties: object) => ({ type: 'object', properties: { apiVersion: { type: 'string' }, kind: { type: 'string' }, metadata: meta, ...properties } });
 const [deployment, scale] = [kindOf({ spec: count, status: count }), kindOf({ spec: count, status: count })];
@@ -141,6 +141,7 @@ it('what an action seldom needs stays closed below what it is about [spec: actio
 it('a new record asks for what the adapter says it needs [spec: adapters/fields-a-new-record-needs]', async () => {
   const { page, user, sent } = openCluster('/r/namespaces/shop/deployments?panel=new');
   const name = await page.findByLabelText('name');
+  expect(name.compareDocumentPosition(page.getByLabelText('namespace'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   await user.click(page.getByRole('button', { name: 'Create' }));
   expect(await page.findByText('This field is required.')).toBeTruthy();
   expect(sent).toEqual([]);

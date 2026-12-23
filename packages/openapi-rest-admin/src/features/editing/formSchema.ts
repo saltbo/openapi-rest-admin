@@ -39,7 +39,10 @@ function require(form: RJSFSchema, [name, ...rest]: string[]): void {
   const field = form.properties?.[name] as RJSFSchema | undefined;
   if (!field) return;
   form.required = [...new Set([...(form.required ?? []), name])];
-  if (rest.length > 0) require(field, rest);
+  if (rest.length === 0) return;
+  require(field, rest);
+  const needed = (field.required ?? []).map((key) => [key, field.properties?.[key]] as const);
+  field.properties = { ...Object.fromEntries(needed), ...field.properties } as RJSFSchema['properties'];
 }
 
 export function describesNoFields({ schema, fields }: FormDescription): boolean {

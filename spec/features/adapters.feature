@@ -172,5 +172,5 @@ Feature: Adapters
   Scenario: An adapter says what a new record cannot do without
     Given an API that refuses a record without a value that its document calls optional
     When an adapter says that the value is needed and a person adds a record
-    Then the form shows the field and asks for its value
+    Then the form shows the field first in its group and asks for its value
     And nothing is sent without it
