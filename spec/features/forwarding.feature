@@ -33,6 +33,13 @@ Feature: Forwarding
     When a request is forwarded
     Then the service receives only what the admin meant for it
 
+  @forwarding/says-who-sends-it @unit
+  Scenario: A forwarded request says who sends it
+    Given a forwarded service that refuses requests without a user agent
+    When a request is forwarded to it
+    Then the request names the product, or what the adapter gave instead
+    And it does not name the browser of the person
+
   @forwarding/pages-of-other-sites-refused @unit
   Scenario: A page of another site cannot have requests forwarded
     Given a page of another site that sends a form or a plain request to the server of the console

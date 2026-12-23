@@ -15,7 +15,7 @@ A browser calls an API of another site only when that API allows it, and many in
 
 Putting the address into the path of the forwarder was more usual. It lost because every proxy on the way may rewrite a path, and because access logs keep paths, along with keys in their query.
 
-**Only headers that the admin marked are passed on.** Headers for the service carry the prefix `To-Service-`. Whatever the browser adds for the console, such as cookies, a password, or the token of an access proxy, has no prefix and stays behind. The prefixed form of a header that would change the connection or claim another origin of the request is refused. Because a page of another site cannot send `Forward-To` without permission, which the server never gives, it cannot use the forwarder either.
+**Only headers that the admin marked are passed on.** Headers for the service carry the prefix `To-Service-`. Whatever the browser adds for the console, such as cookies, a password, or the token of an access proxy, has no prefix and stays behind. The prefixed form of a header that would change the connection or claim another origin of the request is refused. Because a page of another site cannot send `Forward-To` without permission, which the server never gives, it cannot use the forwarder either. The server adds one header of its own: `User-Agent: openapi-rest-admin`, unless the admin gives another, because some public APIs refuse a request without it.
 
 **A redirect is not followed.** It is answered as an error, without repeating where it led.
 
