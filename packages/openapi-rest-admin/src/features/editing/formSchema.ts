@@ -81,6 +81,7 @@ function writablePart(read: unknown, schema: Schema, position: Position): unknow
   if (Array.isArray(value)) {
     const items = ((schema as Raw).items ?? {}) as Schema;
     const written = value.map((item) => writablePart(item, items, position));
+    if (written.some((item) => lacksRequired(item, items))) position.unfit.add(position.path.join('.'));
     return position.unfit.has(position.path.join('.')) ? undefined : written;
   }
   const others = typeof schema.additionalProperties === 'object' ? (schema.additionalProperties as Schema) : undefined;
@@ -97,6 +98,10 @@ function writablePart(read: unknown, schema: Schema, position: Position): unknow
       .map(([name, inner]) => [name, writablePart(inner, properties[name] ?? others ?? {}, { ...position, path: [...position.path, name] })])
       .filter(([, inner]) => inner !== undefined),
   );
+}
+
+function lacksRequired(item: unknown, { required = [], properties = {} }: Schema): boolean {
+  return isGroup(item) && required.some((name) => !(name in item) && !(properties[name] as Schema | undefined)?.readOnly);
 }
 
 function switchedValue(value: unknown, schema: Schema): unknown {

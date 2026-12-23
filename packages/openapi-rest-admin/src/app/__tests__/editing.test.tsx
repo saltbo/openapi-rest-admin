@@ -12,7 +12,7 @@ const textOrNumber = { oneOf: [{ type: 'string' }, { type: 'integer' }] };
 const kind = { oneOf: [{ type: 'string' }, { type: 'object', properties: { value: nullable({ type: 'string' }), rationale: { type: 'string' } } }] };
 const issue = {
   type: 'object',
-  properties: { number: { type: 'integer' }, title: { type: 'string' }, body: nullable({ type: 'string' }), state_reason: nullable({ type: 'string' }), assignee: nullable({ type: 'object' }), milestone: nullable({ type: 'object' }), type: nullable({ type: 'object' }), labels: { type: 'array', items: { type: 'object' } } },
+  properties: { number: { type: 'integer' }, title: { type: 'string' }, body: nullable({ type: 'string' }), state_reason: nullable({ type: 'string' }), assignee: nullable({ type: 'object' }), milestone: nullable({ type: 'object' }), issue_field_values: { type: 'array', items: { type: 'object' } }, type: nullable({ type: 'object' }), labels: { type: 'array', items: { type: 'object' } } },
 };
 const change = {
   type: 'object',
@@ -25,6 +25,7 @@ const change = {
     milestone: nullable(textOrNumber),
     labels: { type: 'array', items: { oneOf: [{ type: 'string' }, { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' }, color: nullable({ type: 'string' }) } }] } },
     type: nullable(kind),
+    issue_field_values: { type: 'array', items: { type: 'object', required: ['field_id', 'value'], properties: { field_id: { type: 'integer' }, value: { oneOf: [{ type: 'string' }, { type: 'number' }] } } } },
   },
 };
 const found = {
@@ -54,6 +55,15 @@ it('a record with null in a choice is filled in, and only the change is sent [sp
   await user.click(page.getByRole('button', { name: 'Save changes' }));
   expect(await page.findByText(/Nothing has changed yet/)).toBeTruthy();
 
+  await user.type(page.getByLabelText('body'), 'Yes');
+  await user.click(page.getByRole('button', { name: 'Save changes' }));
+  await vi.waitFor(() => expect(sent).toEqual([{ body: 'Yes' }]));
+});
+
+it('a list whose entries lack what the API takes is named, and does not stand in the way of a change [spec: editing/values-in-another-form]', async () => {
+  const { page, user, sent } = openIssue({ ...found, issue_field_values: [{ issue_field_id: 1, issue_field_name: 'Priority', value: 'High' }] });
+  await user.click(await page.findByRole('button', { name: 'Edit' }));
+  expect((await page.findByRole('alert')).textContent).toContain('issue_field_values');
   await user.type(page.getByLabelText('body'), 'Yes');
   await user.click(page.getByRole('button', { name: 'Save changes' }));
   await vi.waitFor(() => expect(sent).toEqual([{ body: 'Yes' }]));
