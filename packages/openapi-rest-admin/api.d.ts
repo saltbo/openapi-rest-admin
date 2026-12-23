@@ -37,6 +37,8 @@ export interface Operation {
   response?: { status: string; mediaType: string; example?: unknown; readonly content: Schema };
   /** Set when a success carries no content, or only the address of the content. */
   answersWith?: 'nothing' | 'redirect';
+  /** The headers that the adapter gives. */
+  headers?: Record<string, string>;
 }
 
 export type Role = 'list' | 'create' | 'read' | 'replace' | 'update' | 'delete';
@@ -83,6 +85,13 @@ export interface UnassignedOperation {
   message: string;
 }
 
+/** A rule of the adapter that found nothing in the document. The admin works without it. */
+export interface UnusedRule {
+  /** The place in the adapter, as a JSON Pointer behind "adapter#" or "document#". */
+  at: string;
+  message: string;
+}
+
 export interface Resource {
   /** The address of the resource, which is unique in the document. */
   id: string;
@@ -104,6 +113,10 @@ export interface Resource {
   query: Partial<Record<Role, QueryValues>>;
   /** The fields of a record, or of the single object. */
   readonly schema: Schema;
+  /** The places in a record of the columns that the adapter chooses. */
+  columns?: string[][];
+  /** The places of the fields that a new record needs, as the adapter says. */
+  requiredFields?: string[][];
   /** The place in a record of the value that stands for it in its address, when it is recognized. */
   identifier: { recognized: true; at: string[] } | { recognized: false; message: string };
   /** Where the records are in the response of the list. An empty array is the whole response. */
@@ -122,6 +135,8 @@ export interface Api {
   resources: Resource[];
   groups: ActionGroup[];
   unassigned: UnassignedOperation[];
+  /** Empty when every rule of the adapter fits the document. */
+  unusedRules: UnusedRule[];
 }
 
 export interface ReadApiOptions {

@@ -35,3 +35,10 @@ Feature: Preset APIs
     When they open the API with real data and enter the key
     Then the site says that this is not verified
     And they can add, change, and delete records of their account, and the key goes to that API alone
+
+  @presets/loads-itself-again @e2e
+  Scenario: A page whose script has just been replaced loads itself again
+    Given a visitor whose page names a script that a new version of the site has replaced
+    When the script is missing
+    Then the page loads itself again once and shows the site
+    And it does not go on loading when the script stays missing

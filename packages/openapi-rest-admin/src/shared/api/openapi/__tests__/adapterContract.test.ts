@@ -14,6 +14,8 @@ it('the types and the schema of an adapter accept the same rules', () => {
     { version: 1, leaveOut: { '/watch/*': 'It never ends.' }, resources: { '/a': { title: 'Letters', operations: { list: null } } } },
     { version: 1, resources: { '/a': { actions: { merge: null, close: { title: 'Close' } } } } },
     { version: 1, securitySchemes: { token: { type: 'http', scheme: 'bearer' }, key: { type: 'apiKey', in: 'header', name: 'X-Key' }, old: null } },
+    { version: 1, headers: { '/a*': { 'X-Trial': 'a=1' } } },
+    { version: 1, defaults: { fields: { columns: ['name', ['meta', 'state']], required: [['meta', 'name']] } } },
   ];
   const mistaken: Adapter[] = [
     // @ts-expect-error a style with pages needs its parameter
@@ -22,6 +24,8 @@ it('the types and the schema of an adapter accept the same rules', () => {
     { version: 1, resources: { '/a': { operations: { read: {} } } } },
     // @ts-expect-error an action rule says something
     { version: 1, resources: { '/a': { actions: { archive: {} } } } },
+    // @ts-expect-error the value of a header is a text
+    { version: 1, headers: { '/a': { 'X-Trial': 1 } } },
     // @ts-expect-error a title is a text
     { version: 1, resources: { '/a': { title: null } } },
     // @ts-expect-error a key has a place

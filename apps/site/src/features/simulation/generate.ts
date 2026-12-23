@@ -72,7 +72,7 @@ function generateArray({ items, minItems = 0, maxItems = Number.POSITIVE_INFINIT
 }
 
 function generateNumber(schema: Schema, name: string, example: unknown): number {
-  if (schema.type === 'integer' && (schema.format === 'unix-time' || MOMENT.test(name))) {
+  if (schema.type === 'integer' && (['unix-time', 'unixtime'].includes(schema.format ?? '') || MOMENT.test(name))) {
     const moment = Math.floor(faker.date.between({ from: FROM, to: TO }).getTime() / 1000);
     const { low, high } = rangeOf({ ...schema, maximum: schema.maximum ?? Number.MAX_SAFE_INTEGER }, undefined);
     const isMoment = typeof example !== 'number' || example > EARLIEST_MOMENT;

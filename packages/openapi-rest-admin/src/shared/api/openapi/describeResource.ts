@@ -1,5 +1,5 @@
 import type { FieldPlace, PaginationRule } from '../../../../adapter.d.ts';
-import type { AdapterRules, Declaration } from './AdapterRules';
+import { type AdapterRules, type Declaration, namesOf } from './AdapterRules';
 import type { Address } from './addresses';
 import { identifyRecords } from './identifier';
 import { countsFromZero, findMore, readPagination } from './pagination';
@@ -42,6 +42,7 @@ export function describeResource(description: Description, reader: SchemaReader,
   const first = rules.chooseNames(settings.fields.order, defaults.fields.order, known);
   const hidden = rules.chooseNames(settings.fields.hide, defaults.fields.hide, known);
   const shown = [...new Set([...first, ...known])].filter((field) => !hidden.includes(field));
+  const columns = kind === 'records' ? rules.choosePlaces(settings.fields.columns, defaults.fields.columns, (place) => schemaAt(reader, source, place) !== undefined) : [];
   let expanded: Schema | undefined;
   const resource: Resource = {
     id,
@@ -58,6 +59,7 @@ export function describeResource(description: Description, reader: SchemaReader,
     recordAddress: null,
     fields: shown.map((field) => allFields[known.indexOf(field)]),
     hiddenFields: hidden,
+    ...(columns.length > 0 && { columns }),
     get schema() {
       return (expanded ??= arrange(reader.expandRecord(source, EXPANDED_LEVELS), shown, first.length > 0));
     },
@@ -75,7 +77,7 @@ const ONLY_ONE: Identifier = { recognized: false, reason: 'single-object', messa
 
 function onlyOne(id: string, rules: AdapterRules): Identifier {
   const rule = rules.settingsOf(id).identifier;
-  if (rule) rules.report(rule.at, 'This resource is a single object, which needs no identifier.');
+  if (rule) rules.skip(rule.at, 'This resource is a single object, which needs no identifier.');
   return ONLY_ONE;
 }
 
@@ -95,11 +97,9 @@ function identify(id: string, { reader, rules, source, name, parameter }: Identi
 function pageList(id: string, list: ApiOperation | undefined, reader: SchemaReader, rules: AdapterRules): Pagination {
   const { pagination, listAt } = rules.settingsOf(id);
   if (list) return rules.choose(pagination, rules.defaults.pagination, (rule) => paginationByRule(reader, list, rule)) ?? readPagination(reader, list);
-  for (const rule of [pagination, listAt]) if (rule) rules.report(rule.at, 'This resource has no list.');
+  for (const rule of [pagination, listAt]) if (rule) rules.skip(rule.at, 'This resource has no list.');
   return { style: 'none' };
 }
-
-export const namesOf = (place: FieldPlace): string[] => (typeof place === 'string' ? [place] : place);
 
 export const quoted = (names: string[]) => (names.length === 0 ? 'the top' : `"${names.join('.')}"`);
 

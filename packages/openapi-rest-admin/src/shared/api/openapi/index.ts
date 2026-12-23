@@ -1,4 +1,4 @@
-import { readAdaptation } from './adapter';
+import { readAdaptation, refuseCredentials } from './adapter';
 import { inferResources } from './inferResources';
 import { RAW_MEDIA_TYPE, readApi } from './readApi';
 import type { SourceDocument } from './readDocument';
@@ -23,5 +23,6 @@ export function describeApi(document: SourceDocument, documentUrl: string | null
   const adaptation = readAdaptation(document.source, adapter);
   const reader = new SchemaReader(document.root);
   const api = readApi(document, reader, documentUrl, adaptation.securitySchemes);
+  refuseCredentials(adaptation, api.securitySchemes);
   return { ...api, ...inferResources(api.operations, reader, adaptation), problems: reader.problems };
 }

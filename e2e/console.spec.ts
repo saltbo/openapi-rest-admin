@@ -63,7 +63,7 @@ test('a service that cannot be opened leaves the others alone [spec: services/fa
 
   await page.goto(address);
   await openService(page, 'Billing');
-  await expect(page.getByRole('alert')).toContainText(`${stopped.address}/openapi.json could not be reached`);
+  await expect(page.getByRole('alert')).toContainText(`This page got no answer from ${stopped.address}/openapi.json`);
 
   await switchTo(page, 'Missing');
   await expect(page.getByRole('alert')).toContainText('The API document could not be opened');
@@ -95,7 +95,7 @@ test('a service that refuses requests from other pages is managed through the co
   const { address, output } = await kit.open({ services: [direct, entryOf('stock', 'Stock', parts.address, { forwarded: true })] });
 
   await page.goto(`${address}/s/direct`);
-  await expect(page.getByRole('alert')).toContainText('could not be reached');
+  await expect(page.getByRole('alert')).toContainText('the API does not let a browser send this request from another site');
 
   await switchTo(page, 'Stock');
   await openResource(page, 'Parts');

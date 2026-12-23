@@ -15,7 +15,9 @@ export type ApiErrorKind =
   | 'file-refused'
   | 'list-missing'
   | 'next-page-elsewhere'
+  | 'not-allowed-here'
   | 'redirected'
+  | 'still-preparing'
   | 'unreachable'
   | 'unreadable'
   | 'unsendable'
@@ -45,6 +47,15 @@ export class ApiError extends Error {
     this.statusText = answer.statusText ?? '';
     this.details = answer.details ?? [];
   }
+}
+
+export function noAnswerFrom(about: string): ApiError {
+  const isElsewhere = globalThis.location !== undefined && new URL(about).origin !== location.origin && navigator.onLine;
+  if (!isElsewhere) return new ApiError(`${about} could not be reached. The network or the server may be down.`, { kind: 'unreachable', about });
+  return new ApiError(
+    `This page got no answer from ${about}. Most likely the API does not let a browser send this request from another site. A console can forward it through its own server. The network or the API may also be down.`,
+    { kind: 'not-allowed-here', about },
+  );
 }
 
 export class MissingParametersError extends ApiError {

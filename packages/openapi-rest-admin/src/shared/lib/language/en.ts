@@ -30,7 +30,7 @@ export const en = {
   apiNotOpened: 'The API document could not be opened',
   noDocument: 'No API document is configured',
   noDocumentHint: 'Give createAdminInterface the address of an OpenAPI document as openapiDocUrl.',
-  adapterRefused: 'The adapter does not fit this API',
+  adapterRefused: 'The adapter has a mistake',
 
   searchResources: 'Search resources',
   searchResults: 'Search results',
@@ -47,6 +47,8 @@ export const en = {
 
   leftOut: (count: number) => `${plural(count, 'operation is', 'operations are')} not in this admin`,
   leftOutHint: 'These are the reasons. Someone who knows the API can change this in its adapter.',
+  unusedRules: (count: number) => `${plural(count, 'rule', 'rules')} of the adapter ${count === 1 ? 'finds' : 'find'} nothing in this document`,
+  unusedRulesHint: 'The admin works without them. The document may be of another version than the adapter was written for, or a name in the adapter is mistyped.',
   showAll: (count: number) => `Show all ${count.toLocaleString('en')}`,
   reasons: {
     'method-outside-conventions': 'The method is not one that acts on a resource',
@@ -272,6 +274,7 @@ export const en = {
 
   parametersNeeded: 'The API needs these values',
   apply: 'Apply',
+  stillPreparing: 'The API is still preparing this',
   requestIncomplete: 'The request did not complete',
   errors: {
     'address-elsewhere': (about: string) => `${about} is not an address of this service, so nothing was sent.`,
@@ -281,7 +284,10 @@ export const en = {
       `The document says that the response has a list${about && ` at "${about}"`}, and it has none.`,
     'next-page-elsewhere': (about: string) => `The next page is at ${about}, which is not the API's own address, so it was not opened.`,
     redirected: () => 'The API redirected the request, which may mean that this has moved or has another name now. It was not followed, because it would carry your credentials along.',
-    unreachable: (about: string) => `${about} could not be reached. The network may be down, or the API may not allow requests from this page.`,
+    'not-allowed-here': (about: string) =>
+      `This page got no answer from ${about}. Most likely the API does not let a browser send this request from another site. A console can forward it through its own server. The network or the API may also be down.`,
+    'still-preparing': () => 'It has accepted the request and has no list yet. Try again in a moment.',
+    unreachable: (about: string) => `${about} could not be reached. The network or the server may be down.`,
     unreadable: () => 'The response could not be read as JSON.',
     unsendable: () => 'The request could not be built. A header value or a credential has characters that a request cannot carry.',
     'values-missing': (about: string) => `The API needs a value for ${about}.`,

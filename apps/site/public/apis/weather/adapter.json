@@ -5,7 +5,11 @@
   "securitySchemes": { "userAgent": null },
   "defaults": { "listAt": "@graph", "identifier": "id", "fields": { "hide": ["@context", "@id", "@type", "geometry"] } },
   "resources": {
-    "/alerts": { "operations": { "read": "GET /alerts/{id}" }, "recordAt": [], "fields": { "order": ["event", "severity", "areaDesc", "headline", "effective", "expires"] } },
+    "/alerts": {
+      "operations": { "read": "GET /alerts/{id}" },
+      "recordAt": [],
+      "fields": { "order": ["event", "severity", "areaDesc", "headline", "effective", "expires"] }
+    },
     "/alerts/active": { "title": "Active alerts", "fields": { "order": ["event", "severity", "areaDesc", "headline", "effective", "expires"] } },
     "/alerts/active/count": { "title": "Active alert count" },
     "/alerts/active/zone/{zoneId}": { "title": "Active alerts of a zone" },
@@ -36,7 +40,11 @@
     "/offices/{officeId}/briefing/download/{briefingId}": { "title": "Office briefing file" },
     "/offices/{officeId}/briefing/download/latest": { "title": "Latest office briefing file" },
     "/offices/{officeId}/headlines": { "fields": { "order": ["title", "issuanceTime", "name", "summary"] } },
-    "/offices/{officeId}/weatherstories": { "title": "Weather stories" },
+    "/offices/{officeId}/weatherstories": {
+      "title": "Weather stories",
+      "listAt": "stories",
+      "fields": { "order": ["title", "startTime", "endTime", "updateTime", "description", "altText"] }
+    },
     "/offices/{officeId}/weatherstories/download/{imageId}": { "title": "Weather story image" },
     "/points/{latitude},{longitude}": { "title": "Point" },
     "/points/{latitude},{longitude}/radio": { "title": "Weather radio script of a point" },

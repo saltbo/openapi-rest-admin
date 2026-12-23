@@ -11,7 +11,7 @@ import {
   readDocumentText,
   type UnassignedOperation,
 } from './openapi';
-import { ApiError, addressWithoutQuery, readRefusal } from './client';
+import { ApiError, addressWithoutQuery, noAnswerFrom, readRefusal } from './client';
 
 export interface ResourceStatistics {
   totalResources: number;
@@ -80,6 +80,10 @@ export class OpenAPIDocumentParser {
     return this.api.unassigned;
   }
 
+  getUnusedRules(): DocumentProblem[] {
+    return this.api.unusedRules;
+  }
+
   getProblems(): DocumentProblem[] {
     return this.api.problems;
   }
@@ -141,8 +145,7 @@ async function loadFile(url: string, load: FetchDocument): Promise<Response> {
     return await load(url);
   } catch (cause) {
     if (cause instanceof ApiError) throw cause;
-    const about = addressWithoutQuery(url);
-    throw new ApiError(`${about} could not be reached. The network may be down, or the API may not allow requests from this page.`, { kind: 'unreachable', about });
+    throw noAnswerFrom(addressWithoutQuery(url));
   }
 }
 

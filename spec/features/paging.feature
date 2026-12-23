@@ -46,3 +46,10 @@ Feature: Paging
     When a person goes from page to page or chooses another page size
     Then they see one page at a time, with the number of all records
     And the API is asked once
+
+  @paging/sizes-the-api-takes @unit
+  Scenario: The admin asks for no more and no fewer records than a list allows
+    Given a list whose document sets the fewest and the most records of a page
+    When the admin asks for a page or for a few records to show beside another
+    Then the number it asks for is within these limits
+    And only page sizes within them are offered

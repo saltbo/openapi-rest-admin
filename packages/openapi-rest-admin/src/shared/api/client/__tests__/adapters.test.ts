@@ -129,7 +129,7 @@ describe('the answer to a deletion', () => {
   const remove = (kit: ReturnType<typeof kitFor>) => kit.client.send(kit.resource('/people').operations.delete!, { path: { id: 1 } });
 
   it('is given as text when it is not what it claims to be', async () => {
-    expect(await remove(kitFor(removed))).toEqual({ status: 200, link: null, body: 'Pet deleted' });
+    expect(await remove(kitFor(removed))).toMatchObject({ status: 200, body: 'Pet deleted' });
   });
 
   it('is still told when it was refused', async () => {
@@ -216,4 +216,13 @@ describe('the code of a page cannot take credentials elsewhere [spec: credential
     expect(refusal.message).toBe('The request could not be built. A header value or a credential has characters that a request cannot carry.');
     expect(kit.sent).toEqual([]);
   });
+});
+
+it('sends the headers of the adapter, and takes them for values that the document asks for [spec: adapters/headers-an-operation-needs]', async () => {
+  const version = { name: 'X-Version', in: 'header', required: true, schema: { type: 'string' } };
+  const kit = connect(read({ paths: { '/people': { get: listOf(person, { parameters: [version] }) } } }, { version: 1, headers: { '/people': { 'X-Version': '7', 'X-Trial': 'a=1' } } }));
+  await kit.client.list(kit.resource('/people'), { pageSize: 10 });
+
+  expect(kit.sent[0].headers).toMatchObject({ 'x-version': '7', 'x-trial': 'a=1' });
+  expect(kit.sent[0].redirect).toBe('follow');
 });

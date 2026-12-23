@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Adapter } from '../../../../../adapter.d.ts';
 import petstoreAdapter from '../../../../../../../example/adapters/petstore3.json';
-import { AdapterError, describeApi, readDocumentObject } from '..';
+import { AdapterError, type ApiDescription, describeApi, readDocumentObject } from '..';
 import petstore from './fixtures/petstore3.json';
 import { answers, at, fieldNames, listOf, person, readPaths, reasonsOf, resourceAt } from './sampleApi';
 
@@ -21,6 +21,7 @@ const paths = {
   '/groups/{id}': { get: answers(person), post: done },
 };
 const adapted = (adapter: Omit<Adapter, 'version'>, document: object = paths) => readPaths(document, {}, { version: 1, ...adapter });
+const unused = ({ unusedRules }: ApiDescription) => Object.fromEntries(unusedRules.map(({ at: place, message }) => [place, message]));
 const mistakes = (read: () => unknown) => {
   try {
     read();
@@ -240,7 +241,7 @@ describe('a rule for one resource', () => {
       ['post', 'Groups'],
     ]);
     expect(reasonsOf(api)).toMatchObject({ 'POST /groups/{id}/purge': 'left-out' });
-    expect(mistakes(() => adapted({ resources: { '/groups': { actions: { merge: null } } } }, words))).toEqual({
+    expect(unused(adapted({ resources: { '/groups': { actions: { merge: null } } } }, words))).toEqual({
       'adapter#/resources/~1groups/actions/merge': 'By the conventions this resource has no action "merge". Name one in "operation".',
     });
   });
@@ -303,7 +304,7 @@ describe('a rule for one resource', () => {
     const api = adapted({ first: ['/groups'] }, nested);
 
     expect(api.resources.map(({ id, comesFirst }) => [id, comesFirst])).toEqual([['/groups', true], ['/people', undefined], ['/groups/{id}/notes', undefined]]);
-    expect(mistakes(() => adapted({ first: ['/groups/{id}/notes', '/nowhere'] }, nested))).toEqual({
+    expect(unused(adapted({ first: ['/groups/{id}/notes', '/nowhere'] }, nested))).toEqual({
       'adapter#/first/0': 'This resource is found inside "/groups", so it has no place of its own.',
       'adapter#/first/1': 'The admin has no resource at "/nowhere".',
     });
@@ -316,7 +317,7 @@ describe('a rule for one resource', () => {
     expect(api.resources.map(({ id }) => id)).toEqual(['/people', '/groups']);
     expect(reasonsOf(api)).toMatchObject({ 'GET /watch/people': 'left-out', 'GET /watch/groups/{id}': 'left-out' });
     expect(api.unassigned.map(({ message }) => message)).toEqual(['It never ends.', 'It never ends.']);
-    expect(mistakes(() => adapted({ leaveOut: { '*/watched': 'It never ends.' } }, watched))).toEqual({ 'adapter#/leaveOut/*~1watched': 'The document has no address that fits "*/watched".' });
+    expect(unused(adapted({ leaveOut: { '*/watched': 'It never ends.' } }, watched))).toEqual({ 'adapter#/leaveOut/*~1watched': 'The document has no address that fits "*/watched".' });
   });
 
   it('takes the list away, so that its records are opened by their identifier [spec: adapters/resource-without-a-list]', () => {
@@ -333,7 +334,7 @@ describe('a rule for one resource', () => {
 
     expect(resourceAt(api, '/account')).toMatchObject({ kind: 'object', recordAt: ['account'], operations: { read: { path: '/account/current' }, replace: { path: '/account/save' } } });
     expect(fieldNames(resourceAt(api, '/account'))).toEqual(['id', 'name']);
-    expect(mistakes(() => adapted({ resources: { '/account': { ...rules, listAt: 'account' } } }, document))).toEqual({ 'adapter#/resources/~1account/listAt': 'This resource has no list.' });
+    expect(unused(adapted({ resources: { '/account': { ...rules, listAt: 'account' } } }, document))).toEqual({ 'adapter#/resources/~1account/listAt': 'This resource has no list.' });
   });
 
   it('starts an action with an operation that an object keeps [spec: adapters/actions]', () => {
@@ -359,10 +360,36 @@ describe('a rule for one resource', () => {
     expect(api.resources.map(({ id }) => id)).not.toContain('/people/{id}/export');
   });
 
-  it('refuses an identifier for a single object [spec: adapters/mistake-says-where]', () => {
+  it('has no use for an identifier of a single object [spec: adapters/rule-that-finds-nothing]', () => {
     const rules = { resources: { '/settings': { identifier: 'theme' } } };
 
-    expect(Object.keys(mistakes(() => adapted(rules, { '/settings': { get: envelope({ theme: text }) } })))).toEqual(['adapter#/resources/~1settings/identifier']);
+    expect(Object.keys(unused(adapted(rules, { '/settings': { get: envelope({ theme: text }) } })))).toEqual(['adapter#/resources/~1settings/identifier']);
+  });
+
+  it('gives headers to operations, and leaves credentials to each person [spec: adapters/headers-an-operation-needs]', () => {
+    const inside = { 'x-admin-version': 1, 'x-admin-headers': { '/people*': { 'X-Trial': 'a', 'X-Region': 'eu' } } };
+    const securitySchemes = { key: { type: 'apiKey', in: 'header', name: 'X-Shop' } };
+    const { operations } = readPaths(paths, inside, { version: 1, headers: { '/people/{id}': { 'X-Trial': 'b' } } });
+
+    expect(Object.fromEntries(operations.map(({ path, headers }) => [path, headers]))).toEqual({
+      '/people': { 'X-Trial': 'a', 'X-Region': 'eu' },
+      '/people/{id}': { 'X-Trial': 'b', 'X-Region': 'eu' },
+      '/people/{id}/invitation': { 'X-Trial': 'a', 'X-Region': 'eu' },
+      '/groups': undefined,
+      '/groups/{id}': undefined,
+    });
+    expect(unused(adapted({ headers: { '/none': { 'X-Trial': 'a' } } }))).toEqual({ 'adapter#/headers/~1none': 'The document has no address that fits "/none".' });
+    const names = ['Authorization', 'Cookie', 'X-Api-Key', 'x-shop', 'X-Access-Token', 'X-Auth', 'Accept'];
+    const given = Object.fromEntries(names.map((name) => [name, 'x']));
+    expect(Object.keys(mistakes(() => readPaths(paths, { components: { securitySchemes } }, { version: 1, headers: { '*': given } })))).toEqual(names.map((name) => `adapter#/headers/*/${name}`));
+  });
+
+  it('finds the list in an envelope that the document leaves out [spec: adapters/corrected-resource]', () => {
+    const api = adapted({ defaults: { listAt: 'data' }, resources: { '/people': { listAt: 'staff' } } }, { '/people': { get: listOf(person) }, '/groups': { get: listOf(person) }, '/teams': { get: envelope({ data: people }) } });
+
+    expect(api.resources.map(({ id, listAt }) => [id, listAt])).toEqual([['/people', ['staff']], ['/groups', []], ['/teams', ['data']]]);
+    expect(fieldNames(resourceAt(api, '/people'))).toEqual(['id', 'name']);
+    expect(unused(api)).toEqual({});
   });
 
   it('takes an operation away', () => {
@@ -373,105 +400,90 @@ describe('a rule for one resource', () => {
   });
 });
 
-describe('a mistake', () => {
-  it('in the names of an adapter is refused with its place [spec: adapters/mistake-says-where]', () => {
-    expect(
-      mistakes(() =>
-        adapted({
-          defaults: { listAt: 'data', query: { limit: 3 }, fields: { hide: ['name', 'size'] } },
-          resources: {
-            '/persons': { hidden: 'It repeats the groups.' },
-            '/people/': { operations: { list: 'GET /people' } },
-            '/people': {},
-            '/groups': {
-              operations: { read: 'GET /groups/{groupId}', create: { query: {} }, list: { query: { states: 'x' } }, delete: 'DELETE /group' },
-              identifier: ['meta', 'id'],
-              pagination: { style: 'page', parameter: 'page' },
-              fields: { order: ['id', 'nmae'] },
-            },
-          },
-        }),
-      ),
-    ).toEqual({
+describe('a rule that finds nothing', () => {
+  it('is skipped with its place, and the others hold [spec: adapters/rule-that-finds-nothing]', () => {
+    const api = adapted({
+      defaults: { listAt: 'data', query: { limit: 3 }, fields: { hide: ['name', 'size'] } },
+      leaveOut: { '/logs/*': 'They are files.' },
+      resources: {
+        '/persons': { hidden: 'It repeats the groups.' },
+        '/runners': { title: 'Runners', operations: { read: null }, actions: { register: { title: 'Register' } } },
+        '/groups': {
+          title: 'Teams',
+          operations: { read: 'GET /groups/{groupId}', create: { query: {} }, list: { query: { state: 'open', states: 'x' } }, delete: 'DELETE /group' },
+          identifier: ['meta', 'id'],
+          pagination: { style: 'page', parameter: 'page' },
+          fields: { order: ['nmae', 'id'] },
+        },
+      },
+    });
+
+    expect(unused(api)).toEqual({
       'adapter#/resources/~1persons': 'The document has no operation at "/persons", so there is nothing to hide.',
-      'adapter#/resources/~1people': 'This is the same address as /people/.',
+      'adapter#/resources/~1runners': 'Nothing in the document reads "/runners". Name the operation that lists these records, or the one that reads one, in "operations".',
       'adapter#/resources/~1groups/operations/read': 'The document has no operation "GET /groups/{groupId}". At this address it has GET /groups/{id}, POST /groups/{id}.',
       'adapter#/resources/~1groups/operations/create': 'By the conventions this resource has no create operation. Name one in "operation".',
       'adapter#/resources/~1groups/operations/list/query/states': 'GET /groups has no query parameter "states".',
       'adapter#/resources/~1groups/operations/delete': 'The document has no operation "DELETE /group".',
       'adapter#/resources/~1groups/identifier': 'The record has no field "meta.id".',
       'adapter#/resources/~1groups/pagination': 'The list has no query parameter "page".',
-      'adapter#/resources/~1groups/fields/order/1': 'The record has no field "nmae".',
+      'adapter#/resources/~1groups/fields/order/0': 'The record has no field "nmae".',
+      'adapter#/leaveOut/~1logs~1*': 'The document has no address that fits "/logs/*".',
       'adapter#/defaults/listAt': 'No resource of this document fits this rule.',
       'adapter#/defaults/query/limit': 'No resource of this document fits this rule.',
       'adapter#/defaults/fields/hide/1': 'No resource of this document fits this rule.',
     });
+    expect(resourceAt(api, '/groups')).toMatchObject({ title: 'Teams', identifier: { at: ['id'] }, query: { list: { state: 'open' } }, operations: { read: { path: '/groups/{id}' } } });
+    expect(api.unassigned).toEqual([]);
   });
 
-  it('in what an operation is for is refused with its place', () => {
+  it('leaves what it names to the conventions', () => {
     const document = {
       ...paths,
-      '/people/{id}/pets/{petId}': { get: answers(person), put: done },
+      '/teams': { get: listOf(person) },
       '/reports': { get: envelope({ first: people, second: people, note: text }) },
       '/files': { get: { responses: { 200: { description: 'A file' } } } },
     };
-
-    expect(
-      mistakes(() =>
-        adapted(
-          {
-            resources: {
-              '/people': {
-                operations: { read: 'GET /reports', create: 'POST /people/{id}', replace: 'PUT /people/{id}/pets/{petId}', delete: { operation: 'DELETE /people/7' } },
-                actions: { look: { operation: 'GET /people/{id}/pets/{petId}' }, invite: { operation: 'POST /people/{id}/invitation', query: { nte: 'x' } } },
-              },
-              '/groups': { operations: { create: 'POST /people/{id}' }, recordAt: 'data' },
-              '/reports': { listAt: 'note' },
-              '/files': { recordAt: 'data' },
-            },
+    const api = adapted(
+      {
+        resources: {
+          '/people': {
+            operations: { read: 'GET /teams', delete: { operation: 'DELETE /people/7' } },
+            actions: { invite: { operation: 'POST /people/{id}/invitation', query: { nte: 'x' } } },
           },
-          document,
-        ),
-      ),
-    ).toEqual({
-      'adapter#/resources/~1people/operations/read': 'The address of GET /reports does not say which record to read.',
-      'adapter#/resources/~1people/operations/create': 'The address of POST /people/{id} asks for "id", which /people does not give.',
-      'adapter#/resources/~1people/operations/replace': 'The address of PUT /people/{id}/pets/{petId} asks for "id" and "petId", which /people does not give.',
+          '/groups': { recordAt: 'data' },
+          '/reports': { listAt: 'note' },
+          '/files': { recordAt: 'data' },
+          '/nowhere': { operations: { list: 'GET /nowhere/all' }, actions: { join: { operation: 'POST /groups/{id}' }, start: { operation: 'POST /people' } } },
+        },
+      },
+      document,
+    );
+
+    expect(unused(api)).toEqual({
+      'adapter#/resources/~1people/operations/read': 'The address of GET /teams does not say which record to read.',
       'adapter#/resources/~1people/operations/delete/operation': 'The document has no operation "DELETE /people/7".',
       'adapter#/resources/~1people/actions/invite/query/nte': 'POST /people/{id}/invitation has no query parameter "nte".',
-      'adapter#/resources/~1groups/operations/create': 'POST /people/{id} is already named for another resource, and an operation belongs to one resource.',
       'adapter#/resources/~1groups/recordAt': 'The response has nothing at "data".',
       'adapter#/resources/~1reports/listAt': 'The response has no list at "note".',
       'adapter#/resources/~1reports': 'The response holds "first", "second", and nothing says that it is the list of reports.',
       'adapter#/resources/~1files': 'The document does not describe a JSON response.',
+      'adapter#/resources/~1nowhere/operations/list': 'The document has no operation "GET /nowhere/all".',
     });
+    const covered = [...api.resources.flatMap(({ operations, actions }) => [...Object.values(operations), ...actions.map(({ operation }) => operation)]), ...api.unassigned.map(({ operation }) => operation)];
+    expect(covered.map(({ method, path }) => `${method} ${path}`).sort()).toEqual(api.operations.map(({ method, path }) => `${method} ${path}`).sort());
   });
 
-  it.each(['list', 'read'])('that reads through an operation which may change something is refused, as its %s [spec: adapters/reading-changes-nothing]', (role) => {
-    const paths = { '/people': { get: listOf(person), delete: listOf(person) }, '/people/{id}': { get: answers(person), delete: answers(person) } };
-    const operation = role === 'list' ? 'DELETE /people' : 'DELETE /people/{id}';
-
-    expect(() => readPaths(paths, {}, { version: 1, resources: { '/people': { operations: { [role]: operation } } } })).toThrow(`${operation} may change something`);
-  });
-
-  it('in the places of a response is refused with its place', () => {
+  it('in the places of a response is skipped with its place', () => {
     const list = envelope({ data: people }, { parameters: [query('page')] });
     const paging = { style: 'page', parameter: 'page' } as const;
+    const resources = {
+      '/a': { pagination: { ...paging, totalAt: ['meta', 'total'] }, recordAt: [] },
+      '/b': { pagination: { ...paging, sizeParameter: 'size' }, listAt: [] },
+      '/c': { pagination: { ...paging, style: 'cursor', nextAt: 'next' } as const },
+    };
 
-    expect(
-      mistakes(() =>
-        adapted(
-          {
-            resources: {
-              '/a': { pagination: { ...paging, totalAt: ['meta', 'total'] }, recordAt: [] },
-              '/b': { pagination: { ...paging, sizeParameter: 'size' }, listAt: [] },
-              '/c': { pagination: { ...paging, style: 'cursor', nextAt: 'next' } },
-            },
-          },
-          { '/a': { get: list }, '/b': { get: list }, '/c': { get: list } },
-        ),
-      ),
-    ).toEqual({
+    expect(unused(adapted({ resources }, { '/a': { get: list }, '/b': { get: list }, '/c': { get: list } }))).toEqual({
       'adapter#/resources/~1a/pagination': 'The response has nothing at "meta.total".',
       'adapter#/resources/~1a/recordAt': 'The document does not describe what reading one record gives.',
       'adapter#/resources/~1b/pagination': 'The list has no query parameter "size".',
@@ -480,26 +492,42 @@ describe('a mistake', () => {
     });
   });
 
-  it('in the operation of an action or a list is reported once, at the name [spec: adapters/mistake-says-where]', () => {
-    const document = { '/pets': { get: answers(people) }, '/pets/{id}': { get: answers(person) }, '/staff/find': { get: answers(people) } };
-    expect(
-      mistakes(() =>
-        adapted(
-          {
-            resources: {
-              '/pets': { actions: { sell: { operation: 'POST /pets/{id}/sale' } } },
-              '/owners': { operations: { list: 'GET /owners/find' } },
-              '/staff': { operations: { list: 'GET /pets/{id}' } },
-            },
-          },
-          document,
-        ),
-      ),
-    ).toEqual({
+  it('in the operation of an action or a list is said once, at the name [spec: adapters/rule-that-finds-nothing]', () => {
+    const document = { '/pets': { get: answers(people) }, '/pets/{id}': { get: answers(person) } };
+    const resources = { '/pets': { actions: { sell: { operation: 'POST /pets/{id}/sale' } } }, '/owners': { operations: { list: 'GET /owners/find' } } };
+
+    expect(unused(adapted({ resources }, document))).toEqual({
       'adapter#/resources/~1pets/actions/sell/operation': 'The document has no operation "POST /pets/{id}/sale".',
       'adapter#/resources/~1owners/operations/list': 'The document has no operation "GET /owners/find".',
-      'adapter#/resources/~1staff/operations/list': 'The address of GET /pets/{id} asks for "id", which /staff does not give.',
     });
+  });
+});
+
+describe('a mistake', () => {
+  it('that no document could make right is refused with its place [spec: adapters/mistake-says-where]', () => {
+    const document = { ...paths, '/people/{id}/pets/{petId}': { get: answers(person), put: done } };
+    const rules = {
+      resources: {
+        '/people/': { operations: { list: 'GET /people' } },
+        '/people': { operations: { create: 'POST /people/{id}', replace: 'PUT /people/{id}/pets/{petId}' } },
+        '/staff': { operations: { list: 'GET /groups/{id}', create: 'POST /groups' } },
+        '/groups': { operations: { create: 'POST /people/{id}', list: 'GET /people' }, recordAt: 'data' },
+      },
+    };
+
+    expect(mistakes(() => adapted(rules, document))).toEqual({
+      'adapter#/resources/~1people': 'This is the same address as /people/.',
+      'adapter#/resources/~1staff/operations/list': 'The address of GET /groups/{id} asks for "id", which /staff does not give.',
+      'adapter#/resources/~1groups/operations/create': 'The address of POST /people/{id} asks for "id", which /groups does not give.',
+      'adapter#/resources/~1groups/operations/list': 'GET /people is already named for another resource, and an operation belongs to one resource.',
+    });
+  });
+
+  it.each(['list', 'read'])('that reads through an operation which may change something is refused, as its %s [spec: adapters/reading-changes-nothing]', (role) => {
+    const paths = { '/people': { get: listOf(person), delete: listOf(person) }, '/people/{id}': { get: answers(person), delete: answers(person) } };
+    const operation = role === 'list' ? 'DELETE /people' : 'DELETE /people/{id}';
+
+    expect(() => readPaths(paths, {}, { version: 1, resources: { '/people': { operations: { [role]: operation } } } })).toThrow(`${operation} may change something`);
   });
 
   it('in the form of an adapter is refused with its place [spec: adapters/mistake-says-where]', () => {
@@ -526,6 +554,6 @@ describe('a mistake', () => {
   it('in the version is refused with the version that is expected [spec: adapters/other-version-is-refused]', () => {
     expect(mistakes(() => readPaths(paths, {}, { version: 2 }))).toEqual({ 'adapter#/version': 'This must be 1.' });
     expect(mistakes(() => readPaths(paths, { 'x-admin-defaults': {} }))).toEqual({ 'document#/x-admin-version': 'This is missing.' });
-    expect(() => readPaths(paths, {}, { version: 2 })).toThrow('The adapter does not fit:\nadapter#/version: This must be 1.');
+    expect(() => readPaths(paths, {}, { version: 2 })).toThrow('The adapter has mistakes:\nadapter#/version: This must be 1.');
   });
 });

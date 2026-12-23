@@ -1,3 +1,5 @@
+import { noAnswerFrom } from './client';
+
 const TARGET = 'forward-to';
 const TO_SERVICE = 'to-service-';
 const FROM_SERVICE = 'from-service-';
@@ -10,7 +12,7 @@ export function forwardedFetch(endpoint: string): typeof fetch {
     const headers = new Headers({ [TARGET]: request.url });
     request.headers.forEach((value, name) => headers.set(TO_SERVICE + name, value));
     const body = await request.arrayBuffer();
-    const response = await fetch(endpoint, {
+    const forward = fetch(endpoint, {
       method: request.method,
       headers,
       ...(body.byteLength > 0 && { body }),
@@ -18,7 +20,11 @@ export function forwardedFetch(endpoint: string): typeof fetch {
       redirect: 'manual',
       signal: request.signal,
     });
-    return readForwarded(response);
+    return readForwarded(
+      await forward.catch(() => {
+        throw noAnswerFrom(new URL(endpoint).origin);
+      }),
+    );
   };
 }
 

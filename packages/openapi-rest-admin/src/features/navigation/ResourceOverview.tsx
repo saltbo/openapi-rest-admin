@@ -1,7 +1,7 @@
 import { ChevronRightIcon } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { type ActionGroup, hasList, recordParametersOf, type Resource, type UnassignedOperation, useApi } from '~/shared/api';
+import { type ActionGroup, type DocumentProblem, hasList, recordParametersOf, type Resource, type UnassignedOperation, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { titleOfTag } from '~/shared/lib/names';
 import { Button } from '~/shared/ui/button';
@@ -20,6 +20,7 @@ export function ResourceOverview() {
   const others = groups.filter((group) => !alone.includes(group));
   const isLarge = groups.reduce((count, { entries }) => count + entries.length, 0) > MOST_OPEN_ENTRIES;
   const unassigned = parser.getUnassignedOperations();
+  const unusedRules = parser.getUnusedRules();
   return (
     <div className="flex flex-col gap-10">
       {groups.length === 0 ? (
@@ -50,7 +51,12 @@ export function ResourceOverview() {
           )}
         </div>
       )}
-      {unassigned.length > 0 && <LeftOut operations={unassigned} />}
+      {(unassigned.length > 0 || unusedRules.length > 0) && (
+        <div className="flex flex-col items-start gap-1 border-t pt-4">
+          {unassigned.length > 0 && <LeftOut operations={unassigned} />}
+          {unusedRules.length > 0 && <UnusedRules rules={unusedRules} />}
+        </div>
+      )}
     </div>
   );
 }
@@ -134,16 +140,40 @@ function LeftOut({ operations }: { operations: UnassignedOperation[] }) {
   const t = useText();
   const groups = useMemo(() => [...Map.groupBy(operations, ({ reason, message }) => (reason === 'left-out' ? message : t.reasons[reason]))].sort(([, a], [, b]) => b.length - a.length), [operations, t]);
   return (
-    <Collapsible className="border-t pt-4">
+    <Remark label={t.leftOut(operations.length)} hint={t.leftOutHint}>
+      {groups.map(([reason, grouped]) => (
+        <ReasonGroup key={reason} reason={reason} operations={grouped} />
+      ))}
+    </Remark>
+  );
+}
+
+function UnusedRules({ rules }: { rules: DocumentProblem[] }) {
+  const t = useText();
+  return (
+    <Remark label={t.unusedRules(rules.length)} hint={t.unusedRulesHint}>
+      <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+        {rules.map(({ at, message }) => (
+          <li key={at} className="wrap-anywhere">
+            <span className="block">{message}</span>
+            <span className="font-mono">{at}</span>
+          </li>
+        ))}
+      </ul>
+    </Remark>
+  );
+}
+
+function Remark({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
+  return (
+    <Collapsible>
       <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger -ml-2.5 h-auto min-h-8 whitespace-normal text-left" />}>
         <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
-        {t.leftOut(operations.length)}
+        {label}
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col gap-6 pt-3 pl-5">
-        <p className="text-muted-foreground">{t.leftOutHint}</p>
-        {groups.map(([reason, grouped]) => (
-          <ReasonGroup key={reason} reason={reason} operations={grouped} />
-        ))}
+        <p className="text-muted-foreground">{hint}</p>
+        {children}
       </CollapsibleContent>
     </Collapsible>
   );

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { answers, listOf, person, readText } from '../../openapi/__tests__/sampleApi';
 import stripe from '../../openapi/__tests__/fixtures/stripe.json?raw';
 import twilio from '../../openapi/__tests__/fixtures/twilio.json?raw';
-import { type PagePosition, pageOfWhole } from '..';
+import { type PagePosition, pageOfWhole, pageSizesOf } from '..';
 import { connect, describe as read, HOME, json } from './sampleConnection';
 
 const people = (count: number, from = 1) => Array.from({ length: count }, (_, index) => ({ id: from + index }));
@@ -29,6 +29,7 @@ describe('numbers and offsets', () => {
     ['number from one', { page: { minimum: 1 }, size: {} }, '?page=3&size=2'],
     ['offset', { offset: {}, limit: {} }, '?offset=4&limit=2'],
     ['size limit', { page: {}, limit: { maximum: 1 } }, '?page=3&limit=1'],
+    ['least size', { page: {}, limit: { minimum: 10 } }, '?page=3&limit=10'],
   ])('%s [spec: paging/by-number-and-offset]', async (_, names, expected) => {
     const list = { ...envelope(total), parameters: query(names) };
 
@@ -36,6 +37,14 @@ describe('numbers and offsets', () => {
 
     expect(url).toBe(expected);
     expect(page).toMatchObject({ total: 100, isNumbered: true, next: { page: 4 } });
+  });
+
+  it('the sizes to choose from stay within those the API takes [spec: paging/sizes-the-api-takes]', () => {
+    const sizesWithin = (limit: object) => pageSizesOf(connect(read({ paths: { '/people': { get: listOf(person, { parameters: query({ page: {}, limit }) }) } } })).resource('/people'), [10, 25, 50, 100]);
+
+    expect(sizesWithin({})).toEqual([10, 25, 50, 100]);
+    expect(sizesWithin({ minimum: 30, maximum: 60 })).toEqual([30, 50]);
+    expect(sizesWithin({ minimum: 1, maximum: 5 })).toEqual([]);
   });
 
   it('the last page of a known total has no next', async () => {

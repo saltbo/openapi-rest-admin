@@ -41,6 +41,25 @@
       },
       "minProperties": 1
     },
+    "headers": {
+      "description": "Headers that operations need and the document leaves out, by address. In an address, * stands for any text. Everyone who reads the adapter sees them, so a header that carries a credential is refused, and so are those that the admin sets itself.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[/*]"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]+$"
+        },
+        "additionalProperties": {
+          "type": "string",
+          "pattern": "^[ -~]+$"
+        },
+        "minProperties": 1
+      },
+      "minProperties": 1
+    },
     "defaults": {
       "description": "Rules for every resource they fit. A rule of a resource wins over them.",
       "type": "object",
@@ -372,6 +391,36 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "columns": {
+          "description": "The columns of the table, after the one that identifies the record. Each is the name of a field, or the names on the way to it.",
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "minLength": 1,
+            "minItems": 1
+          }
+        },
+        "required": {
+          "description": "The fields that a new record needs, although the document does not say so. Each is the name of a field, or the names on the way to it.",
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "minLength": 1,
+            "minItems": 1
           }
         }
       }

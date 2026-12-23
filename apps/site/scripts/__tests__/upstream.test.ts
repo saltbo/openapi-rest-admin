@@ -1,5 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { Adapter } from 'openapi-rest-admin';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Difference } from '../matrix/compare.ts';
 import { measure } from '../matrix/measure.ts';
@@ -48,7 +49,7 @@ describe('a check', () => {
   it.each<[string, Pick<Latest, 'read' | 'adapter'>, string]>([
     ['is no API document', { read: () => '[]' }, 'must be an object'],
     ['cannot be read', { read: () => JSON.parse('<!doctype html>') }, 'JSON'],
-    ['misses what the adapter names', { read: () => kept, adapter: { version: 1, resources: { '/gone': { hidden: 'It is gone.' } } } }, '~1gone'],
+    ['the adapter cannot be used with', { read: () => kept, adapter: { version: 2 } as unknown as Adapter }, 'adapter#/version'],
   ])('reports a document that %s as a loss', async (_, latest, reason) => {
     const { differences, ...found } = await check({ id: 'shop', address: 'a', baseline: await measure(kept), ...latest });
 
@@ -56,6 +57,14 @@ describe('a check', () => {
     expect(differences).toEqual([lost(expect.stringMatching(/^The admin no longer opens it\. /))]);
     expect(differences[0].text).toContain(reason);
   });
+});
+
+it('reports a rule of the adapter that finds nothing any more as a loss', async () => {
+  const document = JSON.stringify({ openapi: '3.0.3', info: { title: 'Shop', version: '1' }, paths: {} });
+  const baseline = await measure(document, { version: 1 });
+  const { differences } = await check({ id: 'shop', address: 'a', baseline, read: () => document, adapter: { version: 1, resources: { '/gone': { hidden: 'It is gone.' } } } });
+
+  expect(differences).toEqual([lost(expect.stringMatching(/^a rule of the adapter finds nothing, adapter#\/resources\/~1gone: /))]);
 });
 
 describe('a report', () => {

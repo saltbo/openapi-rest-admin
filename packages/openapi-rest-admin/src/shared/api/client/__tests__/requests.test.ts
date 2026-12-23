@@ -261,19 +261,48 @@ describe('refusals [spec: requests/reasons-in-any-shape]', () => {
     expect(await refuse(new Response('Slow down', { status: 429 }))).toMatchObject({ status: 429, message: 'Slow down' });
   });
 
-  it('an API that cannot be reached has no status', async () => {
-    const kit = connect(read({ paths: { '/people': { get: listOf(person) } } }), [() => { throw new TypeError('Failed to fetch https://secret'); }]);
+  it('an API that gives this page no answer has no status, and a network that is down is told apart [spec: requests/browser-not-allowed]', async () => {
+    const fail = () => { throw new TypeError('Failed to fetch https://secret'); };
+    const kit = connect(read({ paths: { '/people': { get: listOf(person) } } }), [fail, fail]);
 
     const error = await kit.client.send(kit.resource('/people').operations.list).catch((reason) => reason);
 
     expect(error.status).toBeUndefined();
-    expect(error.message).toBe(`${HOME} could not be reached. The network may be down, or the API may not allow requests from this page.`);
+    expect(error.message).not.toContain('secret');
+    expect(error).toMatchObject({ kind: 'not-allowed-here', about: HOME });
+
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(await kit.client.send(kit.resource('/people').operations.list).catch((reason) => reason)).toMatchObject({ kind: 'unreachable', about: HOME });
+    vi.unstubAllGlobals();
   });
 
-  it('an answer that departs from the document is reported', async () => {
-    expect(await refuse(new Response('{', { headers: { 'content-type': 'application/json' } }))).toMatchObject({ status: 200, message: 'The response could not be read as JSON.' });
+  it('an answer that departs from the document is reported where records are read', async () => {
+    const text = () => new Response('{', { headers: { 'content-type': 'application/json' } });
+    const broken = connect(read({ paths: { '/people': { get: listOf(person) }, '/people/{id}': { get: answers(person) } } }), [text, text]);
+    const people = broken.resource('/people');
+    await expect(broken.client.list(people, { pageSize: 1 })).rejects.toMatchObject({ status: 200, kind: 'unreadable' });
+    await expect(broken.client.read(people, people.operations.read!, { path: { id: 1 } })).rejects.toMatchObject({ status: 200, kind: 'unreadable' });
     const kit = connect(read({ paths: { '/people': { get: listOf(person) } } }), [() => json({ people: [] })]);
     await expect(kit.client.list(kit.resource('/people'), { pageSize: 1 })).rejects.toMatchObject({ status: 200, message: 'The document says that the response has a list, and it has none.' });
+  });
+});
+
+describe('a list that gives no records', () => {
+  const open = (answer: Response) => {
+    const kit = connect(read({ paths: { '/people': { get: listOf(person) } } }), [() => answer]);
+    return kit.client.list(kit.resource('/people'), { pageSize: 10 });
+  };
+
+  it('is empty when the API answers without content [spec: requests/list-without-content]', async () => {
+    expect(await open(new Response(null, { status: 204 }))).toEqual({ records: [], pageSize: 10, isNumbered: false });
+  });
+
+  it.each([['an empty object', () => json({}, { status: 202 })], ['nothing', () => new Response(null, { status: 202 })]])('is still being prepared when the API accepts the request with %s [spec: requests/list-in-preparation]', async (_, answer) => {
+    await expect(open(answer())).rejects.toMatchObject({ kind: 'still-preparing', status: 202 });
+  });
+
+  it('is shown when the API accepts the request and gives them at once', async () => {
+    expect((await open(json([{ id: 1 }], { status: 202 }))).records).toEqual([{ id: 1 }]);
   });
 });
 

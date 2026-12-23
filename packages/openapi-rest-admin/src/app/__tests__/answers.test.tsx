@@ -1,5 +1,7 @@
+import { cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+import type { Adapter } from '../../../adapter.d.ts';
 import { answers, listOf, person } from '~/shared/api/openapi/__tests__/sampleApi';
 import { useBrowser } from './browser';
 import { serve, show } from './service';
@@ -19,6 +21,27 @@ it('a text is shown as it is, and markup stays text [spec: answers/text-in-the-p
 
   expect(await page.findByText('<b>Keep it</b> simple')).toBeTruthy();
   expect(page.queryByText(/document does not say/)).toBeNull();
+});
+
+it('a text that calls itself JSON is shown as it is, and is a problem for a list [spec: answers/text-called-json]', async () => {
+  const loggedOut = () => new Response('User logged out', { headers: { 'content-type': 'application/json' } });
+  const login = { get: { responses: { 200: { description: 'OK', content: { 'application/json': { schema: { type: 'integer' } } } } } } };
+  const { page } = open({ '/login': login }, loggedOut, '/r/login');
+  expect(await page.findByText('User logged out')).toBeTruthy();
+  cleanup();
+
+  const list = open({ '/teams': { get: listOf(person) } }, loggedOut, '/r/teams');
+  expect(await list.page.findByText('The response could not be read as JSON.')).toBeTruthy();
+});
+
+it('a list that is still being prepared says so, and can be asked for again [spec: requests/list-in-preparation]', async () => {
+  const answers = [Response.json({}, { status: 202 }), Response.json([{ id: 7, name: 'Grace' }])];
+  const { page, user } = open({ '/stats': { get: listOf(person) } }, () => answers.shift()!, '/r/stats');
+  expect(await page.findByText('The API is still preparing this')).toBeTruthy();
+  expect(page.queryByRole('alert')).toBeNull();
+
+  await user.click(page.getByRole('button', { name: 'Try again' }));
+  expect(await page.findByText('Grace')).toBeTruthy();
 });
 
 it('a file is fetched when it is downloaded, and saved under its name [spec: answers/file-with-its-name]', async () => {
@@ -107,4 +130,23 @@ it('a very large API is listed closed, with what stays out under its reason [spe
   expect((await page.findAllByRole('link', { name: /List7/ })).length).toBeGreaterThan(0);
   await user.click(page.getByRole('button', { name: /1 operation is not in this admin/ }));
   expect(await page.findByText('Follow changes')).toBeTruthy();
+});
+
+it('a rule of the adapter that finds nothing is said on the first page, and the API opens [spec: adapters/rule-that-finds-nothing]', async () => {
+  const adapter: Adapter = { version: 1, leaveOut: { '/logs/*': 'They are files.' }, resources: { '/people': { title: 'Staff' } } };
+  const { service } = serve('ada', 7, { adapter });
+  const page = show(service, '/');
+
+  expect(await page.findAllByRole('link', { name: /Staff/ })).not.toHaveLength(0);
+  await userEvent.click(page.getByRole('button', { name: /1 rule of the adapter finds nothing/ }));
+  expect(await page.findByText('adapter#/leaveOut/~1logs~1*')).toBeTruthy();
+});
+
+it('a list that comes in an envelope which the document leaves out is read where the adapter says [spec: adapters/corrected-resource]', async () => {
+  const story = { type: 'object', properties: { title: { type: 'string' }, officeId: { type: 'string' }, priority: { type: 'boolean' } } };
+  const answer = { '@context': { '@version': '1.1' }, stories: [{ officeId: 'LWX', title: 'Three-Day Forecast', priority: false, order: 0 }] };
+  const adapter = { version: 1 as const, defaults: { listAt: '@graph' }, resources: { '/offices/{officeId}/weatherstories': { listAt: 'stories' } } };
+  const { service } = serve('weather', 1, { adapter, hooks: { afterResponse: async () => Response.json(answer) } }, [], {}, { '/offices/{officeId}/weatherstories': { get: listOf(story) } });
+
+  expect(await show(service, '/r/offices/LWX/weatherstories').findByRole('cell', { name: 'Three-Day Forecast' })).toBeTruthy();
 });

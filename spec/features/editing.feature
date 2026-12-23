@@ -36,6 +36,13 @@ Feature: Editing
     Then those fields are empty and do not keep the form from being sent
     And they are sent only when the person fills them in
 
+  @editing/null-in-a-choice @unit
+  Scenario: A record with nothing in a field of several kinds can be edited
+    Given a record with null in a field that takes a text or a number, or nothing
+    When a person changes another field
+    Then the change is sent, and it names only that field
+    And a value that they take away is sent as null
+
   @editing/change-without-named-fields @unit
   Scenario: A record is edited by its fields when the document names them only for replacing it
     Given a resource whose document names no fields for a change, and names them for replacing the record

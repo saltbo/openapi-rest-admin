@@ -43,7 +43,7 @@ export function Pager({ shown, state, sizes, canGoBack, onPrevious, onNext, onCh
             <label htmlFor={sizeId} className="text-muted-foreground">
               {t.recordsPerPage}
             </label>
-            <NativeSelect id={sizeId} value={state.pageSize} onChange={(event) => onChange({ pageSize: Number(event.target.value) })}>
+            <NativeSelect id={sizeId} value={Math.max(state.pageSize, sizes[0])} onChange={(event) => onChange({ pageSize: Number(event.target.value) })}>
               {sizes.map((size) => (
                 <NativeSelectOption key={size}>{size}</NativeSelectOption>
               ))}

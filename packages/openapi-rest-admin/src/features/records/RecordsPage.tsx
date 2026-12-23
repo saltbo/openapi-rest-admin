@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ActionButtons, ActionPanels } from '~/features/actions';
 import { RequestError } from '~/features/connection';
 import { CreatePanel, DeleteDialog, takesValues, usePanel } from '~/features/editing';
-import { listOptionsOf, pageOfWhole, prepareRequest, type ListedResource, type ResourcePage, useApi } from '~/shared/api';
+import { listOptionsOf, pageOfWhole, pageSizesOf, prepareRequest, type ListedResource, type ResourcePage, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
@@ -39,7 +39,7 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
   const options = useMemo(() => listOptionsOf(resource.operations.list, resource.pagination, connection.securitySchemes), [resource, connection]);
   const trail: string[] = location.state?.trail ?? [];
   const title = resource.title;
-  const { list, create } = resource.operations;
+  const { create } = resource.operations;
   const identifier = resource.identifier;
 
   const comesWhole = resource.pagination.style === 'none' && 'page' in state.position;
@@ -69,10 +69,7 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
   const canGoBack = 'page' in state.position || trail.length > 0;
 
   const isNarrowed = Boolean(state.search) || Object.keys(state.filters).length > 0;
-  const sizeParameter = list.parameters.find(({ name, in: place }) => place === 'query' && name === resource.pagination.sizeParameter);
-  const takesSize = sizeParameter && resource.pagination.style !== 'none';
-  const largest = sizeParameter?.schema.maximum ?? Number.POSITIVE_INFINITY;
-  const sizes = whole ? PAGE_SIZES : takesSize ? PAGE_SIZES.filter((size) => size <= largest) : [];
+  const sizes = whole ? PAGE_SIZES : pageSizesOf(resource, PAGE_SIZES);
   const viewed = panel?.kind === 'view' ? shown?.records[Number(panel.record)] : undefined;
   const listActions = resource.actions.filter((action) => !action.onRecord);
   const recordActions = recordActionsOf(resource);

@@ -4,7 +4,7 @@ import type { ApiOperation, ApiParameter, ListedResource, Resource, Schema } fro
 import { sendWithHooks } from '../requestHooks';
 import { addressWithoutQuery, type ApiConnection } from './ApiConnection';
 import { namesSecret } from '~/shared/lib/secrets';
-import { ApiError, MissingParametersError, readRefusal } from './ApiError';
+import { ApiError, MissingParametersError, noAnswerFrom, readRefusal } from './ApiError';
 import { readJson } from './exactJson';
 import { isWithin } from './isWithin';
 import { type PagePosition, pageSizeOf, readPage, type ResourcePage, valueAt, writePosition } from './paging';
@@ -24,9 +24,12 @@ export interface ApiAnswer {
   status: number;
   body: unknown;
   link: string | null;
+  isUnreadable?: true;
 }
 
 const RESERVED_HEADERS = ['accept', 'content-type', 'authorization'];
+const ACCEPTED = 202;
+const WITHOUT_CONTENT = [204, 205];
 const JSON_TYPE = /[/+]json\b/i;
 const TEXT_TYPE = /^(text\/|application\/([^;]+\+)?(xml|yaml|x-yaml|sql|x-ndjson|jsonl|javascript|x-www-form-urlencoded))/i;
 
@@ -43,15 +46,18 @@ export class ApiClient {
   ): Promise<ResourcePage> {
     const { list } = resource.operations;
     const size = pageSizeOf(resource, pageSize);
-    const answer = await this.send(list, {
+    const answer = await this.sendForRecords(list, {
       path,
       preset,
       query: { ...query, ...writePosition(resource, position, size) },
       ...('url' in position && { url: position.url }),
     });
-    const found = valueAt(answer.body, resource.listAt);
+    const found = WITHOUT_CONTENT.includes(answer.status) ? null : valueAt(answer.body, resource.listAt);
     const { valueField } = resource;
     const records = valueField !== undefined && Array.isArray(found) ? found.map((value) => ({ [valueField]: value })) : found;
+    if (!Array.isArray(records) && answer.status === ACCEPTED) {
+      throw new ApiError('The API has accepted the request and has no list yet.', { kind: 'still-preparing', status: ACCEPTED });
+    }
     if (!Array.isArray(records) && records !== null) {
       const place = resource.listAt.join('.');
       throw new ApiError(`The document says that the response has a list${place && ` at "${place}"`}, and it has none.`, {
@@ -64,13 +70,19 @@ export class ApiClient {
   }
 
   async read(resource: Resource, operation: ApiOperation, request: ApiRequest): Promise<any> {
-    const { body } = await this.send(operation, request);
+    const { body } = await this.sendForRecords(operation, request);
     return valueAt(body, resource.recordAt ?? []);
+  }
+
+  private async sendForRecords(operation: ApiOperation, request: ApiRequest): Promise<ApiAnswer> {
+    const answer = await this.send(operation, request);
+    if (answer.isUnreadable) throw new ApiError('The response could not be read as JSON.', { kind: 'unreadable', status: answer.status });
+    return answer;
   }
 
   async send(operation: ApiOperation, request: ApiRequest = {}): Promise<ApiAnswer> {
     const given = this.connection.parametersOf(operation);
-    this.requireParameters(operation, { ...request.preset, ...given, ...request.query }, request);
+    this.requireParameters(operation, { ...operation.headers, ...request.preset, ...given, ...request.query }, request);
 
     const url = this.targetOf(operation, request, given);
     const attached = this.connection.attachCredentials(operation, url.origin);
@@ -84,6 +96,7 @@ export class ApiClient {
     const headers = {
       Accept: acceptedBy(operation),
       ...(payload?.contentType && { 'Content-Type': payload.contentType }),
+      ...operation.headers,
       ...givenHeaders,
       ...attached.headers,
     };
@@ -158,12 +171,8 @@ export class ApiClient {
     let response: Response;
     try {
       response = await this.fetch(request);
-    } catch {
-      const { origin } = new URL(request.url);
-      throw new ApiError(`${origin} could not be reached. The network may be down, or the API may not allow requests from this page.`, {
-        kind: 'unreachable',
-        about: origin,
-      });
+    } catch (cause) {
+      throw cause instanceof ApiError ? cause : noAnswerFrom(new URL(request.url).origin);
     }
     const { status } = response;
     if (response.type === 'opaqueredirect' || (status >= 300 && status < 400)) {
@@ -189,8 +198,7 @@ export class ApiClient {
     try {
       return { ...answer, body: readJson(text) };
     } catch {
-      if (operation.method === 'DELETE' || !describesJson(operation)) return { ...answer, body: text };
-      throw new ApiError('The response could not be read as JSON.', { kind: 'unreadable', status });
+      return { ...answer, body: text, isUnreadable: true };
     }
   }
 }
@@ -204,8 +212,6 @@ function acceptedBy({ response }: ApiOperation): string {
 }
 
 const describesFields = ({ type }: Schema) => type === 'object' || type === 'array';
-
-const describesJson = ({ response }: ApiOperation) => response !== undefined && JSON_TYPE.test(response.mediaType) && response.content.type !== 'string';
 
 const givesFile = ({ response, answersWith }: ApiOperation) => answersWith === 'redirect' || response?.content.format === 'binary';
 

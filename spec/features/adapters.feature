@@ -82,7 +82,6 @@ Feature: Adapters
     Given a resource with an action that the conventions found under a word
     When an adapter gives that word another title, or says that there is no such action
     Then the action carries the new title, or is absent and its operation says that the adapter left it out
-    And an adapter that names an action the document does not give is refused with its place
 
   @adapters/action-reaches-all @unit
   Scenario: An adapter says whether an action reaches everything
@@ -93,10 +92,17 @@ Feature: Adapters
 
   @adapters/mistake-says-where @unit
   Scenario: A mistake in an adapter is refused with its place
-    Given an adapter that names an operation, a field, or a setting that does not exist
+    Given an adapter with a setting that does not exist, or with rules that contradict each other
     When the admin reads it
     Then it is refused
     And every mistake is reported with its place in the adapter
+
+  @adapters/rule-that-finds-nothing @unit
+  Scenario: A rule that finds nothing in the document does not stop the admin
+    Given an adapter that names an address, an operation, or a field that this version of the API does not have
+    When a person opens the admin
+    Then it opens, and every other rule holds
+    And the first page says which rules find nothing, and where each stands in the adapter
 
   @adapters/other-version-is-refused @unit
   Scenario: An adapter of an unknown version is refused
@@ -148,3 +154,23 @@ Feature: Adapters
     When an adapter names the resources that come first
     Then the navigation and the overview start with them, in that order
     And the others follow as the document orders them
+
+  @adapters/headers-an-operation-needs @unit
+  Scenario: An adapter gives a header that the document leaves out
+    Given an API whose operations need a fixed header that its document does not mention
+    When an adapter gives the header for the addresses that need it
+    Then every request to them carries it, and no other request does
+    And an adapter that gives a credential this way is refused
+
+  @adapters/columns-inside-objects @unit
+  Scenario: An adapter names the columns of a table
+    Given records whose telling values are inside objects
+    When an adapter names those values as columns
+    Then the table shows the identifier and these columns, in that order
+
+  @adapters/fields-a-new-record-needs @unit
+  Scenario: An adapter says what a new record cannot do without
+    Given an API that refuses a record without a value that its document calls optional
+    When an adapter says that the value is needed and a person adds a record
+    Then the form shows the field and asks for its value
+    And nothing is sent without it

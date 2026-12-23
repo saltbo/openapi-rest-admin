@@ -7,6 +7,7 @@ export interface Measurement {
   fields: Record<string, number>;
   covered: Record<string, string>;
   leftOut: Record<string, string>;
+  unusedRules?: Record<string, string>;
 }
 
 const nameOf = ({ method, path }: Operation) => `${method} ${path}`;
@@ -27,5 +28,6 @@ export async function measure(document: string, adapter?: Adapter): Promise<Meas
     fields: Object.fromEntries(api.resources.map(({ id, schema }) => [id, Object.keys(schema.properties ?? {}).length])),
     covered: Object.fromEntries(covered),
     leftOut: Object.fromEntries(api.unassigned.map(({ operation, reason }) => [nameOf(operation), reason])),
+    ...(api.unusedRules.length > 0 && { unusedRules: Object.fromEntries(api.unusedRules.map(({ at, message }) => [at, message])) }),
   };
 }

@@ -1,4 +1,4 @@
-import { CircleAlertIcon } from 'lucide-react';
+import { CircleAlertIcon, HourglassIcon } from 'lucide-react';
 import { ApiError, MissingParametersError } from '~/shared/api';
 import { type Dictionary, useText } from '~/shared/lib/language';
 import { Alert, AlertDescription, AlertTitle } from '~/shared/ui/alert';
@@ -24,6 +24,22 @@ export function RequestError({ error, onRetry }: RequestErrorProps) {
 
   const { status, statusText = '', details = [] } = error instanceof ApiError ? error : {};
   const mayNeedSettings = error instanceof ApiError && (status === undefined || status === 401 || status === 403);
+  if (error instanceof ApiError && error.kind === 'still-preparing') {
+    return (
+      <Alert role="status">
+        <HourglassIcon />
+        <AlertTitle>{t.stillPreparing}</AlertTitle>
+        <AlertDescription className="flex flex-col items-start gap-3">
+          <p>{messageOf(error, t)}</p>
+          {onRetry && (
+            <Button variant="outline" className="text-foreground" onClick={onRetry}>
+              {t.retry}
+            </Button>
+          )}
+        </AlertDescription>
+      </Alert>
+    );
+  }
   return (
     <Alert variant="destructive">
       <CircleAlertIcon />
