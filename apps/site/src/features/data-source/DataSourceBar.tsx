@@ -30,7 +30,7 @@ export function DataSourceBar({ isSimulated, state, isCovered, notApplied, onHei
   const data = isSimulated ? 'simulated' : 'real';
   const isUnverified = state === 'account';
   const label = isSimulated ? t.simulated : isUnverified ? `${t.real} · ${t.notVerified}` : t.real;
-  const realHint = isUnverified ? t.notVerifiedHint : state === 'account-verified' ? t.accountHint : t.realHint;
+  const realHint = isUnverified ? t.notVerifiedHint : state?.startsWith('account-') ? t.accountHint : t.realHint;
   return (
     <>
       <aside ref={bar} aria-label={t.dataSource} data-data={data} className="flex flex-wrap items-center gap-x-3 bg-data px-3 py-1.5 text-data-foreground sm:px-4">

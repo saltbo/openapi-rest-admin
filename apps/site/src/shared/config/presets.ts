@@ -7,7 +7,7 @@ export const GROUPS = {
 } as const;
 
 export const OPEN = ['changed', 'read'] as const;
-export const WITH_ACCOUNT = ['account', 'account-verified'] as const;
+export const WITH_ACCOUNT = ['account', 'account-changed', 'account-read'] as const;
 export const CLOSED = ['own', 'blocked', 'down'] as const;
 
 export type RealState = (typeof OPEN | typeof WITH_ACCOUNT | typeof CLOSED)[number];

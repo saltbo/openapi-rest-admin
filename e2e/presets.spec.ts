@@ -28,14 +28,17 @@ test('the first page says what is covered, and from which documents [spec: prese
 test('every API says how far its real API was verified [spec: presets/state-of-the-real-api]', async ({ page }) => {
   const entry = (name: string) => page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('link', { name }) });
   await page.goto('/');
-  const states = { GitHub: 'read only', Stripe: 'not verified with an account', Cloudflare: 'allows no requests from other sites', Kubernetes: 'your own server' };
+  const states = { 'Scalar Galaxy': 'without an account: read only', Stripe: 'checked with an account', DigitalOcean: 'not verified with an account', Cloudflare: 'allows no requests from this site', Kubernetes: 'your own server' };
   for (const [name, state] of Object.entries(states)) await expect(entry(name)).toContainText(state);
 
   await page.goto('/live');
-  await expect(entry('Stripe')).toContainText('not verified with an account');
+  await expect(entry('DigitalOcean')).toContainText('not verified with an account');
   await expect(entry('GitHub')).toBeVisible();
   await expect(entry('Cloudflare')).toHaveCount(0);
   await expect(entry('Kubernetes')).toHaveCount(0);
+
+  await page.goto('/live/s/digitalocean');
+  await expect(page.getByRole('complementary', { name: 'Data source' })).toContainText('Real API · not verified');
 });
 
 test('a real API takes the key of the visitor [spec: presets/key-of-the-visitor]', async ({ page, baseURL }) => {
@@ -68,7 +71,6 @@ test('a real API takes the key of the visitor [spec: presets/key-of-the-visitor]
   };
 
   await page.goto('/live/s/stripe/r/v1/customers');
-  await expect(page.getByRole('complementary', { name: 'Data source' })).toContainText('Real API · not verified');
   await page.getByRole('alert').getByRole('button', { name: 'Server and credentials' }).click();
   await page.getByLabel('Access token').fill(key);
   await page.getByRole('button', { name: 'Save' }).click();
