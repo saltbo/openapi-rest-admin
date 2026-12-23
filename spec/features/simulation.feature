@@ -150,3 +150,9 @@ Feature: Simulated data
     Given simulated data whose document could not be loaded
     When a visitor tries again
     Then they see the data
+
+  @simulation/fields-that-may-be-null @unit
+  Scenario: Simulated records have nothing in some of the fields that may be null
+    Given a document that allows null for some fields
+    When a visitor looks through the simulated records
+    Then these fields are null in some records and have a value in others

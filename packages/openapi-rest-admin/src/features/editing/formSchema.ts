@@ -11,6 +11,7 @@ export interface FormDescription {
 
 interface FormOptions {
   fixed?: string[];
+  required?: string[][];
 }
 
 export const VARIANT = 'x-variant';
@@ -19,7 +20,7 @@ const LONG_TEXT_LENGTH = 1000;
 const LONGEST_NAME = 60;
 const LONG_TEXT = ['description', 'content', 'body', 'text', 'notes', 'note', 'comment', 'message', 'bio', 'summary'];
 
-export function describeForm(operation: ApiOperation, resource: Resource | undefined, { fixed = [] }: FormOptions = {}): FormDescription {
+export function describeForm(operation: ApiOperation, resource: Resource | undefined, { fixed = [], required = [] }: FormOptions = {}): FormDescription {
   const form = operation.requestBody?.form;
   if (!form) return { schema: { type: 'object', properties: {} }, uiSchema: {}, fields: [] };
   if (!form.properties) return { schema: writeSchema(form), uiSchema: describeField('content', form), fields: [] };
@@ -30,7 +31,18 @@ export function describeForm(operation: ApiOperation, resource: Resource | undef
   const { schema, uiSchema } = writeObject(form, shown);
   for (const name of names.filter((candidate) => fixed.includes(candidate))) uiSchema[name] = { ...uiSchema[name], 'ui:readonly': true };
   uiSchema['ui:globalOptions'] = { enableOptionalDataFieldForType: ['object', 'array'] };
+  for (const place of required) require(schema, place);
   return { schema, uiSchema, fields: names };
+}
+
+function require(form: RJSFSchema, [name, ...rest]: string[]): void {
+  const field = form.properties?.[name] as RJSFSchema | undefined;
+  if (!field) return;
+  form.required = [...new Set([...(form.required ?? []), name])];
+  if (rest.length === 0) return;
+  require(field, rest);
+  const needed = (field.required ?? []).map((key) => [key, field.properties?.[key]] as const);
+  field.properties = { ...Object.fromEntries(needed), ...field.properties } as RJSFSchema['properties'];
 }
 
 export function describesNoFields({ schema, fields }: FormDescription): boolean {
@@ -69,6 +81,7 @@ function writablePart(read: unknown, schema: Schema, position: Position): unknow
   if (Array.isArray(value)) {
     const items = ((schema as Raw).items ?? {}) as Schema;
     const written = value.map((item) => writablePart(item, items, position));
+    if (written.some((item) => lacksRequired(item, items))) position.unfit.add(position.path.join('.'));
     return position.unfit.has(position.path.join('.')) ? undefined : written;
   }
   const others = typeof schema.additionalProperties === 'object' ? (schema.additionalProperties as Schema) : undefined;
@@ -77,7 +90,7 @@ function writablePart(read: unknown, schema: Schema, position: Position): unknow
   const isWritable = (name: string, inner: unknown) => {
     const field = properties[name] ?? others;
     if (!field) return Boolean(schema.additionalProperties);
-    return !field.readOnly && inner !== undefined && (inner !== null || Boolean(field.nullable) || isUndescribed(field));
+    return !field.readOnly && inner !== undefined && (inner !== null || acceptsNull(field) || isUndescribed(field));
   };
   return Object.fromEntries(
     Object.entries(value)
@@ -85,6 +98,10 @@ function writablePart(read: unknown, schema: Schema, position: Position): unknow
       .map(([name, inner]) => [name, writablePart(inner, properties[name] ?? others ?? {}, { ...position, path: [...position.path, name] })])
       .filter(([, inner]) => inner !== undefined),
   );
+}
+
+function lacksRequired(item: unknown, { required = [], properties = {} }: Schema): boolean {
+  return isGroup(item) && required.some((name) => !(name in item) && !(properties[name] as Schema | undefined)?.readOnly);
 }
 
 function switchedValue(value: unknown, schema: Schema): unknown {
@@ -95,7 +112,7 @@ function switchedValue(value: unknown, schema: Schema): unknown {
 
 function fits(value: unknown, schema: Schema): boolean {
   if (value === null || value === undefined) return true;
-  const variants = variantsOf([...(schema.anyOf ?? []), ...(schema.oneOf ?? [])] as Schema[]);
+  const variants = variantsIn(schema);
   if (!schema.type && variants.length > 0) return variants.some((variant) => fits(value, variant));
   if (!schema.type) return true;
   if (Array.isArray(value)) return schema.type === 'array';
@@ -107,7 +124,7 @@ const isGroup = (value: unknown): value is object => typeof value === 'object' &
 function closestVariant(value: object, schema: Schema): Schema | undefined {
   if (schema.properties) return undefined;
   const type = Array.isArray(value) ? 'array' : 'object';
-  const variants = variantsOf([...(schema.anyOf ?? []), ...(schema.oneOf ?? [])] as Schema[]).filter((variant) => variant.type === type);
+  const variants = variantsIn(schema).filter((variant) => variant.type === type);
   const known = (variant: Schema) => Object.keys(value).filter((name) => name in (variant.properties ?? {})).length;
   return variants.sort((a, b) => known(b) - known(a))[0];
 }
@@ -137,7 +154,7 @@ function writeObject(source: Schema, fields: [string, Schema][]): { schema: RJSF
 
 function writeSchema(declared: Schema, name?: string): RJSFSchema {
   const source = simplified(declared);
-  const nullable = source.nullable && source.type;
+  const nullable = acceptsNull(source);
   const base: Raw = writeKeywords(source);
   if (name) base.title = name;
   if (isUndescribed(source)) {
@@ -154,10 +171,9 @@ function writeSchema(declared: Schema, name?: string): RJSFSchema {
   if (source.type === 'array') base.items = writeSchema((source.items ?? {}) as Schema);
   if (typeof source.additionalProperties === 'object') base.additionalProperties = writeSchema(source.additionalProperties as Schema);
   else if (source.additionalProperties !== true) delete base.additionalProperties;
-  for (const keyword of ['anyOf', 'oneOf'] as const) {
-    if (source[keyword]) base[keyword] = writeVariants(source, variantsOf(source[keyword] as Schema[]), name);
-  }
-  if (nullable) base.type = [source.type, 'null'];
+  delete base.oneOf;
+  for (const { keyword, variants } of choicesIn(source)) base[keyword] = writeVariants(source, variants, name);
+  if (nullable && source.type) base.type = [source.type, 'null'];
   if (nullable && base.enum && !base.enum.includes(null)) base.enum = [...base.enum, null];
   return base as RJSFSchema;
 }
@@ -179,9 +195,23 @@ function writeVariants(source: Schema, variants: Schema[], name = ''): RJSFSchem
   }));
 }
 
+const variantsIn = ({ anyOf, oneOf }: Schema) => variantsOf([...(anyOf ?? []), ...(oneOf ?? [])] as Schema[]);
+
+const acceptsNull = (source: Schema): boolean => Boolean(source.nullable) || (!source.type && variantsIn(source).some(acceptsNull));
+
+function choicesIn(source: Schema): { keyword: 'anyOf' | 'oneOf'; variants: Schema[] }[] {
+  const nullable = acceptsNull(source);
+  return (['anyOf', 'oneOf'] as const).flatMap((keyword) => {
+    if (!source[keyword]) return [];
+    const variants = variantsOf(source[keyword] as Schema[]);
+    if (!nullable) return [{ keyword, variants }];
+    return [{ keyword: source.anyOf ? keyword : 'anyOf', variants: variants.map((variant) => ({ ...variant, nullable: true })) }];
+  });
+}
+
 function simplified(source: Schema): Schema {
   if (source.enum && !source.type) {
-    const types = [...new Set(source.enum.map((value) => typeof value))];
+    const types = [...new Set(source.enum.filter((value) => value !== null).map((value) => typeof value))];
     return types.length === 1 && ['string', 'number', 'boolean'].includes(types[0]) ? ({ ...source, type: types[0] } as Schema) : source;
   }
   const { anyOf, oneOf, ...rest } = source as Raw;
@@ -229,7 +259,7 @@ function describeField(name: string, declared: Schema): UiSchema {
   const source = simplified(declared);
   const ui: UiSchema = {};
   if (isUndescribed(source)) return { 'ui:field': 'JsonField' };
-  if (source.nullable) ui['ui:emptyValue'] = null;
+  if (acceptsNull(source)) ui['ui:emptyValue'] = null;
   if (source.type === 'boolean') ui['ui:widget'] = 'CheckboxWidget';
   else if (source.format === 'password') ui['ui:widget'] = 'password';
   else if (source.format === 'binary') ui['ui:widget'] = 'BinaryWidget';
@@ -240,9 +270,7 @@ function describeField(name: string, declared: Schema): UiSchema {
     for (const [key, field] of Object.entries(source.properties as Record<string, Schema>)) ui[key] = describeField(key, field);
   }
   if (typeof source.additionalProperties === 'object') ui.additionalProperties = describeField('', source.additionalProperties as Schema);
-  for (const keyword of ['anyOf', 'oneOf'] as const) {
-    if (source[keyword]) ui[keyword] = variantsOf(source[keyword] as Schema[]).map((variant) => describeField(name, variant));
-  }
+  for (const { keyword, variants } of choicesIn(source)) ui[keyword] = variants.map((variant) => describeField(name, variant));
   if (source.type === 'array' && source.items) ui.items = describeField('', source.items as Schema);
   return ui;
 }

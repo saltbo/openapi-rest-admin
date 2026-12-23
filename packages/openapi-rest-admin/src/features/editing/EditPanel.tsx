@@ -19,6 +19,9 @@ interface EditPanelProps {
   page: string;
   record: Raw;
   name: string;
+  role?: 'update' | 'replace';
+  title?: string;
+  query?: Raw;
   onClose: () => void;
 }
 
@@ -29,12 +32,11 @@ export function editRoleOf({ operations: { update, replace } }: Resource): 'upda
   return !takesValues(update) && replace && takesValues(replace) ? 'replace' : 'update';
 }
 
-export function EditPanel({ resource, page, record, name, onClose }: EditPanelProps) {
+export function EditPanel({ resource, page, record, name, role = editRoleOf(resource), title, query, onClose }: EditPanelProps) {
   const t = useText();
   const toasts = useToastManager();
   const hasChanges = useRef(false);
   const [isUnchanged, setIsUnchanged] = useState(false);
-  const role = editRoleOf(resource);
   const operation = resource.operations[role]!;
   const [{ values: before, unfit }] = useState(() => acceptedPart(operation, record));
   const identifying = resource.identifier.recognized ? resource.identifier.at[0] : undefined;
@@ -48,17 +50,17 @@ export function EditPanel({ resource, page, record, name, onClose }: EditPanelPr
 
   const submit = (value: unknown) => {
     const entered = value as Raw;
-    if (form.fields.length === 0) return save.mutate({ body: value });
+    if (form.fields.length === 0) return save.mutate({ query, body: value });
     const changed = changedPart(operation, initial, entered);
     if (Object.keys(changed).length === 0) return setIsUnchanged(true);
     const hidden = Object.fromEntries(Object.entries(before).filter(([field]) => !form.fields.includes(field)));
     const isNamedInBody = identifying && recordParametersOf(resource.id, operation.path).length === 0;
-    if (role === 'replace') return save.mutate({ body: { ...hidden, ...entered } });
-    save.mutate({ body: { ...(isNamedInBody && { [identifying]: record[identifying] }), ...changed } });
+    if (role === 'replace') return save.mutate({ query, body: { ...hidden, ...entered } });
+    save.mutate({ query, body: { ...(isNamedInBody && { [identifying]: record[identifying] }), ...changed } });
   };
 
   return (
-    <Panel title={t.editRecordOf(name)} description={operation.summary} isOpen onClose={onClose}>
+    <Panel title={title ?? t.editRecordOf(name)} description={operation.summary} isOpen onClose={onClose}>
       <SendProblem error={save.error} onRetry={() => save.mutate(save.variables!)} />
       {unfit.length > 0 && (
         <Alert className="mb-4">

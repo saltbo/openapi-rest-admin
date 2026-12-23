@@ -73,3 +73,23 @@ Feature: Requests
     When the admin calls them
     Then each request asks for the described form
     And one without a description takes whatever comes
+
+  @requests/browser-not-allowed @unit
+  Scenario: A request that the browser blocks says what helps
+    Given an API that answers programs and does not let a browser send a request from another site
+    When the admin calls it
+    Then a person reads that the API most likely does not allow this from a browser
+    And that a console can forward the request
+
+  @requests/list-without-content @unit
+  Scenario: A list that is answered with no content is empty
+    Given a list that the API answers with nothing at all, and calls that a success
+    When a person opens it
+    Then they see an empty list and no error
+
+  @requests/list-in-preparation @unit
+  Scenario: A list that the API still prepares can be asked for again
+    Given a list that the API has accepted to prepare and does not have yet
+    When a person opens it
+    Then they read that the API is still preparing it, which is no error
+    And they can ask again, and see the records once they are there

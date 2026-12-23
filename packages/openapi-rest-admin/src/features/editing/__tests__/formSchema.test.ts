@@ -2,16 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { answers, listOf, readPaths, readText, resourceAt } from '~/shared/api/openapi/__tests__/sampleApi';
 import stripe from '~/shared/api/openapi/__tests__/fixtures/stripe.json?raw';
 import { acceptedPart, changedPart, describeForm } from '../formSchema';
+import { validator } from '../validator';
 
 const record = { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' } } };
 
-const createOf = (body: object, adapter?: object, mediaType = 'application/json') => {
+const createOf = (body: object, adapter?: object, mediaType = 'application/json', rest: object = {}) => {
   const requestBody = { content: { [mediaType]: { schema: { type: 'object', ...body } } } };
   const paths = {
     '/people': { get: listOf(record), post: { responses: { 204: { description: 'Done' } }, requestBody } },
     '/people/{id}': { get: answers(record) },
   };
-  const people = resourceAt(readPaths(paths, {}, adapter), '/people');
+  const people = resourceAt(readPaths(paths, rest, adapter), '/people');
   return { people, operation: people.operations.create! };
 };
 const formOf = (properties: object, adapter?: object) => {
@@ -54,6 +55,22 @@ describe('the form for a new record', () => {
   it('lets a field be empty when the document does', () => {
     const { schema } = formOf({ name: { type: ['string', 'null'] }, state: { type: ['string', 'null'], enum: ['new', 'old'] } });
     expect(schema.properties).toMatchObject({ name: { type: ['string', 'null'] }, state: { enum: ['new', 'old', null] } });
+  });
+
+  it.each(['3.0.3', '3.1.0'])('lets a choice, a fixed value, and a shared definition be null in %s', (openapi) => {
+    const state = { type: 'string', enum: ['new', 'old'] };
+    const nullable = (schema: object) => ({ ...schema, nullable: true });
+    const kinds = [{ type: 'string' }, { type: 'integer' }];
+    const properties = {
+      one: nullable({ oneOf: kinds }), any: nullable({ anyOf: kinds }), all: nullable({ allOf: [{ $ref: '#/components/schemas/State' }] }), shared: nullable({ $ref: '#/components/schemas/State' }),
+      fixed: { enum: ['new', null] }, only: nullable({ oneOf: [{ type: 'string' }] }), inner: { oneOf: [{ type: 'string', nullable: true }, { type: 'integer' }] },
+    };
+    const { people, operation } = createOf({ properties }, undefined, undefined, { openapi, components: { schemas: { State: state } } });
+    const names = Object.keys(properties);
+    const read = Object.fromEntries(names.map((name) => [name, null]));
+
+    expect(acceptedPart(operation, read)).toEqual({ values: read, unfit: [] });
+    expect(validator.isValid(describeForm(operation, people).schema, read, {})).toBe(true);
   });
 
   it('names a choice by its title, its only value, or its type, and counts those that would look alike', () => {

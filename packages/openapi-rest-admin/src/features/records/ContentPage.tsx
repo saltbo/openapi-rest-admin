@@ -159,7 +159,7 @@ function Answer({ answer, isDescribed = true }: { answer: unknown; isDescribed?:
 function ContentProblem({ resource, address, query, error, onRetry }: Place & { error: Error; onRetry: () => void }) {
   const t = useText();
   const { client } = useApi();
-  const isUnreachable = error instanceof ApiError && ['redirected', 'unreachable'].includes(error.kind ?? '');
+  const isUnreachable = error instanceof ApiError && ['redirected', 'not-allowed-here', 'unreachable'].includes(error.kind ?? '');
   const { operation, options } = prepareRequest(resource, 'read', address);
   const elsewhere = isUnreachable ? client.addressOf(operation, { ...options, query }, 'absent') : '';
   const canBeOpened = /^https?:/i.test(elsewhere) && new URL(elsewhere).origin !== location.origin;

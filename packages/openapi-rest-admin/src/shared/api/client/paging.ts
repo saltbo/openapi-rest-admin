@@ -26,8 +26,15 @@ const CURSOR_FIELD = /cursor|token|continu/i;
 export const valueAt = (body: unknown, at: string[]): unknown => at.reduce<any>((node, field) => node?.[field], body);
 
 export function pageSizeOf(resource: Resource, wanted: number): number {
+  const { minimum = 1, maximum = wanted } = sizeParameterOf(resource)?.schema ?? {};
+  return Math.max(minimum, Math.min(wanted, maximum));
+}
+
+export function pageSizesOf(resource: Resource, usual: number[]): number[] {
   const parameter = sizeParameterOf(resource);
-  return Math.min(wanted, parameter?.schema.maximum ?? wanted);
+  if (!parameter || resource.pagination.style === 'none') return [];
+  const { maximum = Number.POSITIVE_INFINITY } = parameter.schema;
+  return [...new Set(usual.filter((size) => size <= maximum).map((size) => pageSizeOf(resource, size)))];
 }
 
 export function writePosition(resource: Resource, position: PagePosition, pageSize: number): Values {

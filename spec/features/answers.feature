@@ -47,3 +47,10 @@ Feature: Answers that are no records
     When a person downloads it and the credentials may not follow there
     Then the page says so
     And it offers to open the address of the API itself
+
+  @answers/text-called-json @unit
+  Scenario: A text that the API calls JSON is shown as it came
+    Given an API that answers with plain text and calls it JSON
+    When a person opens the answer or runs the action that gives it
+    Then they read the text as the API gave it
+    And a list or a record that cannot be read is still reported as an error

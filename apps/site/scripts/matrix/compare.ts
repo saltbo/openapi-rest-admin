@@ -74,6 +74,9 @@ function* compareOperations(before: Measurement, after: Measurement): Generator<
 
 function* compareFacts(before: Measurement, after: Measurement): Generator<Difference> {
   if (before.version !== after.version) yield { kind: 'changed', text: `the document has version ${after.version}, not ${before.version}` };
+  for (const [at, message] of Object.entries(after.unusedRules ?? {})) {
+    if (!(at in (before.unusedRules ?? {}))) yield { kind: 'lost', text: `a rule of the adapter finds nothing, ${at}: ${message}` };
+  }
   if (before.isAdapted !== after.isAdapted) yield { kind: 'changed', text: after.isAdapted ? 'it has an adapter now' : 'it has no adapter now' };
 }
 

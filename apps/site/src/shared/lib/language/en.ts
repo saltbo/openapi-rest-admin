@@ -105,7 +105,7 @@ Names belong to their owners. This site is not affiliated with them. [Documents 
     adapterHasSecret: (name: string) => `The adapter gives a value to "${name}", which looks like a credential. Remove it.`,
     tooLarge: 'This file is too large for a link. Put the document at an address, and open it from there.',
     notADocument: (detail: string) => `This is not an OpenAPI document that can be used. ${detail}`,
-    adapterMisfit: (detail: string) => `The adapter does not fit this document.\n${detail}`,
+    adapterMisfit: (detail: string) => `The adapter cannot be used.\n${detail}`,
     documentMissing: 'Give an address or choose a file.',
   },
 

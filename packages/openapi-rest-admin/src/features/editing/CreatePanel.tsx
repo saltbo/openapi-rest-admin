@@ -29,7 +29,7 @@ export function CreatePanel({ resource, role = 'create', page, onClose }: Create
   const { client, pageOf } = useApi();
   const hasChanges = useRef(false);
   const operation = resource.operations[role]!;
-  const form = useMemo(() => describeForm(operation, resource), [operation, resource]);
+  const form = useMemo(() => describeForm(operation, resource, { required: resource.requiredFields }), [operation, resource]);
   const [given, setGiven] = useState<GivenValue[]>([]);
   const [answer, setAnswer] = useState<unknown>();
   const createdAt = useRef<string>(undefined);

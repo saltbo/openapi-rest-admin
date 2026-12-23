@@ -5,6 +5,7 @@ import { type Fields, isObject, place, schemaAt, valueAt } from './places';
 import { generate, generateIdentifier, generateMap, startSeries } from './generate';
 
 const FIRST_RECORDS = 24;
+const EVERY_THIRD = 3;
 const NAMES_OF_THE_PARENT = ['id', 'name'];
 
 export class Collection {
@@ -206,11 +207,16 @@ export class Collection {
     if (!this.isDescribed && !example && this.resource.kind === 'records') return this.withAddress({ id: this.nextIdentifier(this.parameter?.schema), name: generate({ type: 'string' }, { name: 'name', owner: name, isExample: false }) });
     const isExample = this.made === 1 && this.listedExamples().length === 0;
     const generated = generate(schema, { name, owner: name, example, isExample }) as Fields;
-    const record = this.withAddress(this.fields.length === 0 && Object.keys(generated).length === 0 ? generateMap(schema) : generated);
+    const record = this.withAddress(this.fields.length === 0 && Object.keys(generated).length === 0 ? generateMap(schema) : isExample ? generated : this.withoutSome(generated));
     if (!identifier.recognized) return record;
     const given = valueAt(example, identifier.at) ?? schemaAt(schema, identifier.at)?.example;
     if (isExample && given !== undefined) return record;
     return place(this.nextIdentifier(schemaAt(schema, identifier.at)), identifier.at, record) as Fields;
+  }
+
+  private withoutSome(record: Fields): Fields {
+    const nulls = this.fields.filter(([name, { nullable }], index) => nullable && name in record && name !== this.resource.valueField && (this.made + index) % EVERY_THIRD === 0);
+    return { ...record, ...Object.fromEntries(nulls.map(([name]) => [name, null])) };
   }
 
   private nextIdentifier(schema: Schema | undefined, made = this.made): string | number {

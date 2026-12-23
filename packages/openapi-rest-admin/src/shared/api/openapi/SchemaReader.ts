@@ -120,6 +120,11 @@ export class SchemaReader {
   }
 
   private normalize(source: Raw): Raw {
+    const schema = this.resolve(source);
+    return source.nullable === true && !schema.nullable ? { ...schema, nullable: true } : schema;
+  }
+
+  private resolve(source: Raw): Raw {
     if (typeof source.$ref === 'string') {
       const target = this.lookup(source.$ref);
       if (!isObject(target)) return {};
@@ -159,6 +164,7 @@ export class SchemaReader {
     }
     if (!schema.type && schema.properties) schema.type = 'object';
     if (!schema.type && schema.items) schema.type = 'array';
+    if (!schema.type && Array.isArray(schema.enum) && schema.enum.includes(null)) schema.nullable = true;
     if ('const' in schema) {
       schema.enum = [schema.const];
       delete schema.const;

@@ -117,3 +117,24 @@ test('what the site does not have is missing, and its pages are not [spec: prese
   await page.goto('/gone');
   await expect(page.getByText('Nothing is at this address')).toBeVisible();
 });
+
+test('a page whose script is gone loads itself again, once [spec: presets/loads-itself-again]', async ({ page }) => {
+  const script = '**/assets/index-*.js';
+  let asked = 0;
+  await page.route(script, (route) => ((asked += 1) === 1 ? route.fulfill({ status: 404, body: '' }) : route.fallback()));
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /^Stripe/ })).toBeVisible();
+  expect(asked).toBe(2);
+
+  await page.evaluate(() => sessionStorage.clear());
+  await page.unroute(script);
+  await page.route(script, (route) => ((asked += 1), route.fulfill({ status: 404, body: '' })));
+  await page.clock.install();
+  await page.goto('/live');
+  const loadedAgain = page.waitForEvent('load');
+  await page.clock.fastForward(60_000);
+  await loadedAgain;
+  await page.clock.fastForward(60_000);
+  expect(await page.evaluate(async () => (await fetch('/version.txt')).status)).toBe(200);
+  expect(asked).toBe(4);
+});

@@ -93,4 +93,4 @@ console.log(api.resources.map(({ id }) => id));
 console.log(api.unassigned.map(({ operation, message }) => `${operation.method} ${operation.path}: ${message}`));
 ```
 
-It takes the `adapter` and `fetch` options of `createAdminInterface`. `unassigned` holds the operations that the admin leaves out, each with the reason, which shows what an [adapter](ADAPTERS.md) has to say. [api.d.ts](../packages/openapi-rest-admin/api.d.ts) describes the result.
+It takes the `adapter` and `fetch` options of `createAdminInterface`. `unassigned` holds the operations that the admin leaves out, each with the reason, which shows what an [adapter](ADAPTERS.md) has to say. `unusedRules` holds the rules of the adapter that find nothing in the document. [api.d.ts](../packages/openapi-rest-admin/api.d.ts) describes the result.

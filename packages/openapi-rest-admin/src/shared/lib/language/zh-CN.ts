@@ -28,7 +28,7 @@ export const zhCN: Dictionary = {
   apiNotOpened: '无法打开 API 文档',
   noDocument: '没有配置 API 文档',
   noDocumentHint: '请用 openapiDocUrl 把 OpenAPI 文档的地址交给 createAdminInterface。',
-  adapterRefused: '适配文件与这个 API 不符',
+  adapterRefused: '适配文件有错误',
 
   searchResources: '搜索资源',
   searchResults: '搜索结果',
@@ -45,6 +45,8 @@ export const zhCN: Dictionary = {
 
   leftOut: (count) => `${count.toLocaleString('zh-CN')} 个操作没有放进后台`,
   leftOutHint: '原因如下。了解这个 API 的人可以在适配文件里改变它。',
+  unusedRules: (count) => `适配文件有 ${count.toLocaleString('zh-CN')} 条规则在这份文档里找不到对应的内容`,
+  unusedRulesHint: '没有它们，后台照常工作。可能是文档的版本与适配文件所针对的不同，也可能是适配文件里的名字写错了。',
   showAll: (count) => `显示全部 ${count.toLocaleString('zh-CN')} 个`,
   reasons: {
     'method-outside-conventions': '这个方法不属于对资源的操作',
@@ -268,6 +270,7 @@ export const zhCN: Dictionary = {
 
   parametersNeeded: 'API 需要这些值',
   apply: '应用',
+  stillPreparing: 'API 正在准备这些内容',
   requestIncomplete: '请求没有完成',
   errors: {
     'address-elsewhere': (about) => `${about} 不是这个服务的地址，所以没有发送。`,
@@ -276,7 +279,9 @@ export const zhCN: Dictionary = {
     'list-missing': (about) => `文档说明响应中${about && `的“${about}”`}有一个列表，但实际没有。`,
     'next-page-elsewhere': (about) => `下一页位于 ${about}，不是这个 API 自己的地址，所以没有打开。`,
     redirected: () => 'API 重定向了请求，可能是这里已经迁移或改名。为避免带走你的凭据，没有跟随。',
-    unreachable: (about) => `无法连接 ${about}。可能是网络中断，也可能是 API 不允许来自本页面的请求。`,
+    'not-allowed-here': (about) => `本页面没有收到 ${about} 的响应。很可能是这个 API 不允许浏览器从其他网站发送这个请求，控制台可以通过自己的服务器转发它。也可能是网络或 API 中断。`,
+    'still-preparing': () => 'API 已接受请求，但列表还没有准备好。请稍后重试。',
+    unreachable: (about) => `无法连接 ${about}。可能是网络或服务器中断。`,
     unreadable: () => '响应不是可读取的 JSON。',
     unsendable: () => '无法构造请求。某个请求头或凭据中含有不能发送的字符。',
     'values-missing': (about) => `API 需要 ${about} 的值。`,

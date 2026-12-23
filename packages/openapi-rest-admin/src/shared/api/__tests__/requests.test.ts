@@ -91,7 +91,7 @@ describe('an adapter', () => {
     respond(new Response('', { status: 404, statusText: 'Not Found' }), new Response('{'));
     await expect(parse('/adapter.json')).rejects.toThrow('Failed to fetch the adapter /adapter.json: 404 Not Found');
     await expect(parse('/adapter.json')).rejects.toThrow('Failed to read the adapter /adapter.json');
-    await expect(parse({ version: 2 })).rejects.toThrow(/^The adapter does not fit:\nadapter#\/version/);
+    await expect(parse({ version: 2 })).rejects.toThrow(/^The adapter has mistakes:\nadapter#\/version/);
   });
 
   it('gives a record its page and counts its actions', async () => {

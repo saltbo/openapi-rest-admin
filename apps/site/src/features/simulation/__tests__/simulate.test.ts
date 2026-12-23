@@ -93,6 +93,18 @@ describe('the first records', () => {
     expect(body.map((record: { field: unknown }) => record.field).filter((value: unknown) => !isWithin(value))).toEqual([]);
   });
 
+  it('have nothing in some of the fields that may be null [spec: simulation/fields-that-may-be-null]', async () => {
+    const milestone = { nullable: true, oneOf: [{ type: 'string' }, { type: 'integer' }] };
+    const record = { ...book, properties: { ...book.properties, subtitle: { type: 'string', nullable: true }, milestone } };
+    const { call } = await open(collection('/books', { record }));
+
+    const { body } = await call('GET', '/books');
+    for (const field of ['subtitle', 'milestone']) expect(new Set(body.map((one: Record<string, unknown>) => one[field] === null))).toEqual(new Set([true, false]));
+    expect(body.every(({ id, title }: Record<string, unknown>) => id !== null && title !== null)).toBe(true);
+    const { body: changed } = await call('PATCH', `/books/${body[1].id}`, { title: 'Emma' });
+    expect(changed).toEqual({ ...body[1], title: 'Emma' });
+  });
+
   it('take a name for a moment only where a moment is allowed [spec: simulation/records-fit-the-document]', async () => {
     const properties = { ...book.properties, start: { type: 'integer', minimum: 0, maximum: 23 }, expires_at: { type: 'integer' }, updated_at: { type: 'string' }, ratio: { type: 'number', minimum: 0, maximum: 1 } };
     const { call } = await open(collection('/books', { record: { ...book, properties } }));

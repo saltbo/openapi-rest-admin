@@ -29,57 +29,274 @@
     "/apis/": "It lists the parts of the API for programs. The same parts are in this admin already.",
     "/apis/*/": "It lists the parts of the API for programs. The same parts are in this admin already."
   },
-  "defaults": { "identifier": ["metadata", "name"], "fields": { "order": ["metadata", "status", "spec"], "hide": ["apiVersion", "kind"] } },
+  "defaults": {
+    "identifier": ["metadata", "name"],
+    "fields": { "order": ["metadata", "status", "spec"], "hide": ["apiVersion", "kind"], "required": [["metadata", "name"]] }
+  },
   "resources": {
     "/api/v1/namespaces": { "actions": { "finalize": { "title": "Finalize" } } },
-    "/api/v1/namespaces/{namespace}/pods": { "actions": { "eviction": { "title": "Evict" } } },
+    "/api/v1/namespaces/{namespace}/pods": {
+      "actions": { "eviction": { "title": "Evict" } },
+      "fields": { "columns": [["status", "phase"], ["spec", "nodeName"], ["status", "podIP"], ["metadata", "creationTimestamp"]] }
+    },
     "/apis/apps/v1/namespaces/{namespace}/deployments": {
-      "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/deployments/{name}/scale", "title": "Scale" } }
+      "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/deployments/{name}/scale", "title": "Scale" } },
+      "fields": { "columns": [["spec", "replicas"], ["status", "readyReplicas"], ["status", "availableReplicas"], ["metadata", "creationTimestamp"]] }
     },
     "/apis/apps/v1/namespaces/{namespace}/statefulsets": {
       "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/statefulsets/{name}/scale", "title": "Scale" } },
-      "title": "Stateful sets"
+      "title": "Stateful sets",
+      "fields": { "columns": [["spec", "replicas"], ["status", "readyReplicas"], ["status", "availableReplicas"], ["metadata", "creationTimestamp"]] }
     },
     "/apis/apps/v1/namespaces/{namespace}/replicasets": {
       "actions": { "scale": { "operation": "PUT /apis/apps/v1/namespaces/{namespace}/replicasets/{name}/scale", "title": "Scale" } },
-      "title": "Replica sets"
+      "title": "Replica sets",
+      "fields": { "columns": [["spec", "replicas"], ["status", "readyReplicas"], ["status", "availableReplicas"], ["metadata", "creationTimestamp"]] }
     },
     "/api/v1/namespaces/{namespace}/replicationcontrollers": {
       "actions": { "scale": { "operation": "PUT /api/v1/namespaces/{namespace}/replicationcontrollers/{name}/scale", "title": "Scale" } },
-      "title": "Replication controllers"
+      "title": "Replication controllers",
+      "fields": { "columns": [["spec", "replicas"], ["status", "readyReplicas"], ["metadata", "creationTimestamp"]] }
     },
-    "/api/v1/namespaces/{namespace}/configmaps": { "fields": { "order": ["metadata", "data"] }, "title": "Config maps" },
-    "/api/v1/namespaces/{namespace}/secrets": { "fields": { "order": ["metadata", "type", "data"] } },
+    "/api/v1/namespaces/{namespace}/configmaps": {
+      "fields": { "order": ["metadata", "data"], "columns": ["immutable", ["metadata", "creationTimestamp"]] },
+      "title": "Config maps"
+    },
+    "/api/v1/namespaces/{namespace}/secrets": { "fields": { "order": ["metadata", "type", "data"], "columns": ["type", ["metadata", "creationTimestamp"]] } },
     "/api/v1/namespaces/{namespace}/serviceaccounts": { "actions": { "token": { "title": "Create token" } }, "title": "Service accounts" },
-    "/api/v1/configmaps": { "title": "Config maps in all namespaces", "fields": { "order": ["metadata", "data"] } },
+    "/api/v1/configmaps": {
+      "title": "Config maps in all namespaces",
+      "fields": { "order": ["metadata", "data"], "columns": [["metadata", "namespace"], "immutable", ["metadata", "creationTimestamp"]] }
+    },
     "/api/v1/events": {
       "title": "Events in all namespaces",
-      "fields": { "order": ["type", "reason", "message", "involvedObject", "count", "lastTimestamp", "metadata"] }
+      "fields": {
+        "order": ["type", "reason", "message", "involvedObject", "count", "lastTimestamp", "metadata"],
+        "columns": [["metadata", "namespace"], "type", "reason", "message", ["involvedObject", "kind"], ["involvedObject", "name"], "count", "lastTimestamp"]
+      }
     },
     "/api/v1/namespaces/{namespace}/events": {
-      "fields": { "order": ["type", "reason", "message", "involvedObject", "count", "lastTimestamp", "metadata"] }
+      "fields": {
+        "order": ["type", "reason", "message", "involvedObject", "count", "lastTimestamp", "metadata"],
+        "columns": ["type", "reason", "message", ["involvedObject", "kind"], ["involvedObject", "name"], "count", "lastTimestamp"]
+      }
     },
-    "/api/v1/persistentvolumeclaims": { "title": "Persistent volume claims in all namespaces" },
-    "/api/v1/namespaces/{namespace}/persistentvolumeclaims": { "title": "Persistent volume claims" },
-    "/api/v1/pods": { "title": "Pods in all namespaces" },
-    "/api/v1/secrets": { "title": "Secrets in all namespaces", "fields": { "order": ["metadata", "type", "data"] } },
-    "/api/v1/serviceaccounts": { "title": "Service accounts in all namespaces" },
-    "/api/v1/services": { "title": "Services in all namespaces", "fields": { "order": ["metadata", "spec", "status"] } },
-    "/api/v1/namespaces/{namespace}/services": { "fields": { "order": ["metadata", "spec", "status"] } },
-    "/apis/apps/v1/deployments": { "title": "Deployments in all namespaces" },
-    "/apis/apps/v1/statefulsets": { "title": "Stateful sets in all namespaces" },
-    "/apis/apps/v1/daemonsets": { "title": "Daemon sets in all namespaces" },
-    "/apis/apps/v1/namespaces/{namespace}/daemonsets": { "title": "Daemon sets" },
-    "/apis/apps/v1/replicasets": { "title": "Replica sets in all namespaces" },
-    "/apis/batch/v1/jobs": { "title": "Jobs in all namespaces" },
-    "/apis/batch/v1/cronjobs": { "title": "Cron jobs in all namespaces" },
-    "/apis/batch/v1/namespaces/{namespace}/cronjobs": { "title": "Cron jobs" },
-    "/apis/networking.k8s.io/v1/ingresses": { "title": "Ingresses in all namespaces" },
-    "/api/v1/replicationcontrollers": { "title": "Replication controllers in all namespaces" },
-    "/api/v1/persistentvolumes": { "title": "Persistent volumes" },
+    "/api/v1/persistentvolumeclaims": {
+      "title": "Persistent volume claims in all namespaces",
+      "fields": {
+        "columns": [["metadata", "namespace"], ["status", "phase"], ["spec", "storageClassName"], ["spec", "volumeName"], ["metadata", "creationTimestamp"]]
+      }
+    },
+    "/api/v1/namespaces/{namespace}/persistentvolumeclaims": {
+      "title": "Persistent volume claims",
+      "fields": { "columns": [["status", "phase"], ["spec", "storageClassName"], ["spec", "volumeName"], ["metadata", "creationTimestamp"]] }
+    },
+    "/api/v1/pods": {
+      "title": "Pods in all namespaces",
+      "fields": { "columns": [["metadata", "namespace"], ["status", "phase"], ["spec", "nodeName"], ["status", "podIP"], ["metadata", "creationTimestamp"]] }
+    },
+    "/api/v1/secrets": {
+      "title": "Secrets in all namespaces",
+      "fields": { "order": ["metadata", "type", "data"], "columns": [["metadata", "namespace"], "type", ["metadata", "creationTimestamp"]] }
+    },
+    "/api/v1/serviceaccounts": {
+      "title": "Service accounts in all namespaces",
+      "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] }
+    },
+    "/api/v1/services": {
+      "title": "Services in all namespaces",
+      "fields": {
+        "order": ["metadata", "spec", "status"],
+        "columns": [["metadata", "namespace"], ["spec", "type"], ["spec", "clusterIP"], ["metadata", "creationTimestamp"]]
+      }
+    },
+    "/api/v1/namespaces/{namespace}/services": {
+      "fields": { "order": ["metadata", "spec", "status"], "columns": [["spec", "type"], ["spec", "clusterIP"], ["metadata", "creationTimestamp"]] }
+    },
+    "/apis/apps/v1/deployments": {
+      "title": "Deployments in all namespaces",
+      "fields": {
+        "columns": [
+          ["metadata", "namespace"],
+          ["spec", "replicas"],
+          ["status", "readyReplicas"],
+          ["status", "availableReplicas"],
+          ["metadata", "creationTimestamp"]
+        ]
+      }
+    },
+    "/apis/apps/v1/statefulsets": {
+      "title": "Stateful sets in all namespaces",
+      "fields": {
+        "columns": [
+          ["metadata", "namespace"],
+          ["spec", "replicas"],
+          ["status", "readyReplicas"],
+          ["status", "availableReplicas"],
+          ["metadata", "creationTimestamp"]
+        ]
+      }
+    },
+    "/apis/apps/v1/daemonsets": {
+      "title": "Daemon sets in all namespaces",
+      "fields": {
+        "columns": [
+          ["metadata", "namespace"],
+          ["status", "desiredNumberScheduled"],
+          ["status", "numberReady"],
+          ["status", "numberAvailable"],
+          ["metadata", "creationTimestamp"]
+        ]
+      }
+    },
+    "/apis/apps/v1/namespaces/{namespace}/daemonsets": {
+      "title": "Daemon sets",
+      "fields": {
+        "columns": [["status", "desiredNumberScheduled"], ["status", "numberReady"], ["status", "numberAvailable"], ["metadata", "creationTimestamp"]]
+      }
+    },
+    "/apis/apps/v1/replicasets": {
+      "title": "Replica sets in all namespaces",
+      "fields": {
+        "columns": [
+          ["metadata", "namespace"],
+          ["spec", "replicas"],
+          ["status", "readyReplicas"],
+          ["status", "availableReplicas"],
+          ["metadata", "creationTimestamp"]
+        ]
+      }
+    },
+    "/apis/batch/v1/jobs": {
+      "title": "Jobs in all namespaces",
+      "fields": {
+        "columns": [
+          ["metadata", "namespace"],
+          ["spec", "completions"],
+          ["status", "active"],
+          ["status", "succeeded"],
+          ["status", "failed"],
+          ["metadata", "creationTimestamp"]
+        ]
+      }
+    },
+    "/apis/batch/v1/cronjobs": {
+      "title": "Cron jobs in all namespaces",
+      "fields": {
+        "columns": [["metadata", "namespace"], ["spec", "schedule"], ["spec", "suspend"], ["status", "lastScheduleTime"], ["metadata", "creationTimestamp"]]
+      }
+    },
+    "/apis/batch/v1/namespaces/{namespace}/cronjobs": {
+      "title": "Cron jobs",
+      "fields": { "columns": [["spec", "schedule"], ["spec", "suspend"], ["status", "lastScheduleTime"], ["metadata", "creationTimestamp"]] }
+    },
+    "/apis/networking.k8s.io/v1/ingresses": {
+      "title": "Ingresses in all namespaces",
+      "fields": { "columns": [["metadata", "namespace"], ["spec", "ingressClassName"], ["metadata", "creationTimestamp"]] }
+    },
+    "/api/v1/replicationcontrollers": {
+      "title": "Replication controllers in all namespaces",
+      "fields": { "columns": [["metadata", "namespace"], ["spec", "replicas"], ["status", "readyReplicas"], ["metadata", "creationTimestamp"]] }
+    },
+    "/api/v1/persistentvolumes": {
+      "title": "Persistent volumes",
+      "fields": {
+        "columns": [
+          ["status", "phase"],
+          ["spec", "storageClassName"],
+          ["spec", "persistentVolumeReclaimPolicy"],
+          ["spec", "claimRef", "namespace"],
+          ["spec", "claimRef", "name"],
+          ["metadata", "creationTimestamp"]
+        ]
+      }
+    },
     "/apis/storage.k8s.io/v1/storageclasses": { "title": "Storage classes" },
     "/apis/apiextensions.k8s.io/v1/customresourcedefinitions": { "title": "Custom resource definitions" },
     "/apis/rbac.authorization.k8s.io/v1/clusterroles": { "title": "Cluster roles" },
-    "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings": { "title": "Cluster role bindings" }
+    "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings": { "title": "Cluster role bindings" },
+    "/api/v1/nodes": {
+      "fields": {
+        "columns": [
+          ["status", "nodeInfo", "kubeletVersion"],
+          ["status", "nodeInfo", "osImage"],
+          ["status", "nodeInfo", "architecture"],
+          ["spec", "unschedulable"],
+          ["metadata", "creationTimestamp"]
+        ]
+      }
+    },
+    "/api/v1/endpoints": { "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] } },
+    "/api/v1/limitranges": { "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] } },
+    "/api/v1/podtemplates": { "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] } },
+    "/api/v1/resourcequotas": { "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] } },
+    "/apis/apps/v1/controllerrevisions": { "fields": { "columns": [["metadata", "namespace"], "revision", ["metadata", "creationTimestamp"]] } },
+    "/apis/batch/v1/namespaces/{namespace}/jobs": {
+      "fields": { "columns": [["spec", "completions"], ["status", "active"], ["status", "succeeded"], ["status", "failed"], ["metadata", "creationTimestamp"]] }
+    },
+    "/apis/autoscaling/v2/horizontalpodautoscalers": {
+      "fields": {
+        "columns": [
+          ["metadata", "namespace"],
+          ["spec", "scaleTargetRef", "kind"],
+          ["spec", "scaleTargetRef", "name"],
+          ["spec", "minReplicas"],
+          ["spec", "maxReplicas"],
+          ["status", "currentReplicas"],
+          ["metadata", "creationTimestamp"]
+        ]
+      }
+    },
+    "/apis/autoscaling/v2/namespaces/{namespace}/horizontalpodautoscalers": {
+      "fields": {
+        "columns": [
+          ["spec", "scaleTargetRef", "kind"],
+          ["spec", "scaleTargetRef", "name"],
+          ["spec", "minReplicas"],
+          ["spec", "maxReplicas"],
+          ["status", "currentReplicas"],
+          ["metadata", "creationTimestamp"]
+        ]
+      }
+    },
+    "/apis/networking.k8s.io/v1/namespaces/{namespace}/ingresses": {
+      "fields": { "columns": [["spec", "ingressClassName"], ["metadata", "creationTimestamp"]] }
+    },
+    "/apis/policy/v1/poddisruptionbudgets": {
+      "fields": {
+        "columns": [
+          ["metadata", "namespace"],
+          ["status", "desiredHealthy"],
+          ["status", "currentHealthy"],
+          ["status", "disruptionsAllowed"],
+          ["metadata", "creationTimestamp"]
+        ]
+      }
+    },
+    "/apis/policy/v1/namespaces/{namespace}/poddisruptionbudgets": {
+      "fields": { "columns": [["status", "desiredHealthy"], ["status", "currentHealthy"], ["status", "disruptionsAllowed"], ["metadata", "creationTimestamp"]] }
+    },
+    "/apis/coordination.k8s.io/v1/leases": { "fields": { "columns": [["metadata", "namespace"], ["spec", "holderIdentity"], ["spec", "renewTime"]] } },
+    "/apis/coordination.k8s.io/v1/namespaces/{namespace}/leases": { "fields": { "columns": [["spec", "holderIdentity"], ["spec", "renewTime"]] } },
+    "/apis/events.k8s.io/v1/events": {
+      "fields": { "columns": [["metadata", "namespace"], "type", "reason", "note", ["regarding", "kind"], ["regarding", "name"], "eventTime"] }
+    },
+    "/apis/events.k8s.io/v1/namespaces/{namespace}/events": {
+      "fields": { "columns": ["type", "reason", "note", ["regarding", "kind"], ["regarding", "name"], "eventTime"] }
+    },
+    "/apis/certificates.k8s.io/v1/podcertificaterequests": { "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] } },
+    "/apis/discovery.k8s.io/v1/endpointslices": { "fields": { "columns": [["metadata", "namespace"], "addressType", ["metadata", "creationTimestamp"]] } },
+    "/apis/networking.k8s.io/v1/networkpolicies": { "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] } },
+    "/apis/rbac.authorization.k8s.io/v1/rolebindings": { "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] } },
+    "/apis/rbac.authorization.k8s.io/v1/roles": { "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] } },
+    "/apis/resource.k8s.io/v1/resourceclaims": { "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] } },
+    "/apis/resource.k8s.io/v1/resourceclaimtemplates": { "fields": { "columns": [["metadata", "namespace"], ["metadata", "creationTimestamp"]] } },
+    "/apis/storage.k8s.io/v1/csistoragecapacities": {
+      "fields": { "columns": [["metadata", "namespace"], "storageClassName", "capacity", ["metadata", "creationTimestamp"]] }
+    },
+    "/api/v1/namespaces/{namespace}/replicationcontrollers/{name}/scale": { "fields": { "order": ["spec", "status", "metadata"] } },
+    "/apis/apps/v1/namespaces/{namespace}/deployments/{name}/scale": { "fields": { "order": ["spec", "status", "metadata"] } },
+    "/apis/apps/v1/namespaces/{namespace}/replicasets/{name}/scale": { "fields": { "order": ["spec", "status", "metadata"] } },
+    "/apis/apps/v1/namespaces/{namespace}/statefulsets/{name}/scale": { "fields": { "order": ["spec", "status", "metadata"] } }
   }
 }

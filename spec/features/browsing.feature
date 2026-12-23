@@ -87,3 +87,15 @@ Feature: Browsing
     When a person goes from an account to its calls
     Then the calls of that account are asked for
     And the way back names the account and leads to it
+
+  @browsing/telling-values-inside-objects @unit
+  Scenario: Records with hardly any plain value show the telling ones inside their objects
+    Given records that hold their names, states, and times inside objects
+    When a person opens the list
+    Then the table shows them beside the identifier
+
+  @browsing/times-as-times @unit
+  Scenario: A moment that is counted in seconds is shown as a time
+    Given a field that its document describes as a Unix time, in any spelling
+    When a person sees its value
+    Then it is a date with a time

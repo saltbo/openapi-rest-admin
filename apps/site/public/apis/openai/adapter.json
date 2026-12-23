@@ -2,6 +2,10 @@
   "$schema": "https://cdn.jsdelivr.net/npm/openapi-rest-admin/adapter.schema.json",
   "version": 1,
   "first": ["/organization/projects", "/files", "/batches", "/vector_stores", "/models", "/organization/users"],
+  "headers": {
+    "/agents*": { "OpenAI-Beta": "agents=v1" },
+    "/vaults*": { "OpenAI-Beta": "agents=v1" }
+  },
   "defaults": {
     "postToRecord": "update",
     "identifier": "id",
@@ -44,6 +48,7 @@
     "/evals*": "The Evals API shut down on November 30, 2026. The document points to Promptfoo instead.",
     "/fine_tuning/*": "Self-serve fine-tuning shut down on December 15, 2026. Models that were tuned before are still in the list of models.",
     "/completions": "The models of this endpoint shut down on September 28, 2026. The document points to Responses instead.",
-    "/images/variations": "Image variations were retired on May 12, 2026. The document points to image edits instead."
+    "/images/variations": "Image variations were retired on May 12, 2026. The document points to image edits instead.",
+    "/videos*": "The Videos API shut down on September 24, 2026, and the vendor names no replacement."
   }
 }

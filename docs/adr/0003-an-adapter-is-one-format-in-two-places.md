@@ -15,7 +15,7 @@ The [adapter](../ADAPTERS.md) is one structure with a version. In a document, it
 - **Operations are named by method and address.** `operationId` is optional, and third-party documents leave it out or repeat it.
 - **Rules feed the inference instead of patching its result.** A resource declared by its list still gets its other operations, its parent, and its children from the conventions, so an adapter holds only the differences.
 - **A rule for one resource wins over a rule for all of them, wherever each is written.** The author of the document knows its exceptions, and a general rule from outside should not undo them.
-- **A rule that fits nothing is an error.** The admin refuses to start and lists every mistake. Running with the rest would hide that the API or the adapter has changed.
+- **A rule that finds nothing is not used, and the admin says so.** [ADR 0013](0013-a-rule-that-finds-nothing-is-not-used.md) holds the reasons and what is refused.
 
 OpenAPI Overlay was considered for the separate file. It edits the document, so each rule would be an edit of `x-admin-` members at a JSONPath, and a mistake would be reported against the edited document instead of the file that holds it.
 
@@ -24,5 +24,4 @@ Code is accepted only from the page that embeds the admin, as functions. An adap
 ## Consequences
 
 - Adding a member keeps the version. Removing one or changing its meaning raises it.
-- When a third party removes an operation that an adapter names, the admin stops until the adapter is corrected.
-- A parameter or a field that the document does not declare cannot be named in an adapter. The hooks cover such an API.
+- A parameter or a field that the document does not declare cannot be named in an adapter, apart from a fixed header. The hooks cover such an API.

@@ -1,7 +1,7 @@
 import type { FieldPlace } from '../../../../adapter.d.ts';
-import type { AdapterRules, Declaration } from './AdapterRules';
+import { type AdapterRules, type Declaration, namesOf } from './AdapterRules';
 import { type Address, baseKeyOf, collectionKeyOf, endsInParameter, nounOf, parseAddress, recordParametersOf, wordsOf } from './addresses';
-import { type Description, describeResource, namesOf, type Place, quoted, schemaAt, sourceAt } from './describeResource';
+import { type Description, describeResource, type Place, quoted, schemaAt, sourceAt } from './describeResource';
 import { identifyRecords } from './identifier';
 import { contentFormOf } from './contentForm';
 import { findList, findObject, isListOf, isObject, isPlainValue } from './listShape';
@@ -60,15 +60,25 @@ export class PlaceFinder {
 
   find(): void {
     for (const declaration of this.rules.declarations) if (declaration.saysHowToRead) this.placeDeclared(declaration);
+    this.placeFree();
+    const unread = this.rules.declarations.filter(({ address }) => !this.places.has(address.key));
+    if (unread.length === 0) return;
+    for (const declaration of unread) {
+      const { at, id, saysHowToRead, isIncomplete } = declaration;
+      if (!saysHowToRead && !isIncomplete) this.rules.skip(at, nothingReads(id));
+      this.rules.release(declaration);
+    }
+    this.placeFree();
+    for (const declaration of unread) if (this.places.has(declaration.address.key)) this.rules.restore(declaration);
+  }
+
+  private placeFree(): void {
     const free = this.located.filter(({ operation, address }) => this.reads.get(address.key) === operation && !this.places.has(address.key) && !this.rules.isNamed(operation) && !this.rules.isShortcut(operation) && !this.rules.hides(operation, address));
     const [atValue, atWord] = [free.filter(({ address }) => endsInParameter(address)), free.filter(({ address }) => !endsInParameter(address))];
     for (const place of atWord) this.keep(place.address, this.readList({ id: place.operation.path, read: place.operation, address: place.address }));
     for (const place of atWord) if (!this.places.has(place.address.key)) this.placeObject(place);
     for (const place of atValue) this.placeAddressed(place);
     for (const place of free) this.placeContent(place);
-    for (const { at, id, address, saysHowToRead } of this.rules.declarations) {
-      if (!saysHowToRead && !this.places.has(address.key)) this.rules.report(at, nothingReads(id));
-    }
   }
 
   readsRecord(key: string): boolean {
@@ -98,7 +108,7 @@ export class PlaceFinder {
   }
 
   private placeDeclared(declaration: Declaration): void {
-    const { id, at, address, list, named, settings } = declaration;
+    const { id, at, address, list, named, settings, isIncomplete } = declaration;
     const listed = list && this.readList({ id, read: list, address, declaration });
     if (listed && !('reason' in listed)) return void this.places.set(address.key, listed);
     const isOnlyList = settings.operations.list?.value !== null && (named.list !== undefined || settings.listAt !== undefined);
@@ -107,7 +117,7 @@ export class PlaceFinder {
       this.places.set(address.key, opened);
       if (listed) this.refusals.set(address.key, { reason: 'list-unclear', message: listed.message });
     }
-    else this.rules.report(at, listed?.message ?? nothingReads(id));
+    else if (!isIncomplete) this.rules.skip(at, listed?.message ?? nothingReads(id));
   }
 
   private openDeclared(declaration: Declaration): Place | undefined {
@@ -168,7 +178,8 @@ export class PlaceFinder {
     const answer = list.response!.schema;
     const parameter = this.recordParameterOf(address, declaration);
     const isKnownAsList = this.addressed.has(address.key) || (declaration !== undefined && parameter !== undefined) || readPagination(reader, list).style !== 'none';
-    const declared = rules.choose(rules.settingsOf(id).listAt, rules.defaults.listAt, (place) => listAtPlace(reader, answer, place));
+    const own = rules.settingsOf(id).listAt;
+    const declared = own && response.type === 'array' ? { found: true as const, at: namesOf(own.value), record: response.items as SchemaSource } : rules.choose(own, rules.defaults.listAt, (place) => listAtPlace(reader, answer, place));
     const shape = declared ?? findList(reader, answer, name, isKnownAsList);
     if (!shape.found) return shape;
     const isSetting = declared === undefined && shape.at.length > 0 && isPlainValue(reader.readRecord(shape.record)) && this.changesFields(address, shape.at.at(-1)!);

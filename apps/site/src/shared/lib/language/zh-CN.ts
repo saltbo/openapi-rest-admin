@@ -100,7 +100,7 @@ export const zhCN: Dictionary = {
     adapterHasSecret: (name) => `适配文件给“${name}”设置了值，它像是凭据，请删除。`,
     tooLarge: '文件太大，无法放进链接。请把文档放到一个可访问的地址，再从那里打开。',
     notADocument: (detail) => `这不是可用的 OpenAPI 文档。${detail}`,
-    adapterMisfit: (detail) => `适配文件与这份文档不符。\n${detail}`,
+    adapterMisfit: (detail) => `适配文件无法使用。\n${detail}`,
     documentMissing: '请输入地址或选择文件。',
   },
 

@@ -72,6 +72,7 @@ export interface ApiOperation {
   requestBody?: ApiRequestBody;
   response?: ApiBody & { status: string; readonly content: Schema };
   answersWith?: 'nothing' | 'redirect';
+  headers?: Record<string, string>;
   servers?: ApiServer[];
   security?: string[][];
 }
@@ -153,6 +154,8 @@ export interface Resource {
   recordAddress: string | null;
   fields: RecordField[];
   hiddenFields: string[];
+  columns?: string[][];
+  requiredFields?: string[][];
   readonly schema: Schema;
   identifier: Identifier;
   listAt: string[];
@@ -186,4 +189,5 @@ export interface ResourceMap {
   resources: Resource[];
   groups: ActionGroup[];
   unassigned: UnassignedOperation[];
+  unusedRules: DocumentProblem[];
 }

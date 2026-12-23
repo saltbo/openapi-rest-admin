@@ -81,9 +81,9 @@ x-admin-resources:
 | `operations` | Which operation does `list`, `create`, `read`, `replace`, `update`, and `delete`. A value is `"GET /pet/findByStatus"`, or an object with `operation`, `query`, or both. `null` says that the resource has no such operation. A resource with `"list": null` opens its records by their identifier. Without a list, a `read` whose address asks for no value beyond those of the resource makes it a single object. |
 | `actions` | What else can be done, by name: an `operation`, and optionally a `title`, a `query`, and `reachesAll`. The actions named here come first, in the order written, and the admin shows the first ones as buttons. An action acts on one record when its address asks for the record, and a form asks for any further values of the address. `reachesAll` says whether it replaces or deletes a whole list, which the admin confirms by the name of the list. Without an `operation`, a rule changes an action that the [conventions](../spec/README.md#conventions) give, and `null` removes it. Such an action is named by the last word of its address, or by its method in lower case when the address ends at the resource. Where two would share a name, each is its method and the rest of its address, as in `PUT {id}/photo`. |
 | `identifier` | The field whose value stands for the record in its address. |
-| `listAt`, `recordAt` | Where the records are in the response of the list, and where the record is in the response that reads one. |
+| `listAt`, `recordAt` | Where the records are in the response of the list, and where the record is in the response that reads one. A `listAt` for one resource also holds where the document describes the list without the object around it. |
 | `pagination` | A `style` of `page`, `offset`, `cursor`, or `none`, the query `parameter` that turns the page, the `sizeParameter`, and where the total (`totalAt`) and the next cursor (`nextAt`) are. |
-| `fields` | The fields that come first (`order`), and the fields that are not shown (`hide`). A hidden field is absent from forms as well, so hiding one that the API requires makes creating a record fail. |
+| `fields` | The fields that come first (`order`), the fields that are not shown (`hide`), the [columns](#columns-inside-objects) of the list (`columns`), and the fields that a new record cannot do without although the document calls them optional (`required`). A hidden field is absent from forms as well, so hiding one that the API requires makes creating a record fail. |
 | `hidden` | Leaves the resource out of the admin. The value is the reason, which the admin shows beside the operations it leaves out. |
 
 An operation is named by its method and its address, spelled as in the document. An operation belongs to one resource. A field or a place in a response is a name, such as `"data"`, or the names on the way to it, such as `["result", "items"]`. An empty array is the whole response.
@@ -91,6 +91,27 @@ An operation is named by its method and its address, spelled as in the document.
 `query` holds values that are sent when no other value is chosen. What a person fills in or searches for wins over them, and so do the page and its size. They win over the default that the document gives a parameter.
 
 With `pagination`, `nextAt` says where the next page is, and `totalAt` says whether a list by number or offset has one, so a `Link` header in the response does not count. In every other case such a header still leads to the next page. A list by `cursor` with neither `nextAt` nor such a header goes on after its last record, as long as the total or a response such as `has_more` says that there is more. The cursor is then the `identifier` of that record, or its `id` when no identifier is recognized. When the admin cannot tell where a list goes on, it offers no next page and says what is missing. A response that says it has no more, as in `has_more`, ends a list without a total. Without a total, a list by number goes on for as long as its pages are full. Name the `sizeParameter` when the list has one, because without it the admin cannot tell that a page is not full. `none` turns paging off, unless `nextAt` names the address of the next page.
+
+### Columns inside objects
+
+A list shows the plain fields of its records. Where the telling values are inside objects, `columns` names them, and the list shows the identifier and these columns alone. The pods of Kubernetes hold almost everything that way, and the API refuses a new one without a name:
+
+```json kubernetes
+{
+  "version": 1,
+  "resources": {
+    "/api/v1/namespaces/{namespace}/pods": {
+      "identifier": ["metadata", "name"],
+      "fields": {
+        "columns": [["status", "phase"], ["spec", "nodeName"], ["metadata", "creationTimestamp"]],
+        "required": [["metadata", "name"]]
+      }
+    }
+  }
+}
+```
+
+Without `columns`, records with hardly any plain field show the names, states, and creation times that are directly inside their objects.
 
 ## Rules for every resource
 
@@ -125,6 +146,16 @@ A resource that belongs to a record, such as the DNS records of a zone, is found
 
 The admin lists these operations with the others that it leaves out, under the reason you give, so write it for the person who looks for one of them. To leave out one resource with everything it does, use `hidden`.
 
+## Headers that the document leaves out
+
+`headers` gives fixed headers to the operations at the addresses that match a pattern, written as in `leaveOut`. OpenAI answers the requests to its agents only when they name the version of that API, which its document does not mention:
+
+```json openai
+{ "version": 1, "headers": { "/agents*": { "OpenAI-Beta": "agents=v1" } } }
+```
+
+Everyone who can read an adapter can read these values, so a header that carries a credential is refused. `securitySchemes` lets each person enter it instead. `Accept` and `Content-Type` are refused too, because the admin sets them from the document.
+
 ## Credentials
 
 `securitySchemes` corrects the ways to authenticate that a document declares. A scheme is written as OpenAPI writes it, of the type `http` with `basic` or `bearer`, or `apiKey`. Under a name the document uses it replaces that one, under another it is added, and `null` leaves one out:
@@ -149,19 +180,21 @@ Kubernetes declares its token as a header, for which a person would have to type
 4. A default, in the document.
 5. The conventions.
 
-This is decided for each setting. `first`, `title`, `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, `fields.order`, and `fields.hide` are each one setting, and so is every security scheme, every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
+This is decided for each setting. `first`, `title`, `identifier`, `listAt`, `recordAt`, `pagination`, `hidden`, `postToRecord`, and each member of `fields` are one setting, and so is every header of a pattern, every security scheme, every operation, every action, and every default query value. The query values of an operation are added to the default ones and win over them by name.
 
 ## When an adapter does not fit
 
-The admin does not start with an adapter that names something the document does not have, or with a default that fits no resource. It shows every mistake with its place, written as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), in which `~1` stands for `/`:
+An API gains and loses addresses and fields from one version to the next. A rule that names something this document does not have is not used, and neither is a default that fits no resource. Every other rule holds, and the admin opens. Its first page lists the rules that are not used, each with its place, written as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), in which `~1` stands for `/`:
 
 ```
 adapter#/resources/~1pet/operations/replace: The document has no operation "PUT /pets".
 ```
 
-`document#` in place of `adapter#` means the `x-admin-` members of the document. An editor that understands `$schema` finds mistakes of form while you write.
+A typing error in an address shows there as well, so look at the first page after you change an adapter. [`readApi`](EMBEDDING.md#reading-a-document-without-the-interface) gives the same list as `unusedRules`, for a test that keeps an adapter and its document together.
 
-`version` is the version of this format. An admin refuses a version it does not know.
+An adapter with a mistake of its own is refused, and the admin shows every mistake with its place. That is a member or a value that the format does not have, or two rules that contradict each other, such as one operation given to two resources. An editor that understands `$schema` finds mistakes of form while you write.
+
+`document#` in place of `adapter#` means the `x-admin-` members of the document. `version` is the version of this format, and an admin refuses one it does not know.
 
 ## Changing requests and responses with code
 

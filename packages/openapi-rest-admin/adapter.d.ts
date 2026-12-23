@@ -52,8 +52,18 @@ export interface SharedRules {
   /** Where the record is in the response that reads one. */
   recordAt?: FieldPlace;
   pagination?: PaginationRule;
-  /** The fields that come first, and the fields that are not shown. */
-  fields?: { order?: string[]; hide?: string[] };
+  fields?: FieldRules;
+}
+
+export interface FieldRules {
+  /** The fields that come first. */
+  order?: string[];
+  /** The fields that are not shown. */
+  hide?: string[];
+  /** The columns of the table, after the one that identifies the record. A field inside an object is named by the way to it. */
+  columns?: FieldPlace[];
+  /** The fields that a new record needs, although the document does not say so. */
+  required?: FieldPlace[];
 }
 
 /** Rules for every resource they fit. */
@@ -97,6 +107,8 @@ export interface Adapter {
   first?: string[];
   /** The addresses whose operations the admin leaves out, each with the reason that a person is shown. In an address, * stands for any text, as in "/api/watch/*". */
   leaveOut?: Record<string, string>;
+  /** Headers that operations need and the document leaves out, by address, in which * stands for any text. Everyone who reads the adapter sees them, so a header that carries a credential is refused. */
+  headers?: Record<string, Record<string, string>>;
   defaults?: DefaultRules;
   /** Rules by the address of the resource. */
   resources?: Record<string, ResourceRules>;

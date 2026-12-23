@@ -15,6 +15,7 @@ const MOST_ITEMS = 20;
 
 const LINK = /^https?:\/\/\S+$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+$/;
+const UNIX_TIMES = ['unix-time', 'unixtime'];
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
 const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -173,7 +174,7 @@ function PlainValue({ value, schema }: { value: unknown; schema: Schema }) {
   if (isEmpty(value)) return <Nothing />;
   if (typeof value === 'boolean') return value ? t.yes : t.no;
   if (typeof value === 'number') {
-    if (schema.format === 'unix-time') return <Time value={new Date(value * 1000)} raw={String(value)} />;
+    if (UNIX_TIMES.includes(schema.format ?? '')) return <Time value={new Date(value * 1000)} raw={String(value)} />;
     return <span className="tabular-nums">{String(value)}</span>;
   }
   const text = String(value);

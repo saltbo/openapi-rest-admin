@@ -1,16 +1,22 @@
 import { useMemo, useRef, useState } from 'react';
-import { type ApiParameter, type Resource, type ResourceAction, type Schema, useApi } from '~/shared/api';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronRightIcon } from 'lucide-react';
+import { type ApiParameter, PathParamResolver, prepareRequest, type Resource, type ResourceAction, type Schema, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
+import { Button } from '~/shared/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
 import { Confirm } from '~/shared/ui/confirm';
 import { FieldGroup } from '~/shared/ui/field';
 import { Markdown } from '~/shared/ui/markdown';
 import { Panel } from '~/shared/ui/panel';
+import { Skeleton } from '~/shared/ui/skeleton';
 import { useToastManager } from '~/shared/ui/toast';
 import { type FieldText, isFieldEmpty, readFieldText, ValueField, writeFieldText } from '~/shared/ui/value-field';
 import { RequestError } from '~/features/connection';
 import { AnswerPanel, isEmptyAnswer } from './AnswerPanel';
 import { BodyForm } from './BodyForm';
 import { ConfirmAll } from './ConfirmAll';
+import { EditPanel } from './EditPanel';
 import { FormFooter } from './FormFooter';
 import { describeForm, describesNoFields } from './formSchema';
 import { LeaveGuard } from './LeaveGuard';
@@ -29,7 +35,40 @@ interface ActionPanelProps {
   onClose: () => void;
 }
 
-export function ActionPanel({ resource, action, page, record, name, onClose }: ActionPanelProps) {
+export function ActionPanel(props: ActionPanelProps) {
+  const { parser } = useApi();
+  const { operation, asks, reachesAll } = props.action;
+  const replaced = parser.getResources().find(({ kind, operations }) => kind === 'object' && operations.replace === operation);
+  if (replaced && asks.length === 0 && !reachesAll) return <ReplacePanel {...props} replaced={replaced} />;
+  return <RunPanel {...props} />;
+}
+
+function ReplacePanel({ resource, replaced, action, page, record, name, onClose }: ActionPanelProps & { replaced: Resource }) {
+  const t = useText();
+  const { client, version } = useApi();
+  const { path } = prepareRequest(resource, action, page, resource?.identifier.recognized ? record : undefined).options;
+  const address = PathParamResolver.buildPath(action.operation.path, path);
+  const title = t.runQuestion(action.title, name);
+  const current = useQuery({
+    queryKey: ['replaced', replaced.id, address, version],
+    gcTime: 0,
+    staleTime: Number.POSITIVE_INFINITY,
+    queryFn: async () => {
+      const { operation, options } = prepareRequest(replaced, 'read', address);
+      return ((await client.read(replaced, operation, options)) ?? {}) as Record<string, unknown>;
+    },
+  });
+  if (current.data) {
+    return <EditPanel resource={replaced} page={address} record={current.data} name={name} role="replace" title={title} query={action.query} onClose={onClose} />;
+  }
+  return (
+    <Panel title={title} description={action.operation.summary} isOpen onClose={onClose}>
+      {current.error ? <RequestError error={current.error} onRetry={() => void current.refetch()} /> : <Skeleton role="status" aria-label={t.loading} className="h-24" />}
+    </Panel>
+  );
+}
+
+function RunPanel({ resource, action, page, record, name, onClose }: ActionPanelProps) {
   const t = useText();
   const toasts = useToastManager();
   const { knownValues } = useApi();
@@ -46,6 +85,7 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
     ),
   );
   const [problems, setProblems] = useState<(string | undefined)[]>([]);
+  const [showsOptions, setShowsOptions] = useState(false);
   const run = useChange({ resource, page, record }, action, ({ body }, { body: sent }) => {
     hasChanges.current = false;
     toasts.add({ type: 'success', title: t.ran(title) });
@@ -93,9 +133,31 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
     Object.fromEntries(asked.flatMap(({ name: parameter, in: place, schema }, index) => (place === wanted && isReadable(schema, texts[index]) ? [[parameter, readFieldText(schema, texts[index])]] : [])));
   const addressed = { path: Object.fromEntries(Object.entries(given('path')).map(([parameter, value]) => [parameter, String(value)])), query: given('query') };
 
+  const isOption = ({ in: place, required }: ApiParameter) => place === 'query' && !required && !describesNoFields(form);
+  const inputs = (wanted: (parameter: ApiParameter) => boolean) =>
+    asked.flatMap((parameter, index) =>
+      wanted(parameter)
+        ? [
+            <ValueField
+              key={`${parameter.in} ${parameter.name}`}
+              {...parameter}
+              value={texts[index]}
+              problem={problems[index]}
+              onChange={(value) => {
+                hasChanges.current = true;
+                setTexts(texts.with(index, value));
+              }}
+            />,
+          ]
+        : [],
+    );
+  const needed = inputs((parameter) => !isOption(parameter));
+  const options = inputs(isOption);
+
   const submit = (body: unknown) => {
     const found = asked.map(({ name: parameter, required, schema }, index) => problemOf(texts[index], () => readFieldText(schema, texts[index]), required ? t.fillIn(parameter) : undefined, t.jsonInvalid));
     setProblems(found);
+    if (found.some((problem, index) => problem && isOption(asked[index]))) setShowsOptions(true);
     if (found.some(Boolean)) return;
     const { path, query } = addressed;
     for (const [parameter, value] of Object.entries(path)) knownValues.set(placeOf(parameter), value);
@@ -108,23 +170,19 @@ export function ActionPanel({ resource, action, page, record, name, onClose }: A
   return (
     <Panel title={question} description={operation.summary === title ? undefined : operation.summary} isOpen onClose={onClose}>
       <SendProblem error={run.error} onRetry={() => run.mutate(run.variables!)} />
-      {asked.length > 0 && (
-        <FieldGroup className="mb-6">
-          {asked.map((parameter, index) => (
-            <ValueField
-              key={`${parameter.in} ${parameter.name}`}
-              {...parameter}
-              value={texts[index]}
-              problem={problems[index]}
-              onChange={(value) => {
-                hasChanges.current = true;
-                setTexts(texts.with(index, value));
-              }}
-            />
-          ))}
-        </FieldGroup>
-      )}
+      {needed.length > 0 && <FieldGroup className="mb-6">{needed}</FieldGroup>}
       <BodyForm form={form} problem={run.error} onChange={() => (hasChanges.current = true)} onSubmit={submit}>
+        {options.length > 0 && (
+          <Collapsible open={showsOptions} onOpenChange={setShowsOptions} className="mt-6">
+            <CollapsibleTrigger render={<Button type="button" variant="ghost" className="group/trigger -ml-2.5 text-muted-foreground" />}>
+              <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
+              {t.options} ({options.length})
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <FieldGroup className="pt-3">{options}</FieldGroup>
+            </CollapsibleContent>
+          </Collapsible>
+        )}
         <RequestLine resource={resource} page={page} record={record} use={action} change={addressed} />
         <FormFooter submit={reachesAll ? t.goOn : t.run} isSending={run.isPending} onCancel={onClose} />
       </BodyForm>

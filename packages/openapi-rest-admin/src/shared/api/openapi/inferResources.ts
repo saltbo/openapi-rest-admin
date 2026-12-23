@@ -1,7 +1,7 @@
 import type { Adaptation } from './adapter';
-import { AdapterRules } from './AdapterRules';
+import { AdapterRules, namesOf } from './AdapterRules';
 import { type Address, baseKeyOf, collectionKeyOf, endsInParameter, parametersIn, parseAddress, recordParametersOf } from './addresses';
-import { namesOf, type Place, quoted, schemaAt } from './describeResource';
+import { type Place, quoted, schemaAt } from './describeResource';
 import { findRecord } from './listShape';
 import { isBareAddition, placeActions } from './placeActions';
 import { type Located, PlaceFinder } from './PlaceFinder';
@@ -16,6 +16,10 @@ type Outcome = Refusal | typeof UNCLAIMED | null;
 
 export function inferResources(operations: ApiOperation[], reader: SchemaReader, adaptation: Adaptation): ResourceMap {
   const rules = new AdapterRules(adaptation, operations);
+  for (const operation of operations) {
+    const headers = rules.headersOf(operation);
+    if (headers) operation.headers = headers;
+  }
   const leftOut = new Map(operations.flatMap((operation) => {
     const refusal = rules.leavesOut(operation);
     return refusal ? [[operation, refusal] as const] : [];
@@ -31,6 +35,8 @@ export function inferResources(operations: ApiOperation[], reader: SchemaReader,
   for (const { resource, address, record } of places) {
     resource.tags = [...new Set(Object.values(resource.operations).flatMap((operation) => operation.tags))];
     resource.query = rules.queriesOf(resource.id, resource.operations);
+    const required = requiredIn(resource, reader, rules);
+    if (required.length > 0) resource.requiredFields = required;
     if (resource.kind === 'records') resource.recordAddress = recordAddressOf(resource, address);
     if (resource.operations.list) resource.recordAt = placeOfRecord(resource, record, reader, rules);
   }
@@ -38,8 +44,8 @@ export function inferResources(operations: ApiOperation[], reader: SchemaReader,
   const order = new Map(operations.map((operation, index) => [operation, index]));
   const placeOf = ({ operations: { list, read } }: Resource) => order.get((list ?? read)!)!;
   const resources = rules.bringFirst(places.map(({ resource }) => resource).sort((a, b) => placeOf(a) - placeOf(b)));
-  rules.finish();
   return {
+    unusedRules: rules.finish(),
     resources,
     groups,
     unassigned: operations.flatMap((operation) => {
@@ -47,6 +53,11 @@ export function inferResources(operations: ApiOperation[], reader: SchemaReader,
       return refusal ? [{ operation, ...refusal }] : [];
     }),
   };
+}
+
+function requiredIn({ id, operations: { create } }: Resource, reader: SchemaReader, rules: AdapterRules): string[][] {
+  const taken = create?.requestBody?.schema;
+  return rules.choosePlaces(rules.settingsOf(id).fields.required, rules.defaults.fields.required, (place) => taken !== undefined && schemaAt(reader, taken, place) !== undefined);
 }
 
 function connect(all: Place[], places: Map<string, Place>): void {

@@ -88,3 +88,17 @@ Feature: Actions
     Given a list to which the API adds an entry at the address of that entry, without any content
     When a person opens the list
     Then they can add an entry by giving the value that names it
+
+  @actions/starts-with-what-is-there @unit
+  Scenario: An action that replaces something starts with what is there
+    Given an action that replaces a part of a record, which can also be read
+    When a person starts it
+    Then the form holds the current values
+    And after a change to one of them the others arrive as they were
+
+  @actions/seldom-needed-options @unit
+  Scenario: What an action seldom needs does not stand in front
+    Given an action with content, a required option, and options that are not required
+    When a person starts it
+    Then the required option and the content are shown
+    And the other options are closed below them, and are sent once they are filled in

@@ -1,7 +1,9 @@
 import type { RecordField, Resource, Schema } from '~/shared/api';
 
 const NAMING = ['displayname', 'name', 'title', 'label', 'subject', 'fullname', 'username', 'login', 'email'];
-const STATE = ['status', 'state', 'type', 'kind', 'enabled', 'active'];
+const STATE = ['status', 'state', 'phase', 'type', 'kind', 'enabled', 'active'];
+const CREATED = /^creat\w*(at|on|time|date|timestamp)?$/;
+const FEW_FIELDS = 2;
 const MOST_COLUMNS = 8;
 
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -10,20 +12,46 @@ export type Column = Pick<RecordField, 'schema'> & { name: string; at: string[] 
 
 export function columnsOf(resource: Resource, records: Record<string, unknown>[] = []): Column[] {
   const { identifier } = resource;
+  if (resource.columns) return chosenColumns(resource, resource.columns);
   const fields = resource.fields.length > 0 ? resource.fields : fieldsFoundIn(records);
   const isIdentifier = ({ name }: RecordField) => identifier.recognized && identifier.at.length === 1 && identifier.at[0] === name;
   const isOrdered = '0' in fields && 'x-order' in (resource.schema.properties?.[fields[0].name] ?? {});
   const rankOf = (field: RecordField) => {
     if (isIdentifier(field)) return 0;
-    if (NAMING.includes(plain(field.name))) return 1;
-    if (STATE.includes(plain(field.name))) return 2;
-    return field.required ? 3 : 4;
+    return telling(field.name) ?? (field.required ? 3 : 4);
   };
   const shown = fields.filter((field) => isIdentifier(field) || isSimple(field.schema));
   const ranked = isOrdered ? shown : shown.map((field) => [rankOf(field), field] as const).sort(([a], [b]) => a - b).map(([, field]) => field);
   const inside = identifierInside(resource);
-  const own = ranked.length > 0 || inside ? ranked : fields;
-  return [...(inside ? [inside] : []), ...own.map(({ name, schema }) => ({ name, schema, at: [name] }))].slice(0, MOST_COLUMNS);
+  const nested = ranked.length < FEW_FIELDS ? tellingInside(resource, inside) : [];
+  const own = ranked.length > 0 || inside || nested.length > 0 ? ranked : fields;
+  return [...(inside ? [inside] : []), ...own.map(({ name, schema }) => ({ name, schema, at: [name] })), ...nested].slice(0, MOST_COLUMNS);
+}
+
+function chosenColumns({ identifier, schema }: Resource, places: string[][]): Column[] {
+  const all = [...(identifier.recognized ? [identifier.at] : []), ...places];
+  return [...new Map(all.map((at) => [at.join('.'), columnAt(schema, at)])).values()];
+}
+
+function telling(name: string): number | undefined {
+  if (NAMING.includes(plain(name))) return 1;
+  return STATE.includes(plain(name)) ? 2 : undefined;
+}
+
+function tellingInside({ schema }: Resource, identifying?: Column): Column[] {
+  const groups = Object.entries(schema.properties ?? {}) as [string, Schema][];
+  const inside = groups.flatMap(([group, { properties = {} }]) =>
+    Object.entries(properties as Record<string, Schema>).flatMap(([name, field]) => {
+      const rank = telling(name) ?? (CREATED.test(plain(name)) ? 3 : undefined);
+      return rank !== undefined && isSimple(field) ? [{ rank, column: columnAt(schema, [group, name]) }] : [];
+    }),
+  );
+  return inside.sort((one, other) => one.rank - other.rank).flatMap(({ column }) => (column.name === identifying?.name ? [] : [column]));
+}
+
+function columnAt(record: Schema, at: string[]): Column {
+  const described = at.reduce<Schema | undefined>((node, field) => node?.properties?.[field] as Schema | undefined, record);
+  return { name: at.join('.'), schema: described ?? { type: 'string' }, at };
 }
 
 function fieldsFoundIn(records: Record<string, unknown>[]): RecordField[] {
@@ -37,10 +65,7 @@ function fieldsFoundIn(records: Record<string, unknown>[]): RecordField[] {
 export const isUndescribed = ({ kind, fields, valueField }: Resource) => kind === 'records' && fields.length === 0 && valueField === undefined;
 
 function identifierInside({ identifier, schema }: Resource): Column | undefined {
-  if (!identifier.recognized || identifier.at.length < 2) return undefined;
-  const { at } = identifier;
-  const described = at.reduce<Schema | undefined>((node, field) => node?.properties?.[field] as Schema | undefined, schema);
-  return { name: at.join('.'), schema: described ?? { type: 'string' }, at };
+  return identifier.recognized && identifier.at.length > 1 ? columnAt(schema, identifier.at) : undefined;
 }
 
 export function nameOf(resource: Resource, record: Record<string, unknown>): string | undefined {
