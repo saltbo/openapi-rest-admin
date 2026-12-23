@@ -38,9 +38,10 @@ it.each([
 ])('the adapter of %s also fits a version without some of the addresses [spec: adapters/rule-that-finds-nothing]', async (id, missing, named) => {
   const { paths, ...document } = JSON.parse(read(documentOf(id)));
   const older = { ...document, paths: Object.fromEntries(Object.entries(paths).filter(([path]) => !missing.test(path))) };
-  const [api, whole] = await Promise.all([older, { ...document, paths }].map((given) => readApi('https://site.example/openapi.json', { adapter: readAdapter(id), fetch: async () => Response.json(given) })));
+  const api = await readApi('https://site.example/openapi.json', { adapter: readAdapter(id), fetch: async () => Response.json(older) });
+  const { identifiers } = JSON.parse(readFileSync(new URL(`../../../../matrix/${id}.json`, import.meta.url), 'utf8'));
 
   expect(api.unusedRules.length).toBeGreaterThan(0);
   expect(api.unusedRules.filter(({ at }) => !named.test(at))).toEqual([]);
-  expect(api.resources.map((resource) => resource.id)).toEqual(whole.resources.map((resource) => resource.id).filter((path) => !missing.test(path)));
+  expect(api.resources.map((resource) => resource.id)).toEqual(Object.keys(identifiers).filter((path) => !missing.test(path)));
 });
