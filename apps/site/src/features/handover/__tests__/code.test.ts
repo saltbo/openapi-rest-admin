@@ -22,7 +22,7 @@ function optionsIn(page: string): Record<string, unknown> {
 
 describe('text of a document [spec: handover/text-stays-text]', () => {
   it('stays text in the embed code', () => {
-    const page = embedCode(handover, 'https://site.example');
+    const page = embedCode(handover);
 
     expect(optionsIn(page)).toEqual({ openapiDocUrl: handover.documentUrl, server: handover.server, siteTitle: awkward, adapter: handover.adapter });
     expect(page).toContain('<title>&lt;/script>');
@@ -37,14 +37,14 @@ describe('text of a document [spec: handover/text-stays-text]', () => {
   it('names a place to fill in when the document gives no address of the API', () => {
     const unknown = { ...handover, server: undefined };
 
-    expect(optionsIn(embedCode(unknown, 'https://site.example'))).toMatchObject({ server: UNKNOWN_SERVER });
+    expect(optionsIn(embedCode(unknown))).toMatchObject({ server: UNKNOWN_SERVER });
     expect(consoleConfiguration(unknown)).toContain(`server: ${UNKNOWN_SERVER}`);
   });
 
   it('leaves an uploaded document to the project', () => {
     const uploaded = { ...handover, documentUrl: undefined, adapter: undefined };
 
-    expect(optionsIn(embedCode(uploaded, 'https://site.example'))).toMatchObject({ openapiDocUrl: '/openapi.json' });
+    expect(optionsIn(embedCode(uploaded))).toMatchObject({ openapiDocUrl: '/openapi.json' });
     expect(consoleConfiguration(uploaded)).toContain('openapiDocUrl: /files/openapi.json');
   });
 });

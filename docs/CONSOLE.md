@@ -3,7 +3,7 @@
 The console gives the admins of several services in one place. It is an image with a server and one configuration file. [compose.yaml](../compose.yaml) runs it with the [example configuration](../example/console/console.yaml):
 
 ```bash
-docker compose up --build
+docker compose up
 ```
 
 The console is then at http://localhost:8080.

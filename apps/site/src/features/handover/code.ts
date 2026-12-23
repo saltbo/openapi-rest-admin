@@ -11,16 +11,15 @@ export interface Handover {
 
 export const UNKNOWN_SERVER = 'https://api.example.com';
 export const DOCUMENT_FILE = 'openapi.json';
-export const ADMIN_SCRIPT = '/openapi-rest-admin.js';
 
-const IMAGE = 'openapi-rest-admin-console';
-const REPOSITORY = 'https://github.com/saltbo/openapi-rest-admin.git';
+const ADMIN_SCRIPT = 'https://cdn.jsdelivr.net/npm/openapi-rest-admin@0.7.0/dist/assets/openapi-rest-admin.js';
+const IMAGE = 'ghcr.io/saltbo/openapi-rest-admin:0.7.0';
 
 const inScript = (value: unknown) => JSON.stringify(value, null, 2).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
 const inHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 const indent = (text: string, by: string) => text.replaceAll('\n', `\n${by}`);
 
-export function embedCode({ name, documentUrl, adapter, server = UNKNOWN_SERVER }: Handover, origin: string): string {
+export function embedCode({ name, documentUrl, adapter, server = UNKNOWN_SERVER }: Handover): string {
   const options = { openapiDocUrl: documentUrl ?? `/${DOCUMENT_FILE}`, server, siteTitle: name, ...(adapter && { adapter }) };
   return `<!DOCTYPE html>
 <html>
@@ -31,7 +30,7 @@ export function embedCode({ name, documentUrl, adapter, server = UNKNOWN_SERVER 
   </head>
   <body style="margin: 0">
     <div id="app"></div>
-    <script src="${origin}${ADMIN_SCRIPT}"></script>
+    <script src="${ADMIN_SCRIPT}"></script>
     <script>
       OpenAPIRestAdmin.createAdminInterface('#app', ${indent(inScript(options), '      ')});
     </script>
@@ -44,6 +43,5 @@ export function consoleConfiguration({ id, name, documentUrl, adapter, server = 
   return dump({ title: 'Console', services: [{ id, name, openapiDocUrl: documentUrl ?? `/files/${DOCUMENT_FILE}`, server, ...(adapter && { adapter }) }] }, { lineWidth: 160, noRefs: true });
 }
 
-export const consoleCommands = `docker build -t ${IMAGE} ${REPOSITORY}
-docker run --rm -p 8080:8080 -v "$PWD:/config:ro" ${IMAGE}
+export const consoleCommands = `docker run --rm -p 8080:8080 -v "$PWD:/config:ro" ${IMAGE}
 `;

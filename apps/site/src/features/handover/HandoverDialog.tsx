@@ -37,7 +37,7 @@ export function HandoverDialog({ handover, onClose }: { handover: Handover | Err
             <p>{t.embedHint}</p>
             {!documentUrl && <p>{t.fileBeside(DOCUMENT_FILE)}</p>}
             {!server && <p>{t.serverMissing(UNKNOWN_SERVER)}</p>}
-            <Copyable label="index.html" text={embedCode(handover, location.origin)} />
+            <Copyable label="index.html" text={embedCode(handover)} />
             <p className="text-muted-foreground">{t.corsHint}</p>
           </Way>
           <Way value="console">
