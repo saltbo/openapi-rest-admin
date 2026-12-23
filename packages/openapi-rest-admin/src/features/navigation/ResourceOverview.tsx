@@ -1,4 +1,5 @@
-import { ChevronRightIcon } from 'lucide-react';
+import { cn } from 'cn';
+import { ChevronRightIcon, EyeIcon, PencilIcon, PlusIcon, Rows3Icon, Trash2Icon } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { type ActionGroup, type DocumentProblem, hasList, recordParametersOf, type Resource, type UnassignedOperation, useApi } from '~/shared/api';
@@ -21,38 +22,35 @@ export function ResourceOverview() {
   const isLarge = groups.reduce((count, { entries }) => count + entries.length, 0) > MOST_OPEN_ENTRIES;
   const unassigned = parser.getUnassignedOperations();
   const unusedRules = parser.getUnusedRules();
+  const count = groups.reduce((sum, { entries, details }) => sum + entries.length + details.length, 0);
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col">
       {groups.length === 0 ? (
-        <Empty className="border">
+        <Empty className="py-16">
           <EmptyHeader>
-            <EmptyTitle>{t.noResources}</EmptyTitle>
+            <EmptyTitle className="text-base font-semibold">{t.noResources}</EmptyTitle>
             <EmptyDescription>{t.noResourcesHint}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="flex flex-col gap-8">
-          {alone.length > 0 && <Entries entries={alone.flatMap((group) => group.entries)} />}
-          {isLarge ? (
-            <div className="flex flex-col gap-1">
-              {others.map((group) => (
-                <Closed key={group.key} label={`${titleOfTag(group.tag) || t.other} (${group.entries.length + group.details.length + Number(group.actions !== undefined)})`}>
-                  <GroupContent group={group} />
-                </Closed>
-              ))}
-            </div>
-          ) : (
-            others.map((group) => (
-              <section key={group.key} aria-label={titleOfTag(group.tag) || t.other} className="flex flex-col gap-2">
-                {(group.tag || groups.length > 1) && <h2 className="font-medium text-muted-foreground">{titleOfTag(group.tag) || t.other}</h2>}
+        <>
+          <Legend count={count} />
+          <div className="gap-x-6 px-4 pt-4 @2xl/main:columns-2 @6xl/main:columns-3">
+            {alone.length > 0 && (
+              <Block>
+                <Entries entries={alone.flatMap((group) => group.entries)} />
+              </Block>
+            )}
+            {others.map((group) => (
+              <Block key={group.key} title={group.tag || groups.length > 1 ? titleOfTag(group.tag) || t.other : undefined} count={group.entries.length + group.details.length + Number(group.actions !== undefined)} isClosed={isLarge}>
                 <GroupContent group={group} />
-              </section>
-            ))
-          )}
-        </div>
+              </Block>
+            ))}
+          </div>
+        </>
       )}
       {(unassigned.length > 0 || unusedRules.length > 0) && (
-        <div className="flex flex-col items-start gap-1 border-t pt-4">
+        <div className="flex flex-col items-start gap-1 border-t px-4 py-3">
           {unassigned.length > 0 && <LeftOut operations={unassigned} />}
           {unusedRules.length > 0 && <UnusedRules rules={unusedRules} />}
         </div>
@@ -61,40 +59,107 @@ export function ResourceOverview() {
   );
 }
 
+const SHORT = 12;
+
+function Block({ title, count = 0, isClosed = false, children }: { title?: string; count?: number; isClosed?: boolean; children: ReactNode }) {
+  const heading = (
+    <>
+      <span className="min-w-0 truncate">{title}</span>
+      <span className="ml-auto font-normal text-muted-foreground tabular-nums">{count}</span>
+    </>
+  );
+  if (!title) return <div className="mb-5 break-inside-avoid border-t-2 border-foreground">{children}</div>;
+  if (isClosed) {
+    return (
+      <Collapsible className="mb-2 break-inside-avoid border-t-2 border-foreground">
+        <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger w-full justify-start px-1 font-semibold aria-expanded:bg-transparent" />}>
+          <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
+          {heading}
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pb-3">{children}</CollapsibleContent>
+      </Collapsible>
+    );
+  }
+  return (
+    <section aria-label={title} className={cn('mb-5 border-t-2 border-foreground', count <= SHORT && 'break-inside-avoid')}>
+      <h2 className="flex h-8 break-inside-avoid break-after-avoid items-center gap-2 px-1 font-semibold">{heading}</h2>
+      {children}
+    </section>
+  );
+}
+
 function GroupContent({ group: { entries, details, actions } }: { group: ResourceGroup }) {
   const t = useText();
   return (
     <>
       {entries.length > 0 && <Entries entries={entries} />}
-      {details.length > 0 && (
-        <Closed label={`${t.settingsAndDetails} (${details.length})`}>
-          <Entries entries={details} />
-        </Closed>
-      )}
       {actions && <ActionsLink group={actions} />}
+      {details.length > 0 && (
+        <Collapsible>
+          <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group/trigger w-full justify-start rounded-none border-t border-t-border px-1 text-sm font-normal text-muted-foreground aria-expanded:bg-transparent" />}>
+            <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
+            {t.settingsAndDetails} ({details.length})
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <Entries entries={details} />
+          </CollapsibleContent>
+        </Collapsible>
+      )}
     </>
   );
 }
 
-function Closed({ label, children }: { label: string; children: ReactNode }) {
+const ABILITIES = ['list', 'read', 'create', 'edit', 'delete'] as const;
+type Ability = (typeof ABILITIES)[number];
+
+const ICONS = { list: Rows3Icon, read: EyeIcon, create: PlusIcon, edit: PencilIcon, delete: Trash2Icon } satisfies Record<Ability, unknown>;
+
+function abilitiesOf({ operations }: Resource): Record<Ability, boolean> {
+  const { list, read, create, update, replace, delete: remove } = operations;
+  return { list: Boolean(list), read: Boolean(read), create: Boolean(create), edit: Boolean(update ?? replace), delete: Boolean(remove) };
+}
+
+function Legend({ count }: { count: number }) {
+  const t = useText();
   return (
-    <Collapsible>
-      <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger -ml-2.5 text-muted-foreground" />}>
-        <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
-        {label}
-      </CollapsibleTrigger>
-      <CollapsibleContent className="pl-5">
-        {children}
-      </CollapsibleContent>
-    </Collapsible>
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b px-4 py-2 text-xs text-muted-foreground">
+      <span className="tabular-nums">{t.resourceCount(count)}</span>
+      <ul aria-label={t.offers} className="ml-auto flex flex-wrap gap-x-4 gap-y-1">
+        {ABILITIES.map((ability) => {
+          const Icon = ICONS[ability];
+          return (
+            <li key={ability} className="flex items-center gap-1.5">
+              <Icon aria-hidden="true" className="size-3.5 text-foreground" />
+              {t.can[ability]}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
+function Abilities({ resource }: { resource: Resource }) {
+  const t = useText();
+  const offered = abilitiesOf(resource);
+  return (
+    <span className="ml-auto flex shrink-0 items-center gap-1.5">
+      <span className="sr-only">{ABILITIES.filter((ability) => offered[ability]).map((ability) => t.can[ability]).join(', ')}</span>
+      {ABILITIES.map((ability) => {
+        const Icon = ICONS[ability];
+        return offered[ability] ? <Icon key={ability} aria-hidden="true" className="size-3.5" /> : <span key={ability} aria-hidden="true" className="mx-1.5 h-px w-0.5 bg-input" />;
+      })}
+    </span>
+  );
+}
+
+const LINE = 'group/link flex min-h-8 min-w-0 items-center gap-3 border-t px-1 py-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:min-h-11';
+
 function Entries({ entries }: { entries: IndexedResource[] }) {
   return (
-    <ul className="grid gap-x-8 @3xl/admin:grid-cols-2">
+    <ul>
       {entries.map(({ resource, title }) => (
-        <li key={resource.id} className="border-b">
+        <li key={resource.id} className="break-inside-avoid">
           <ResourceLink resource={resource} title={title} />
         </li>
       ))}
@@ -114,13 +179,12 @@ function ResourceLink({ resource, title }: { resource: Resource; title: string }
         ? t.openedBy(recordParametersOf(resource.id, recordAddress!)[0])
         : children.length > 0 && t.relatedCount(children.length);
   return (
-    <Link
-      to={pageOf(resource.id)}
-      className="group/link flex min-w-0 flex-col gap-0.5 rounded-md py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
-    >
-      <span className="font-medium group-hover/link:text-primary">{title}</span>
-      <span className="font-mono text-xs wrap-anywhere text-muted-foreground">{resource.id}</span>
-      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+    <Link to={pageOf(resource.id)} title={resource.id} className={LINE}>
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+        <span className="font-medium wrap-anywhere">{title}</span>
+        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+      </span>
+      <Abilities resource={resource} />
     </Link>
   );
 }
@@ -129,8 +193,8 @@ function ActionsLink({ group }: { group: ActionGroup }) {
   const t = useText();
   const { groupPageOf } = useApi();
   return (
-    <Link to={groupPageOf(group.tag)} className="group/link flex min-w-0 flex-col gap-0.5 rounded-md py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring">
-      <span className="font-medium group-hover/link:text-primary">{t.actions}</span>
+    <Link to={groupPageOf(group.tag)} className={LINE}>
+      <span className="font-medium">{t.actions}</span>
       <span className="text-xs text-muted-foreground">{t.actionCount(group.actions.length)}</span>
     </Link>
   );
@@ -197,7 +261,7 @@ function ReasonGroup({ reason, operations }: { reason: string; operations: Unass
         ))}
       </ul>
       {shown.length < operations.length && (
-        <Button variant="link" className="px-0" onClick={() => setShowsAll(true)}>
+        <Button variant="link" className="follow px-0 text-foreground" onClick={() => setShowsAll(true)}>
           {t.showAll(operations.length)}
         </Button>
       )}

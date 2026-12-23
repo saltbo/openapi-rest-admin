@@ -79,7 +79,9 @@ export function CreatePanel({ resource, role = 'create', page, onClose }: Create
         onChange={() => (hasChanges.current = true)}
         onSubmit={(body) => create.mutate({ body: operation.requestBody ? (body ?? {}) : undefined })}
       >
-        <RequestLine resource={resource} page={page} use={role} />
+        <div className="pt-5 pb-4">
+          <RequestLine resource={resource} page={page} use={role} />
+        </div>
         <FormFooter submit={t.create} isSending={create.isPending} onCancel={close} />
       </BodyForm>
       <LeaveGuard hasChanges={hasChanges} />

@@ -21,7 +21,7 @@ export function Markdown({ text, className, id, followsPageLinks = false }: Mark
     <div
       id={id}
       className={cn(
-        'flex flex-col gap-2 wrap-anywhere [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_code]:font-mono [&_code]:text-xs [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-x-auto [&_td]:pr-4 [&_th]:pr-4 [&_th]:text-left [&_ul]:list-disc [&_ul]:pl-5',
+        'flex flex-col gap-2 wrap-anywhere [&_a]:underline [&_a]:decoration-follow [&_a]:decoration-[1.5px] [&_a]:underline-offset-3 [&_a]:hover:decoration-[3px] [&_code]:font-mono [&_code]:text-xs [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-x-auto [&_td]:pr-4 [&_th]:pr-4 [&_th]:text-left [&_ul]:list-disc [&_ul]:pl-5',
         className,
       )}
     >

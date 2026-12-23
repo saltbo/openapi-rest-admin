@@ -33,18 +33,17 @@ export function Filters({ name, label, hint, options, state, onChange }: Filters
   const applied = Object.entries(state.filters);
   if (!search && sorts.length === 0 && filters.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b px-4 py-1.5">
         {search && <SearchField label={t.searchIn(name)} value={state.search} onSearch={(text) => onChange({ search: text })} />}
         {filters.length > 0 && (
-          <Button variant="outline" onClick={() => setIsOpen(true)}>
+          <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
             <ListFilterIcon data-icon="inline-start" />
             {label ?? t.filter}
           </Button>
         )}
         {sorts.length > 0 && (
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" />}>
+            <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
               <ArrowUpDownIcon data-icon="inline-start" />
               {t.sort}
             </DropdownMenuTrigger>
@@ -63,17 +62,16 @@ export function Filters({ name, label, hint, options, state, onChange }: Filters
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-      </div>
       {applied.length > 0 && (
-        <ul className="flex flex-wrap items-center gap-2">
+        <ul className="flex min-w-0 flex-wrap items-center gap-1.5">
           {applied.map(([filter, values]) => (
-            <li key={filter} className="flex h-7 max-w-full items-center rounded-lg bg-accent pl-2.5 text-accent-foreground">
-              <span className="truncate">
+            <li key={filter} className="flex h-7 max-w-full items-center rounded-md border border-follow bg-accent pl-2 text-accent-foreground">
+              <span className="truncate font-medium">
                 {filter}: {values.join(', ')}
               </span>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon-xs"
                 aria-label={t.removeFilter(filter)}
                 onClick={() => onChange({ filters: Object.fromEntries(applied.filter(([other]) => other !== filter)) })}
               >
@@ -112,13 +110,13 @@ function SearchField({ label, value, onSearch }: { label: string; value: string;
   return (
     <form
       role="search"
-      className="w-full @lg/admin:w-72"
+      className="w-full @lg/main:w-72"
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(text.trim());
       }}
     >
-      <InputGroup>
+      <InputGroup className="h-7">
         <InputGroupAddon>
           <SearchIcon />
         </InputGroupAddon>

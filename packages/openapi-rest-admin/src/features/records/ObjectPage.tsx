@@ -11,6 +11,7 @@ import { Skeleton } from '~/shared/ui/skeleton';
 import { shownFields } from './fields';
 import { FullValue, RecordFields } from './FieldValue';
 import { Filters } from './Filters';
+import { Halves, ToRelated } from './Halves';
 import { Heading } from './Heading';
 import { queryOf, readListState, writeListState } from './listState';
 import { RelatedResources } from './RelatedResources';
@@ -37,8 +38,9 @@ export function ObjectPage({ resource, address }: { resource: Resource; address:
   const startDelete = () => (takesValues(operations.delete) ? open({ kind: 'delete' }) : setIsDeleting(true));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col">
       <Heading resource={resource} address={address} title={title} detail={decodeURI(address)}>
+        {!read.error && resource.children.length > 0 && <ToRelated resource={resource} />}
         {(read.isSuccess || isMissing) && <ActionButtons actions={resource.actions} />}
         {!read.error && !read.isPending && (
           <>
@@ -65,10 +67,11 @@ export function ObjectPage({ resource, address }: { resource: Resource; address:
         onChange={(changed) => setParams(writeListState(params, { ...state, ...changed }, connection.securitySchemes))}
       />
 
+      <Halves aside={!read.error && resource.children.length > 0 && <RelatedResources resource={resource} address={address} />}>
       {isMissing && createRole ? (
-        <Empty className="border">
+        <Empty className="py-16">
           <EmptyHeader>
-            <EmptyTitle>{t.objectMissing(title)}</EmptyTitle>
+            <EmptyTitle className="text-base font-semibold">{t.objectMissing(title)}</EmptyTitle>
             <EmptyDescription>{t.objectMissingHint}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
@@ -76,26 +79,28 @@ export function ObjectPage({ resource, address }: { resource: Resource; address:
           </EmptyContent>
         </Empty>
       ) : read.error ? (
-        <RequestError error={read.error} onRetry={() => void read.refetch()} />
+        <div className="p-4">
+          <RequestError error={read.error} onRetry={() => void read.refetch()} />
+        </div>
       ) : read.isPending ? (
-        <div role="status" aria-label={t.loading} className="flex max-w-3xl flex-col gap-4">
-          {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-5" />
+        <div role="status" aria-label={t.loading} className="flex max-w-3xl flex-col gap-4 p-4">
+          {Array.from({ length: 8 }, (_, index) => (
+            <Skeleton key={index} className="h-4" />
           ))}
         </div>
       ) : (
-        <section aria-label={title} className="@container max-w-4xl">
+        <section aria-label={title} className="@container">
           {object ? (
             <ObjectFields resource={resource} object={object} />
           ) : (
-            <>
-              <p className="mb-4 text-muted-foreground">{t.notDescribed}</p>
+            <div className="flex flex-col gap-4 p-4">
+              <p className="text-muted-foreground">{t.notDescribed}</p>
               <FullValue value={read.data} schema={{}} />
-            </>
+            </div>
           )}
         </section>
       )}
-      {!read.error && <RelatedResources resource={resource} address={address} />}
+      </Halves>
 
       {panel?.kind === 'new' && createRole && <CreatePanel resource={resource} role={createRole} page={address} onClose={close} />}
       {object && panel?.kind === 'edit' && canEdit && <EditPanel resource={resource} page={address} record={object} name={title} onClose={close} />}
@@ -109,7 +114,7 @@ export function ObjectPage({ resource, address }: { resource: Resource; address:
 function ObjectFields({ resource, object }: { resource: Resource; object: Raw }) {
   const t = useText();
   const fields = shownFields(resource, object);
-  if (fields.length === 0) return <p className="text-muted-foreground">{t.empty}</p>;
+  if (fields.length === 0) return <p className="p-4 text-muted-foreground">{t.empty}</p>;
   return <RecordFields record={object} fields={fields} schema={resource.schema} />;
 }
 

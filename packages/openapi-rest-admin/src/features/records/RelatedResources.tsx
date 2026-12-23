@@ -17,9 +17,9 @@ const RELATED = 'related';
 const MOST_TABS = 6;
 const MOST_LINKS = 8;
 const MOST_OPEN = 40;
-const PREVIEWED = 5;
+const PREVIEWED = 10;
 
-export function RelatedResources({ resource, address }: { resource: Resource; address: string }) {
+export function RelatedResources({ resource, address, isBrief = false }: { resource: Resource; address: string; isBrief?: boolean }) {
   const t = useText();
   const id = useId();
   const { children } = resource;
@@ -27,11 +27,14 @@ export function RelatedResources({ resource, address }: { resource: Resource; ad
   const lists = children.filter(hasList);
   const others = children.filter((child) => !hasList(child));
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4">
-      <h2 id={id} className="text-base font-semibold">
+    <section aria-labelledby={id} className="flex flex-col">
+      <h2 id={id} className="flex h-9 items-center gap-2 px-4 font-semibold">
         {t.related}
+        <span className="text-xs font-normal text-muted-foreground tabular-nums">{children.length}</span>
       </h2>
-      {lists.length > MOST_TABS || others.length > MOST_LINKS ? (
+      {isBrief && children.length <= MOST_LINKS ? (
+        <RelatedLinks related={[...lists, ...others]} address={address} />
+      ) : lists.length > MOST_TABS || others.length > MOST_LINKS ? (
         <RelatedList related={[...lists, ...others]} address={address} />
       ) : (
         <>
@@ -54,9 +57,9 @@ function Previews({ related, address }: { related: ListedResource[]; address: st
   return (
     <>
       {related.length > 1 && (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-x-1 border-b px-2">
           {related.map((resource) => (
-            <Button key={resource.id} variant={resource === chosen ? 'secondary' : 'ghost'} aria-pressed={resource === chosen} onClick={() => choose(resource)}>
+            <Button key={resource.id} variant="ghost" size="sm" className={`h-8 rounded-none border-b-2 text-sm ${resource === chosen ? 'border-b-foreground font-semibold' : 'border-b-transparent font-normal text-muted-foreground'}`} aria-pressed={resource === chosen} onClick={() => choose(resource)}>
               {resource.title}
             </Button>
           ))}
@@ -78,21 +81,23 @@ function Preview({ resource, address }: { resource: ListedResource; address: str
     queryFn: async () => client.list(resource, { ...prepareRequest(resource, 'list', address).options, pageSize: PREVIEWED }),
   });
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex flex-col">
       {!needsValues && (
         <div className="w-full">
           {page.error ? (
-            <RequestError error={page.error} onRetry={() => void page.refetch()} />
+            <div className="p-4">
+              <RequestError error={page.error} onRetry={() => void page.refetch()} />
+            </div>
           ) : !page.data ? (
-            <TableSkeleton />
+            <TableSkeleton rows={PREVIEWED} />
           ) : page.data.records.length === 0 ? (
-            <p className="text-muted-foreground">{t.noRecords}</p>
+            <p className="border-b px-4 py-3 text-muted-foreground">{t.noRecords}</p>
           ) : (
             <RecordTable resource={resource} page={address} records={page.data.records.slice(0, PREVIEWED)} label={title} />
           )}
         </div>
       )}
-      <Link to={pageOf(address)} className={cn(buttonVariants({ variant: 'outline' }))}>
+      <Link to={pageOf(address)} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'm-3 self-start')}>
         {t.openList(title)}
         <ArrowRightIcon data-icon="inline-end" />
       </Link>
@@ -109,18 +114,21 @@ function RelatedList({ related, address }: { related: Resource[]; address: strin
   const groups = [...Map.groupBy(found, ({ tags }) => tags[0] ?? '')];
   return (
     <>
-      <Input type="search" className="max-w-sm" aria-label={t.searchRelated} placeholder={t.searchRelated} value={query} onChange={(event) => setQuery(event.target.value)} />
-      <p role="status" className="text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b px-4 pb-2">
+      <Input type="search" className="h-7 max-w-72" aria-label={t.searchRelated} placeholder={t.searchRelated} value={query} onChange={(event) => setQuery(event.target.value)} />
+      <p role="status" className={query ? 'text-muted-foreground' : 'sr-only'}>
         {t.relatedCount(found.length)}
       </p>
+      </div>
       {groups.length > 1
         ? groups.map(([tag, grouped]) => (
             <Collapsible key={`${tag} ${isOpen}`} defaultOpen={isOpen}>
-              <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger -ml-2.5 text-muted-foreground" />}>
+              <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger w-full justify-start rounded-none border-b border-b-border px-4 aria-expanded:bg-transparent" />}>
                 <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
-                {titleOfTag(tag) || t.other} ({grouped.length})
+                {titleOfTag(tag) || t.other}
+                <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">{grouped.length}</span>
               </CollapsibleTrigger>
-              <CollapsibleContent className="pl-5">
+              <CollapsibleContent className="bg-muted">
                 <RelatedLinks related={grouped} address={address} />
               </CollapsibleContent>
             </Collapsible>
@@ -133,12 +141,18 @@ function RelatedList({ related, address }: { related: Resource[]; address: strin
 function RelatedLinks({ related, address }: { related: Resource[]; address: string }) {
   const { pageOf } = useApi();
   return (
-    <ul className="grid gap-x-6 @3xl/admin:grid-cols-2">
+    <ul>
       {related.map((resource) => (
         <li key={resource.id} className="border-b">
-          <Link to={pageOf(pageUnder(resource, address))} className="flex min-w-0 flex-col py-2 hover:text-primary">
-            <span className="truncate font-medium">{resource.title}</span>
-            <span className="truncate font-mono text-xs text-muted-foreground">{resource.id}</span>
+          <Link
+            to={pageOf(pageUnder(resource, address))}
+            className="group/link flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 px-4 py-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:min-h-11"
+          >
+            <span className="font-medium wrap-anywhere">{resource.title}</span>
+            <span className="min-w-0 flex-1 truncate text-right font-mono text-xs text-muted-foreground" title={resource.id}>
+              {resource.id}
+            </span>
+            <ArrowRightIcon aria-hidden="true" className="size-3.5 text-muted-foreground group-hover/link:text-foreground" />
           </Link>
         </li>
       ))}

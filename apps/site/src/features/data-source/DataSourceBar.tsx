@@ -33,20 +33,33 @@ export function DataSourceBar({ isSimulated, state, isCovered, notApplied, onHei
   const realHint = isUnverified ? t.notVerifiedHint : state?.startsWith('account-') ? t.accountHint : t.realHint;
   return (
     <>
-      <aside ref={bar} aria-label={t.dataSource} data-data={data} className="flex flex-wrap items-center gap-x-3 bg-data px-3 py-1.5 text-data-foreground sm:px-4">
-        <strong className="font-semibold">{label}</strong>
-        {notApplied ? <span role="status">{t.notApplied(notApplied.join(', '))}</span> : <span className="hidden md:inline">{isSimulated ? t.simulatedHint : realHint}</span>}
-        <div className="ml-auto flex flex-wrap items-center gap-x-4 [&>*]:py-0.5 [&>*]:underline [&>*]:underline-offset-4">{children}</div>
+      <aside ref={bar} aria-label={t.dataSource} data-data={data} data-frame className="flex flex-wrap items-center gap-x-3 border-b bg-background px-3 py-1 text-xs text-foreground sm:px-4">
+        <strong className="flex items-center gap-2 font-semibold">
+          <SourceMark isSimulated={isSimulated} />
+          {label}
+        </strong>
+        {notApplied ? <span role="status">{t.notApplied(notApplied.join(', '))}</span> : <span className="hidden text-muted-foreground lg:inline">{isSimulated ? t.simulatedHint : realHint}</span>}
+        <div className="ml-auto flex flex-wrap items-center gap-x-4 [&>*]:follow [&>*]:cursor-pointer [&>*]:py-1">{children}</div>
       </aside>
       {(isCovered || !isInView) && (
         <div
           role="note"
           data-data={data}
-          className="pointer-events-none fixed right-3 bottom-3 z-[2147483647] rounded-full border border-current bg-data px-3 py-1 font-semibold text-data-foreground sm:right-auto sm:left-3"
+          data-frame
+          className="pointer-events-none fixed right-3 bottom-3 z-[2147483647] flex items-center gap-2 rounded-sm border border-input bg-background px-2.5 py-1 text-xs font-semibold text-foreground sm:right-auto sm:left-3"
         >
+          <SourceMark isSimulated={isSimulated} />
           {label}
         </div>
       )}
     </>
+  );
+}
+
+function SourceMark({ isSimulated }: { isSimulated: boolean }) {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0">
+      {isSimulated ? <path d="M1 1h2v10H1zM5 1h2v10H5zM9 1h2v10H9z" fill="currentColor" /> : <path d="M1 1h10v10H1z" fill="currentColor" />}
+    </svg>
   );
 }

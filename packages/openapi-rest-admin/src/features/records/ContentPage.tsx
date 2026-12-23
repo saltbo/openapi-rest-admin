@@ -32,7 +32,7 @@ export function ContentPage({ resource, address }: ContentPageProps) {
   const query = queryOf(state, options);
   const place = { resource, address, query };
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col">
       <Heading resource={resource} address={address} title={title} detail={decodeURI(address)}>
         <ActionButtons actions={resource.actions} />
       </Heading>
@@ -44,7 +44,7 @@ export function ContentPage({ resource, address }: ContentPageProps) {
         state={state}
         onChange={(changed) => setParams(writeListState(params, { ...state, ...changed }, connection.securitySchemes))}
       />
-      <section aria-label={title} className="@container max-w-4xl">
+      <section aria-label={title} className="@container max-w-4xl p-4">
         {content === 'file' ? <FileContent key={JSON.stringify([query, version])} {...place} /> : <ReadContent {...place} />}
       </section>
       <RelatedResources resource={resource} address={address} />

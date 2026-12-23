@@ -75,8 +75,9 @@ export function ValueField({ name, schema, description, required = false, value,
   }
 
   return (
-    <Field data-invalid={problem ? true : undefined}>
-      <FieldLabel htmlFor={id}>{name}</FieldLabel>
+    <Field data-invalid={problem ? true : undefined} className="gap-1 @md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:items-start @md/field-group:gap-x-4">
+      <FieldLabel htmlFor={id} className="wrap-anywhere @md/field-group:pt-1.5">{name}</FieldLabel>
+      <div className="flex min-w-0 flex-col gap-1">
       {choices ? (
         <NativeSelect {...shared} className="w-full" value={String(value)} onChange={(event) => onChange(event.target.value)}>
           <NativeSelectOption value="">{t.notChosen}</NativeSelectOption>
@@ -94,6 +95,7 @@ export function ValueField({ name, schema, description, required = false, value,
         <Input {...shared} type={namesPassword(name) ? 'password' : inputTypeOf(schema)} step="any" autoComplete="off" value={String(value)} onChange={(event) => onChange(event.target.value)} />
       )}
       <Hint id={`${id}-hint`} description={description} notes={notes} problem={problem} />
+      </div>
     </Field>
   );
 }
@@ -102,8 +104,8 @@ function Hint({ id, description, notes, problem }: { id: string; description?: s
   if (!description && !notes && !problem) return null;
   return (
     <FieldContent id={id}>
-      {description && <Markdown text={description} className="line-clamp-4 text-muted-foreground" />}
-      {notes && <FieldDescription>{notes}</FieldDescription>}
+      {description && <Markdown text={description} className="line-clamp-2 text-xs text-muted-foreground" />}
+      {notes && <FieldDescription className="text-xs">{notes}</FieldDescription>}
       {problem && <FieldError>{problem}</FieldError>}
     </FieldContent>
   );

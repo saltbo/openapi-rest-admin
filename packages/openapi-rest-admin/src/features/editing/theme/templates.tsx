@@ -17,7 +17,9 @@ import {
   type TemplatesType,
   type WrapIfAdditionalTemplateProps,
 } from '@rjsf/utils';
+import { cn } from 'cn';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { VARIANT } from '../formSchema';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
@@ -42,6 +44,12 @@ function RequiredMark() {
   );
 }
 
+const BESIDE = 'group/hinted gap-1 @md/field-group:grid @md/field-group:items-start @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:gap-x-4';
+
+function Hint({ text }: { text: string }) {
+  return <Markdown text={text} className="line-clamp-1 text-xs text-muted-foreground group-focus-within/hinted:line-clamp-none group-hover/hinted:line-clamp-none [&>p]:inline" />;
+}
+
 function FieldTemplate(props: FieldTemplateProps) {
   const { id, label, children, rawDescription, rawErrors, hidden, required, displayLabel, hideError, registry, readonly } = props;
   const t = useText();
@@ -49,7 +57,7 @@ function FieldTemplate(props: FieldTemplateProps) {
   if (hidden) return <div hidden>{children}</div>;
   const problems = hideError ? [] : [...new Set(rawErrors)];
   const itemNumber = itemNumberOf(props.fieldPathId);
-  const isAdditional = ADDITIONAL_PROPERTY_FLAG in props.schema;
+  const hasLabel = !(ADDITIONAL_PROPERTY_FLAG in props.schema || VARIANT in props.schema);
   if (!displayLabel) {
     return (
       <Wrap {...props}>
@@ -60,21 +68,23 @@ function FieldTemplate(props: FieldTemplateProps) {
   }
   return (
     <Wrap {...props}>
-      <Field data-invalid={problems.length > 0 || undefined}>
-        <div className={isAdditional || VARIANT in props.schema ? 'sr-only' : 'flex gap-1'}>
+      <Field data-invalid={problems.length > 0 || undefined} className={hasLabel ? BESIDE : 'gap-1'}>
+        <div className={hasLabel ? 'flex items-start gap-1 @md/field-group:pt-1.5' : 'sr-only'}>
           <FieldLabel htmlFor={id} className="wrap-anywhere">
             {itemNumber ? t.item(itemNumber) : label}
           </FieldLabel>
           {required && !itemNumber && <RequiredMark />}
         </div>
+        <div className="flex min-w-0 flex-col gap-1">
         {children}
         {(rawDescription || readonly || problems.length > 0) && (
           <div id={describedBy(id)} className="flex flex-col gap-1">
-            {rawDescription && <Markdown text={rawDescription} className="line-clamp-4 text-sm text-muted-foreground" />}
+            {rawDescription && <Hint text={rawDescription} />}
             {readonly && <FieldDescription>{t.identifierFixed}</FieldDescription>}
             {problems.length > 0 && <FieldError>{problems.join(' ')}</FieldError>}
           </div>
         )}
+        </div>
       </Field>
     </Wrap>
   );
@@ -88,11 +98,16 @@ function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
   const canAdd = canExpand(schema, uiSchema, formData) && !(optionalDataControl && formData === undefined);
   const isOnlyChoice = (schema.oneOf || schema.anyOf) && !schema.properties && properties.length === 0;
   if (isOnlyChoice) return null;
+  const needed = properties.filter(({ name }) => schema.required?.includes(name));
+  const optional = properties.filter((property) => !needed.includes(property));
+  const isDivided = isRoot && needed.length > 0 && optional.length > 1;
+  const show = (shown: typeof properties) => shown.map(({ name, content: field }) => <div key={name}>{field}</div>);
   const content = (
     <>
-      {properties.map(({ name, content: field }) => (
-        <div key={name}>{field}</div>
-      ))}
+      {isDivided && <Divider title={t.requiredFields} count={needed.length} />}
+      {show(isDivided ? needed : properties)}
+      {isDivided && <Divider title={t.optionalFields} count={optional.length} />}
+      {isDivided && show(optional)}
       {canAdd && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={onAddProperty} disabled={disabled || readonly}>
           <PlusIcon data-icon="inline-start" />
@@ -101,34 +116,46 @@ function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
       )}
     </>
   );
-  if (isRoot) return <FieldGroup id={fieldPathId.$id}>{content}</FieldGroup>;
+  if (isRoot) return <FieldGroup id={fieldPathId.$id} className="gap-3">{content}</FieldGroup>;
   return (
-    <FieldSet id={fieldPathId.$id} className="gap-4 rounded-lg border p-4">
-      <GroupTitle title={titleIn(schema, itemNumber ? t.item(itemNumber) : title)} required={required && !itemNumber} description={schema.description} control={optionalDataControl} />
-      {(properties.length > 0 || canAdd) && <FieldGroup>{content}</FieldGroup>}
+    <FieldSet id={fieldPathId.$id} className="group/hinted gap-3">
+      <GroupTitle hasContent={properties.length > 0} title={titleIn(schema, itemNumber ? t.item(itemNumber) : title)} required={required && !itemNumber} description={schema.description} control={optionalDataControl} />
+      {(properties.length > 0 || canAdd) && <FieldGroup className={`gap-3 ${title ? INSIDE : ''}`}>{content}</FieldGroup>}
     </FieldSet>
   );
 }
 
+const INSIDE = 'border-l border-input pl-4';
+
+function Divider({ title, count }: { title: string; count: number }) {
+  return (
+    <h3 className="flex items-baseline gap-2 border-b-2 border-foreground pt-2 pb-1 font-semibold first:pt-0">
+      {title}
+      <span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span>
+    </h3>
+  );
+}
+
 interface GroupTitleProps {
+  hasContent: boolean;
   title?: string;
   required?: boolean;
   description?: string;
-  control?: ObjectFieldTemplateProps['optionalDataControl'];
+  control?: ReactNode;
 }
 
-function GroupTitle({ title, required, description, control }: GroupTitleProps) {
+function GroupTitle({ hasContent, title, required, description, control }: GroupTitleProps) {
   if (!title && !control) return null;
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className={cn('flex items-start justify-between gap-4', title && 'border border-border px-2 py-1.5', title && hasContent && 'border-transparent bg-muted')}>
       <div className="min-w-0">
         {title && (
-          <FieldLegend variant="label" className="mb-0 flex gap-1 wrap-anywhere">
+          <FieldLegend variant="label" className="mb-0 flex gap-1 leading-7 wrap-anywhere">
             {title}
             {required && <RequiredMark />}
           </FieldLegend>
         )}
-        {description && <Markdown text={description} className="line-clamp-4 text-muted-foreground" />}
+        {description && <Hint text={description} />}
       </div>
       {control}
     </div>
@@ -138,16 +165,17 @@ function GroupTitle({ title, required, description, control }: GroupTitleProps) 
 function ArrayFieldTemplate(props: ArrayFieldTemplateProps) {
   const { title, schema, items, canAdd, onAddClick, required, optionalDataControl, disabled, readonly, fieldPathId } = props;
   const t = useText();
+  const adding = canAdd && (
+    <Button type="button" variant="outline" size="sm" className="self-start" onClick={onAddClick} disabled={disabled || readonly}>
+      <PlusIcon data-icon="inline-start" />
+      {t.addItem}
+    </Button>
+  );
   return (
-    <FieldSet id={fieldPathId.$id} className="gap-4 rounded-lg border p-4">
-      <GroupTitle title={titleIn(schema, title)} required={required} description={schema.description} control={optionalDataControl} />
-      {items.length > 0 && <ol className="flex flex-col gap-3">{items}</ol>}
-      {canAdd && (
-        <Button type="button" variant="outline" size="sm" className="self-start" onClick={onAddClick} disabled={disabled || readonly}>
-          <PlusIcon data-icon="inline-start" />
-          {t.addItem}
-        </Button>
-      )}
+    <FieldSet id={fieldPathId.$id} className="group/hinted gap-3">
+      <GroupTitle hasContent={items.length > 0} title={titleIn(schema, title)} required={required} description={schema.description} control={optionalDataControl ?? (items.length === 0 && adding)} />
+      {items.length > 0 && <ol className={`flex flex-col gap-3 ${INSIDE}`}>{items}</ol>}
+      {(items.length > 0 || optionalDataControl) && adding}
     </FieldSet>
   );
 }
@@ -216,7 +244,7 @@ function OptionalDataControlsTemplate({ id, onAddClick, onRemoveClick }: Optiona
 
 function MultiSchemaFieldTemplate({ selector, optionSchemaField }: MultiSchemaFieldTemplateProps) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       {selector}
       {optionSchemaField}
     </div>

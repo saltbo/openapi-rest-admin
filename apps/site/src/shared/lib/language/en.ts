@@ -42,7 +42,7 @@ Names belong to their owners. This site is not affiliated with them. [Documents 
       `version ${version}`,
       isAdapted ? 'with an adapter' : 'no adapter needed',
       data,
-    ].join(' · '),
+    ].join('\n'),
 
   tryTitle: 'Try your own API',
   tryHint: 'Give an OpenAPI document and get the admin it makes. Nothing is stored on this site.',

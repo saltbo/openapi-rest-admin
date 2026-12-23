@@ -1,19 +1,37 @@
+import { useState } from 'react';
 import { ResourceOverview } from '~/features/navigation';
 import { useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
-import { Markdown } from '~/shared/ui/markdown';
+import { Button } from '~/shared/ui/button';
+import { Markdown, plainText } from '~/shared/ui/markdown';
+import { Strip } from '~/shared/ui/strip';
+
+const FITS_IN_SHORT = 260;
 
 export function HomePage() {
   const t = useText();
   const { title, version, description } = useApi().parser.getDocumentInfo();
   return (
-    <div className="flex max-w-5xl flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        <p className="text-muted-foreground">{t.apiVersion(version)}</p>
-        {description && <Markdown text={description} className="mt-2 max-h-36 max-w-prose overflow-y-auto" />}
-      </header>
+    <>
+      <Strip title={title} detail={t.apiVersion(version)} />
+      {description && <Description text={description} />}
       <ResourceOverview />
+    </>
+  );
+}
+
+function Description({ text }: { text: string }) {
+  const t = useText();
+  const [showsAll, setShowsAll] = useState(false);
+  const isLong = plainText(text).length > FITS_IN_SHORT;
+  return (
+    <div className="flex flex-col items-start gap-1 border-b px-4 py-3">
+      <Markdown text={text} className={`max-w-prose ${isLong && !showsAll ? 'max-h-14 overflow-hidden' : ''}`} />
+      {isLong && (
+        <Button variant="link" className="follow h-6 px-0 text-foreground" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
+          {showsAll ? t.showLess : t.showWhole}
+        </Button>
+      )}
     </div>
   );
 }

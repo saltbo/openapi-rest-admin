@@ -140,7 +140,7 @@ function CredentialEntry({ origin, name, scheme }: CredentialEntryProps) {
   };
 
   return (
-    <form aria-label={name} noValidate onSubmit={save} className="rounded-lg border p-4">
+    <form aria-label={name} noValidate onSubmit={save} className="border-t-2 border-foreground pt-3">
       <FieldGroup>
         <div className="flex items-center gap-2">
           <h4 className="font-medium wrap-anywhere">{name}</h4>

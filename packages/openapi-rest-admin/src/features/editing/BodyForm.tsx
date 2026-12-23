@@ -28,6 +28,7 @@ export function BodyForm({ form, initial, problem, onChange, onSubmit, children 
 
   return (
     <Form
+      className="flex flex-1 flex-col"
       schema={schema}
       uiSchema={form.uiSchema}
       formData={value}

@@ -89,7 +89,7 @@ function TextareaWidget(props: WidgetProps) {
   return (
     <Textarea
       {...describe(props)}
-      rows={5}
+      rows={3}
       value={value ?? ''}
       disabled={disabled || readonly}
       onChange={(event) => onChange(event.target.value === '' ? options.emptyValue : event.target.value)}
@@ -146,8 +146,9 @@ function JsonField({ fieldPathId, formData, onChange, name, schema, required, di
     onChange(read.isValid ? read.value : entered, fieldPathId.path, read.isValid ? undefined : ({ __errors: [t.jsonInvalid] } as ErrorSchema));
   };
   return (
-    <Field data-invalid={isInvalid || undefined}>
-      <FieldLabel htmlFor={id}>{schema.title ?? name}</FieldLabel>
+    <Field data-invalid={isInvalid || undefined} className="gap-1 @md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:gap-x-4">
+      <FieldLabel htmlFor={id} className="@md/field-group:pt-1.5">{schema.title ?? name}</FieldLabel>
+      <div className="flex min-w-0 flex-col gap-1">
       <Textarea
         id={id}
         rows={4}
@@ -161,8 +162,9 @@ function JsonField({ fieldPathId, formData, onChange, name, schema, required, di
         onChange={(event) => change(event.target.value)}
       />
       <div id={`${id}__hint`}>
-        {schema.description && <Markdown text={schema.description} className="line-clamp-4 text-muted-foreground" />}
-        <FieldDescription>{t.jsonHint}</FieldDescription>
+        {schema.description && <Markdown text={schema.description} className="line-clamp-2 text-xs text-muted-foreground" />}
+        <FieldDescription className="text-xs">{t.jsonHint}</FieldDescription>
+      </div>
       </div>
     </Field>
   );

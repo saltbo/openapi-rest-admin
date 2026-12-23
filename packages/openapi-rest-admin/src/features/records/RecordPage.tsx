@@ -10,6 +10,7 @@ import { Skeleton } from '~/shared/ui/skeleton';
 import { actionsOnRecord } from './abilities';
 import { nameOf, shownFields } from './fields';
 import { FullValue, RecordFields } from './FieldValue';
+import { Halves, ToRelated } from './Halves';
 import { Heading } from './Heading';
 import { RelatedResources } from './RelatedResources';
 import { useRecord } from './useRecord';
@@ -42,8 +43,9 @@ export function RecordPage({ resource, address }: { resource: Resource; address:
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col">
       <Heading resource={resource} address={address} showsRecord title={title ?? id} detail={title && title !== id ? id : undefined}>
+        {!read.error && resource.children.length > 0 && <ToRelated resource={resource} />}
         {read.isSuccess && <ActionButtons actions={actions} />}
         {record && (
           <>
@@ -57,27 +59,32 @@ export function RecordPage({ resource, address }: { resource: Resource; address:
         )}
       </Heading>
 
+      <Halves
+        aside={!read.error && resource.children.length > 0 && <RelatedResources resource={resource} address={address} />}
+      >
       {read.error ? (
-        <RequestError error={read.error} onRetry={() => void read.refetch()} />
+        <div className="p-4">
+          <RequestError error={read.error} onRetry={() => void read.refetch()} />
+        </div>
       ) : read.isPending ? (
-        <div role="status" aria-label={t.loading} className="flex max-w-3xl flex-col gap-4">
-          {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-5" />
+        <div role="status" aria-label={t.loading} className="flex max-w-3xl flex-col gap-4 p-4">
+          {Array.from({ length: 8 }, (_, index) => (
+            <Skeleton key={index} className="h-4" />
           ))}
         </div>
       ) : (
-        <section aria-label={resource.title} className="@container max-w-4xl">
+        <section aria-label={resource.title} className="@container">
           {record ? (
             <RecordFields record={record} fields={shownFields(resource, record)} schema={resource.schema} />
           ) : (
-            <>
-              <p className="mb-4 text-muted-foreground">{t.notDescribed}</p>
+            <div className="flex flex-col gap-4 p-4">
+              <p className="text-muted-foreground">{t.notDescribed}</p>
               <FullValue value={read.data} schema={{}} />
-            </>
+            </div>
           )}
         </section>
       )}
-      {!read.error && <RelatedResources resource={resource} address={address} />}
+      </Halves>
 
       {record && panel?.kind === 'edit' && canEdit && <EditPanel resource={resource} page={address} record={record} name={title ?? id} onClose={close} />}
       {read.data !== undefined && <ActionPanels resource={resource} actions={actions} page={address} record={record} name={title ?? id} title={title ?? id} />}

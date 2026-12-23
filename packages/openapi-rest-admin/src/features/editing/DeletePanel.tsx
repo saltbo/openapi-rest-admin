@@ -35,7 +35,9 @@ export function DeletePanel({ resource, page, record, name, onDeleted, onClose }
     <Panel title={t.deleteQuestion(name)} description={operation.summary} isOpen onClose={onClose}>
       <SendProblem error={remove.error} onRetry={() => remove.mutate(remove.variables!)} />
       <BodyForm form={form} problem={remove.error} onChange={() => (hasChanges.current = true)} onSubmit={(body) => remove.mutate({ body: body ?? {} })}>
-        <RequestLine resource={resource} page={page} record={record} use="delete" />
+        <div className="pt-5 pb-4">
+          <RequestLine resource={resource} page={page} record={record} use="delete" />
+        </div>
         <FormFooter submit={t.deleteRecord} isSending={remove.isPending} onCancel={onClose} />
       </BodyForm>
       <LeaveGuard hasChanges={hasChanges} />

@@ -21,7 +21,7 @@ export function TextAnswer({ text, label }: { text: string; label?: string }) {
         {isCut ? text.slice(0, MOST_LETTERS_SHOWN) : text}
       </pre>
       {isCut && (
-        <Button variant="link" className="px-0" onClick={() => setShowsAll(true)}>
+        <Button variant="link" className="follow px-0 text-foreground" onClick={() => setShowsAll(true)}>
           {t.showAllText}
         </Button>
       )}

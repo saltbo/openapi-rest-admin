@@ -14,6 +14,7 @@ import {
   ComboboxList,
   ComboboxTrigger,
 } from '~/shared/ui/combobox';
+import { ServiceMark } from '~/shared/ui/marks';
 import { groupServices, hostOf, matchesService, pageOfService, type ServiceEntry } from './serviceIndex';
 
 export function ServiceSwitcher({ services, current }: { services: ServiceEntry[]; current: ServiceEntry }) {
@@ -41,9 +42,10 @@ export function ServiceSwitcher({ services, current }: { services: ServiceEntry[
     >
       <ComboboxTrigger
         ref={trigger}
-        render={<Button variant="ghost" className="min-w-0 shrink px-2 font-semibold" />}
+        render={<Button variant="ghost" className="min-w-0 flex-1 shrink justify-start gap-2 px-1.5 text-base font-semibold [&>svg]:ml-auto" />}
         aria-label={t.switchService(current.name)}
       >
+        <ServiceMark name={current.name} />
         <span className="truncate">{current.name}</span>
       </ComboboxTrigger>
       <ComboboxContent className="w-80 *:data-[slot=input-group]:border-input *:data-[slot=input-group]:bg-transparent">
@@ -58,6 +60,7 @@ export function ServiceSwitcher({ services, current }: { services: ServiceEntry[
               <ComboboxCollection>
                 {(entry: ServiceEntry) => (
                   <ComboboxItem key={entry.id} value={entry}>
+                    <ServiceMark name={entry.name} />
                     <span className="flex min-w-0 flex-col">
                       <span className="wrap-anywhere">{entry.name}</span>
                       <span className="font-mono text-xs wrap-anywhere text-muted-foreground">{hostOf(entry)}</span>

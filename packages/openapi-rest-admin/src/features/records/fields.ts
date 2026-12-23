@@ -2,11 +2,14 @@ import type { RecordField, Resource, Schema } from '~/shared/api';
 
 const NAMING = ['displayname', 'name', 'title', 'label', 'subject', 'fullname', 'username', 'login', 'email'];
 const STATE = ['status', 'state', 'phase', 'type', 'kind', 'enabled', 'active'];
+const ADDRESS = /(url|uri|href)s?$/;
 const CREATED = /^creat\w*(at|on|time|date|timestamp)?$/;
 const FEW_FIELDS = 2;
-const MOST_COLUMNS = 8;
+const MOST_COLUMNS = 12;
 
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+const isAddress = ({ name, schema }: RecordField) => schema.format === 'uri' || ADDRESS.test(plain(name));
 
 export type Column = Pick<RecordField, 'schema'> & { name: string; at: string[] };
 
@@ -18,10 +21,14 @@ export function columnsOf(resource: Resource, records: Record<string, unknown>[]
   const isOrdered = '0' in fields && 'x-order' in (resource.schema.properties?.[fields[0].name] ?? {});
   const rankOf = (field: RecordField) => {
     if (isIdentifier(field)) return 0;
-    return telling(field.name) ?? (field.required ? 3 : 4);
+    const isTelling = telling(field.name);
+    if (isTelling !== undefined) return isTelling;
+    if (CREATED.test(plain(field.name))) return 3;
+    if (isAddress(field)) return 6;
+    return field.required ? 4 : 5;
   };
   const shown = fields.filter((field) => isIdentifier(field) || isSimple(field.schema));
-  const ranked = isOrdered ? shown : shown.map((field) => [rankOf(field), field] as const).sort(([a], [b]) => a - b).map(([, field]) => field);
+  const ranked = isOrdered ? [...shown.filter((field) => !isAddress(field)), ...shown.filter(isAddress)] : shown.map((field) => [rankOf(field), field] as const).sort(([a], [b]) => a - b).map(([, field]) => field);
   const inside = identifierInside(resource);
   const nested = ranked.length < FEW_FIELDS ? tellingInside(resource, inside) : [];
   const own = ranked.length > 0 || inside || nested.length > 0 ? ranked : fields;

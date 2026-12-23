@@ -183,7 +183,9 @@ function RunPanel({ resource, action, page, record, name, onClose }: ActionPanel
             </CollapsibleContent>
           </Collapsible>
         )}
-        <RequestLine resource={resource} page={page} record={record} use={action} change={addressed} />
+        <div className="pt-5 pb-4">
+          <RequestLine resource={resource} page={page} record={record} use={action} change={addressed} />
+        </div>
         <FormFooter submit={reachesAll ? t.goOn : t.run} isSending={run.isPending} onCancel={onClose} />
       </BodyForm>
       {unconfirmed && (

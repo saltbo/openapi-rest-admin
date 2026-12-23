@@ -85,7 +85,9 @@ export function EditPanel({ resource, page, record, name, role = editRoleOf(reso
         }}
         onSubmit={submit}
       >
-        <RequestLine resource={resource} page={page} record={record} use={role} />
+        <div className="pt-5 pb-4">
+          <RequestLine resource={resource} page={page} record={record} use={role} />
+        </div>
         <FormFooter submit={t.save} isSending={save.isPending} note={isUnchanged ? t.nothingChanged : undefined} onCancel={onClose} />
       </BodyForm>
       <LeaveGuard hasChanges={hasChanges} />

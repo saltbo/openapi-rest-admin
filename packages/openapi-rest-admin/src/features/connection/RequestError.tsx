@@ -15,7 +15,7 @@ export function RequestError({ error, onRetry }: RequestErrorProps) {
   const t = useText();
   if (error instanceof MissingParametersError) {
     return (
-      <section className="flex max-w-xl flex-col gap-4 rounded-lg border p-4">
+      <section className="flex max-w-xl flex-col gap-4">
         <h2 className="font-medium">{t.parametersNeeded}</h2>
         <ParameterForm operation={error.operation} preset={error.preset} onGiven={() => onRetry?.()} />
       </section>

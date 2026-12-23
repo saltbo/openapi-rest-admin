@@ -37,7 +37,7 @@ export function ActionList({ actions, onStart }: ActionListProps) {
 function Section({ title, actions, onStart, isDestructive }: ActionListProps & { title?: string; isDestructive?: boolean }) {
   return (
     <section aria-label={title}>
-      {title && <h3 className="mb-1 font-medium text-muted-foreground">{title}</h3>}
+      {title && <h3 className="border-b-2 border-foreground pb-1 font-semibold">{title}</h3>}
       <ul>
         {actions.map((action) => {
           const { summary } = action.operation;
@@ -46,11 +46,11 @@ function Section({ title, actions, onStart, isDestructive }: ActionListProps & {
             <li key={action.name} className="border-b">
               <button
                 type="button"
-                className="group/action flex w-full min-w-0 items-center justify-between gap-3 rounded-md py-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+                className="group/action flex w-full min-w-0 items-center justify-between gap-3 min-h-9 px-1 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:min-h-11"
                 onClick={() => onStart(action)}
               >
                 <span className="flex min-w-0 flex-col">
-                  <span className={`font-medium wrap-anywhere ${isDestructive ? 'text-destructive' : 'group-hover/action:text-primary'}`}>{action.title}</span>
+                  <span className={`font-medium wrap-anywhere ${isDestructive ? 'text-destructive' : ''}`}>{action.title}</span>
                   {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
                 </span>
                 <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />

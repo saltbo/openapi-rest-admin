@@ -7,6 +7,8 @@ import { useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Panel } from '~/shared/ui/panel';
+import { ServiceMark } from '~/shared/ui/marks';
+import { Frame } from './Frame';
 import { Header } from './Header';
 import { useDocumentTitle } from './useDocumentTitle';
 
@@ -22,6 +24,7 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignI
   const t = useText();
   const { parser, connection, base, addressOf } = useApi();
   const { pathname } = useLocation();
+  const name = siteTitle ?? parser.getDocumentInfo().title;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const current = useMemo(() => parser.locate(addressOf(pathname))?.resource ?? null, [parser, pathname, addressOf]);
   const groupTag = useMatch(`${base}/actions/:tag?`)?.params;
@@ -29,7 +32,8 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignI
   useDocumentTitle(siteTitle && (current?.title ?? (group && (group.tag || t.actions))), siteTitle, consoleTitle);
 
   return (
-    <div className="@container/admin flex min-h-(--admin-height,100dvh) flex-col">
+    <Frame
+      header={
       <Header
         lead={
           <>
@@ -37,8 +41,9 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignI
               <MenuIcon />
             </Button>
             {lead ?? (
-              <Link to={base || '/'} className="min-w-0 truncate rounded-md px-1 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring">
-                {siteTitle ?? parser.getDocumentInfo().title}
+              <Link to={base || '/'} className="flex min-h-8 min-w-0 items-center gap-2.5 rounded-md px-1 text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring">
+                <ServiceMark name={name} />
+                <span className="truncate">{name}</span>
               </Link>
             )}
           </>
@@ -46,18 +51,15 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignI
         tools={<ConnectionButton isCompact />}
         offersSignIn={offersSignIn}
         signInFor={sharesSignIn ? undefined : connection}
-      />
-      <div className="flex flex-1">
-        <aside className="sticky top-12 hidden h-[calc(var(--admin-height,100dvh)-3rem)] w-64 shrink-0 overflow-y-auto border-r bg-sidebar p-3 @4xl/admin:block">
-          <Navigation current={current ?? group ?? null} />
-        </aside>
-        <main className="min-w-0 flex-1 p-4 @4xl/admin:px-8 @4xl/admin:py-6">
-          <Outlet />
-        </main>
-      </div>
+      >
+        <Navigation current={current ?? group ?? null} />
+      </Header>
+      }
+    >
+      <Outlet />
       <Panel title={t.resources} side="left" isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)}>
         <Navigation current={current ?? group ?? null} onNavigate={() => setIsMenuOpen(false)} />
       </Panel>
-    </div>
+    </Frame>
   );
 }

@@ -49,7 +49,7 @@ export function TryPage({ isGone, onOpen }: { isGone: boolean; onOpen: (trial: T
   return (
     <SitePage title={t.tryTitle} hint={t.tryHint}>
       {(isGone || shared === 'broken') && (
-        <p role="alert" className="border-l-2 border-primary pl-3">
+        <p role="alert" className="border-t-2 border-foreground bg-muted px-3 py-2">
           {isGone ? t.trialGone : t.linkBroken}
         </p>
       )}

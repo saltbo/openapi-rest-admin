@@ -38,7 +38,7 @@ export const zhCN: Dictionary = {
 各名称归其所有者所有，本站与它们没有隶属关系。[文档来源与许可](/sources)`,
   introductionLive: `这些后台连接的是真实的公开 API，你的改动对使用它的所有人生效。需要密钥的 API 由你在页面上填写，刷新后即忘记。`,
   service: (resources, share, version, isAdapted, data) =>
-    [`${number(resources)} 个资源`, `覆盖 ${share}% 的接口`, `版本 ${version}`, isAdapted ? '使用适配文件' : '无需适配', data].join(' · '),
+    [`${number(resources)} 个资源`, `覆盖 ${share}% 的接口`, `版本 ${version}`, isAdapted ? '使用适配文件' : '无需适配', data].join('\n'),
 
   tryTitle: '试试你的 API',
   tryHint: '给出一份 OpenAPI 文档，看看它生成的后台。本站不保存任何内容。',

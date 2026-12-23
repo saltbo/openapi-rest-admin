@@ -29,8 +29,8 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
   const isSmall = entries.length <= MOST_OPEN_ENTRIES;
 
   return (
-    <nav aria-label={t.resources} className="flex flex-col gap-3">
-      <InputGroup className="bg-background">
+    <nav aria-label={t.resources} className="flex h-full flex-col gap-2">
+      <InputGroup className="mx-3 w-auto shrink-0 bg-background">
         <InputGroupAddon>
           <SearchIcon />
         </InputGroupAddon>
@@ -42,12 +42,13 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
           onChange={(event) => setQuery(event.target.value)}
         />
       </InputGroup>
+      <div className="scroller min-h-0 flex-1 overflow-y-auto pb-4">
       {wanted ? (
         <Results entries={entries} actions={actions} query={wanted} onNavigate={onNavigate} />
       ) : groups.length === 1 && groups[0].tag === '' ? (
         <GroupEntries group={groups[0]} onNavigate={onNavigate} current={top} />
       ) : (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col">
           {groups.map((group) => hasOnlyActions(group) ? (
             <ActionsEntry key={group.key} group={group.actions!} title={titleOfTag(group.tag) || t.actions} isCurrent={group.actions === top} onNavigate={onNavigate} />
           ) : standsAlone(group) ? (
@@ -63,6 +64,7 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
           ))}
         </div>
       )}
+      </div>
     </nav>
   );
 }
@@ -110,11 +112,11 @@ function GroupEntries({ group: { entries, details, actions }, current, onNavigat
 function Section({ title, isOpen, children }: { title: string; isOpen: boolean; children: ReactNode }) {
   return (
     <Collapsible defaultOpen={isOpen}>
-      <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger w-full justify-start px-2 text-muted-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted" />}>
+      <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group/trigger w-full justify-start rounded-none pr-3 pl-3 text-sm font-normal text-muted-foreground aria-expanded:bg-transparent aria-expanded:text-foreground aria-expanded:hover:bg-muted pointer-coarse:h-10" />}>
         <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
         <span className="truncate">{title}</span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="pt-0.5 pb-2 pl-4">{children}</CollapsibleContent>
+      <CollapsibleContent className="pb-2 [&_a]:pl-7.5 [&_[data-slot=collapsible-trigger]]:pl-7.5">{children}</CollapsibleContent>
     </Collapsible>
   );
 }
@@ -122,7 +124,7 @@ function Section({ title, isOpen, children }: { title: string; isOpen: boolean; 
 function Entries({ entries, current, onNavigate }: EntriesProps) {
   const repeated = repeatedTitles(entries);
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col">
       {entries.map((entry) => (
         <li key={entry.resource.id}>
           <Entry entry={entry} showsAddress={repeated.has(entry.title)} isCurrent={entry.resource === current} onNavigate={onNavigate} />
@@ -139,11 +141,11 @@ function Results({ entries, actions, query, onNavigate }: { entries: IndexedReso
   const shown = found.slice(0, MOST_RESULTS);
   return (
     <>
-      <p role="status" className="px-2 text-xs text-muted-foreground">
+      <p role="status" className="px-4.5 text-xs text-muted-foreground">
         {found.length > 0 || foundActions.length === 0 ? (found.length > 0 ? t.resourceCount(found.length) : t.noResourceFound(query)) : t.actionGroupCount(foundActions.length)}
       </p>
-      {found.length + foundActions.length === 0 && <p className="px-2 text-xs text-muted-foreground">{t.noResourceFoundHint}</p>}
-      <ul aria-label={t.searchResults} className="flex flex-col gap-0.5">
+      {found.length + foundActions.length === 0 && <p className="px-4.5 text-xs text-muted-foreground">{t.noResourceFoundHint}</p>}
+      <ul aria-label={t.searchResults} className="flex flex-col pt-1">
         {shown.map((entry) => (
           <li key={entry.resource.id}>
             <Entry entry={entry} showsAddress isCurrent={false} onNavigate={onNavigate} />
@@ -155,13 +157,13 @@ function Results({ entries, actions, query, onNavigate }: { entries: IndexedReso
           </li>
         ))}
       </ul>
-      {found.length > shown.length && <p className="px-2 text-xs text-muted-foreground">{t.moreResults(found.length - shown.length)}</p>}
+      {found.length > shown.length && <p className="px-4.5 text-xs text-muted-foreground">{t.moreResults(found.length - shown.length)}</p>}
     </>
   );
 }
 
 const ENTRY =
-  'flex min-h-8 min-w-0 flex-col justify-center rounded-md px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground';
+  'flex min-h-7 min-w-0 flex-col justify-center py-1 pr-3 pl-4.5 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:ml-2 aria-[current=page]:rounded-l-md aria-[current=page]:bg-work aria-[current=page]:pl-2.5 aria-[current=page]:font-semibold aria-[current=page]:text-work-foreground pointer-coarse:min-h-10';
 
 interface EntryProps {
   entry: IndexedResource;

@@ -2,6 +2,7 @@ import type { ListOptions, PagePosition, SecurityScheme } from '~/shared/api';
 import { type FieldText, readFieldText } from '~/shared/ui/value-field';
 
 export const PAGE_SIZES = [10, 25, 50, 100];
+export const USUAL_PAGE_SIZE = 25;
 
 export interface ListState {
   position: PagePosition;
@@ -22,7 +23,7 @@ export function readListState(params: URLSearchParams): ListState {
   const size = Number(params.get('size'));
   return {
     position: readPosition(params),
-    pageSize: PAGE_SIZES.includes(size) ? size : PAGE_SIZES[0],
+    pageSize: PAGE_SIZES.includes(size) ? size : USUAL_PAGE_SIZE,
     search: params.get('search') ?? '',
     sort: params.get('sort') ?? '',
     filters,
@@ -35,7 +36,7 @@ export function writeListState(params: URLSearchParams, state: ListState, scheme
   if (search) written.set('search', search);
   for (const [name, values] of Object.entries(filters)) for (const value of values) written.append(FILTER + name, value);
   if (sort) written.set('sort', sort);
-  if (pageSize !== PAGE_SIZES[0]) written.set('size', String(pageSize));
+  if (pageSize !== USUAL_PAGE_SIZE) written.set('size', String(pageSize));
   if ('at' in position) written.set('at', String(position.at));
   else if ('url' in position) written.set('next', withoutKeys(position.url, schemes));
   else if (position.page > 1) written.set('page', String(position.page));

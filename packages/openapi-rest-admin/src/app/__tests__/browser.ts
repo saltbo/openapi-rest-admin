@@ -13,6 +13,7 @@ class RequestWithoutJsdomSignal extends NodeRequest {
 export function useBrowser(): void {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
     vi.stubGlobal('FormData', jsdom.window.FormData);
     vi.stubGlobal('Request', RequestWithoutJsdomSignal);
   });

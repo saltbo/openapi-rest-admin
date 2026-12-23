@@ -15,7 +15,7 @@ export function ConnectionButton({ isCompact = false }: { isCompact?: boolean })
     <>
       <Button variant={isCompact ? 'ghost' : 'outline'} onClick={() => setIsOpen(true)}>
         {connection.asksForCredentials ? <KeyRoundIcon data-icon="inline-start" /> : <ServerIcon data-icon="inline-start" />}
-        <span className={isCompact ? 'sr-only @4xl/admin:not-sr-only' : undefined}>{title}</span>
+        <span className={isCompact ? 'sr-only @4xl/admin:not-sr-only @4xl/admin:truncate' : undefined}>{title}</span>
       </Button>
       <Panel title={title} isOpen={isOpen} onClose={() => setIsOpen(false)}>
         <ConnectionSettings />
