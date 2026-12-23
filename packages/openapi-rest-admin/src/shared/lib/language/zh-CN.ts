@@ -41,7 +41,10 @@ export const zhCN: Dictionary = {
   noResourcesHint: '资源是文档说明了如何读取的列表、记录或单个对象。也可以用适配文件指定。',
   settingsAndDetails: '设置与详情',
   openedBy: (name) => `按 ${name} 打开`,
-  apiVersion: (version) => `版本 ${version}`,
+  versionLabel: '版本',
+  canList: '列表',
+  service: '服务',
+  purpose: '说明',
 
   leftOut: (count) => `${count.toLocaleString('zh-CN')} 个操作没有放进后台`,
   leftOutHint: '原因如下。了解这个 API 的人可以在适配文件里改变它。',
@@ -133,6 +136,10 @@ export const zhCN: Dictionary = {
   searchRelated: '搜索相关资源',
   items: (count) => `${count.toLocaleString('zh-CN')} 项`,
   item: (index) => `第 ${index} 项`,
+  details: '详细内容',
+  factGroups: { properties: '属性', times: '时间', addresses: '链接' },
+  emptyFields: (count) => `${count} 个字段没有值`,
+  moreFields: (count) => `还有 ${count} 个字段`,
   fieldCount: (count) => `${count.toLocaleString('zh-CN')} 个字段`,
   notDescribed: '返回的内容与文档描述的不同，所以按原样显示。',
 

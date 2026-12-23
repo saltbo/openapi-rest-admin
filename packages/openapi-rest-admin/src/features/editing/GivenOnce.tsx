@@ -40,7 +40,7 @@ export function GivenValues({ values }: { values: GivenValue[] }) {
           <div key={name} className="flex flex-col gap-1.5">
             <dt className="font-medium wrap-anywhere">{name}</dt>
             <dd className="flex items-start gap-2">
-              <code className="min-w-0 flex-1 select-all whitespace-pre-wrap wrap-anywhere rounded-lg border bg-muted p-3 font-mono text-xs">{text}</code>
+              <code className="min-w-0 flex-1 select-all whitespace-pre-wrap wrap-anywhere rounded-lg bg-muted p-3 font-mono text-xs">{text}</code>
               {navigator.clipboard && (
                 <Button variant="outline" aria-label={`${t.copy}: ${name}`} onClick={() => void navigator.clipboard.writeText(text).then(
                       () => setCopied(name),

@@ -3,6 +3,12 @@ import type { Adapter, RequestHooks } from './adapter.js';
 /** One text for everyone, or one for each language of the interface. */
 export type ConsoleText = string | { en: string; 'zh-CN': string };
 
+/** One thing to know about a service, such as its version or the team that runs it. */
+export interface ConsoleFact {
+  name: ConsoleText;
+  value: ConsoleText;
+}
+
 export interface ConsoleService {
   /** Names the service in the address of its admin. Lowercase letters, digits, and hyphens. */
   id: string;
@@ -11,6 +17,8 @@ export interface ConsoleService {
   group?: ConsoleText;
   /** What the first page says about the service, in a line. */
   description?: ConsoleText;
+  /** Short facts about the service. Facts of the same name stand in one column of the first page. */
+  facts?: ConsoleFact[];
   /** The address of the OpenAPI document. */
   openapiDocUrl: string;
   /** The address of the API. The admin of the service sends requests to addresses under it and to no other, whatever the document says. */

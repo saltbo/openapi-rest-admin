@@ -1,34 +1,52 @@
 ---
 version: alpha
 name: OpenAPI REST Admin
-description: A quiet working surface for records of any API, light and dark.
+description: A compact workbench for the records of any API, one raised sheet in a quiet frame, light and dark.
 colors:
   background: "#ffffff"
-  foreground: "#15191e"
-  primary: "#0b5a6b"
+  foreground: "#14181d"
+  primary: "#c23600"
+  primary-hover: "#a32d00"
   on-primary: "#ffffff"
-  secondary: "#eef1f3"
-  muted: "#f2f5f6"
-  muted-foreground: "#58626c"
-  accent: "#e6eff1"
-  accent-foreground: "#0a3f4b"
-  destructive: "#b3261e"
-  border: "#dfe4e8"
-  input: "#868f99"
-  sidebar: "#f6f8f9"
-  dark-background: "#101417"
-  dark-foreground: "#e9edf0"
-  dark-primary: "#7cc7d6"
-  dark-on-primary: "#06252c"
-  dark-secondary: "#222a30"
-  dark-muted: "#1a2025"
-  dark-muted-foreground: "#9ba7b1"
-  dark-accent: "#1d343b"
-  dark-accent-foreground: "#c8e9f0"
-  dark-destructive: "#ff8a80"
-  dark-border: "#2b343b"
-  dark-input: "#6b7783"
-  dark-sidebar: "#151a1e"
+  secondary: "#e8ebee"
+  muted: "#f4f6f7"
+  muted-foreground: "#59626d"
+  accent: "#fdeee6"
+  accent-foreground: "#8f2a02"
+  destructive: "#b01245"
+  border: "#e1e5e9"
+  input: "#7d8691"
+  sidebar: "#e8ebee"
+  popover: "#ffffff"
+  tone-1: "#1d5cb8"
+  tone-2: "#855400"
+  tone-3: "#6a41bd"
+  tone-4: "#0b6872"
+  tone-5: "#9a2a77"
+  tone-6: "#48525f"
+  on-tone: "#ffffff"
+  dark-background: "#16191d"
+  dark-foreground: "#e8ebee"
+  dark-primary: "#ff7a3d"
+  dark-primary-hover: "#ff935f"
+  dark-on-primary: "#200a00"
+  dark-secondary: "#2a3037"
+  dark-muted: "#1c2025"
+  dark-muted-foreground: "#9aa4af"
+  dark-accent: "#3a1c0e"
+  dark-accent-foreground: "#ffc4a6"
+  dark-destructive: "#ff8fa8"
+  dark-border: "#292f36"
+  dark-input: "#6c7783"
+  dark-sidebar: "#0b0d0f"
+  dark-popover: "#1f2429"
+  dark-tone-1: "#8ab6ff"
+  dark-tone-2: "#e3b455"
+  dark-tone-3: "#bfa6ff"
+  dark-tone-4: "#68cdd6"
+  dark-tone-5: "#ef98c9"
+  dark-tone-6: "#b2bcc7"
+  dark-on-tone: "#101317"
 typography:
   title:
     fontFamily: system-ui
@@ -38,18 +56,23 @@ typography:
     letterSpacing: -0.025em
   section:
     fontFamily: system-ui
-    fontSize: 16px
+    fontSize: 13px
     fontWeight: 600
-    lineHeight: 24px
+    lineHeight: 20px
   body:
     fontFamily: system-ui
-    fontSize: 14px
+    fontSize: 13px
     fontWeight: 400
     lineHeight: 20px
   label:
     fontFamily: system-ui
-    fontSize: 14px
+    fontSize: 13px
     fontWeight: 500
+    lineHeight: 20px
+  field-name:
+    fontFamily: system-ui
+    fontSize: 12px
+    fontWeight: 400
     lineHeight: 20px
   address:
     fontFamily: ui-monospace
@@ -57,23 +80,37 @@ typography:
     fontWeight: 400
     lineHeight: 16px
 rounded:
-  sm: 4px
-  md: 6px
-  lg: 8px
-  xl: 12px
+  sm: 3px
+  md: 5px
+  lg: 6px
+  xl: 10px
 spacing:
   xs: 4px
   sm: 8px
   md: 16px
-  lg: 24px
-  xl: 32px
+  lg: 20px
+  xl: 28px
 components:
-  page:
+  frame:
+    backgroundColor: "{colors.sidebar}"
+    textColor: "{colors.foreground}"
+  frame-dark:
+    backgroundColor: "{colors.dark-sidebar}"
+    textColor: "{colors.dark-foreground}"
+  sheet:
     backgroundColor: "{colors.background}"
     textColor: "{colors.foreground}"
     typography: "{typography.body}"
-  page-dark:
+    rounded: "{rounded.xl}"
+  sheet-dark:
     backgroundColor: "{colors.dark-background}"
+    textColor: "{colors.dark-foreground}"
+  properties:
+    backgroundColor: "{colors.muted}"
+    textColor: "{colors.foreground}"
+    width: 352px
+  properties-dark:
+    backgroundColor: "{colors.dark-muted}"
     textColor: "{colors.dark-foreground}"
   hint:
     backgroundColor: "{colors.background}"
@@ -81,93 +118,124 @@ components:
   hint-dark:
     backgroundColor: "{colors.dark-background}"
     textColor: "{colors.dark-muted-foreground}"
-  navigation:
-    backgroundColor: "{colors.sidebar}"
-    width: 256px
-  navigation-dark:
-    backgroundColor: "{colors.dark-sidebar}"
   navigation-current:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.accent-foreground}"
-    rounded: "{rounded.md}"
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.foreground}"
+    typography: "{typography.section}"
+    rounded: "{rounded.lg}"
   navigation-current-dark:
-    backgroundColor: "{colors.dark-accent}"
-    textColor: "{colors.dark-accent-foreground}"
+    backgroundColor: "{colors.dark-background}"
+    textColor: "{colors.dark-foreground}"
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     typography: "{typography.label}"
     rounded: "{rounded.lg}"
-    height: 32px
+    height: 28px
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+    textColor: "{colors.on-primary}"
   button-primary-dark:
     backgroundColor: "{colors.dark-primary}"
+    textColor: "{colors.dark-on-primary}"
+  button-primary-dark-hover:
+    backgroundColor: "{colors.dark-primary-hover}"
     textColor: "{colors.dark-on-primary}"
   button-destructive:
     backgroundColor: "{colors.background}"
     textColor: "{colors.destructive}"
     rounded: "{rounded.lg}"
-    height: 32px
+    height: 28px
   button-destructive-dark:
     backgroundColor: "{colors.dark-background}"
     textColor: "{colors.dark-destructive}"
-  badge:
+  applied-filter:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-foreground}"
+    rounded: "{rounded.md}"
+    height: 28px
+  applied-filter-dark:
+    backgroundColor: "{colors.dark-accent}"
+    textColor: "{colors.dark-accent-foreground}"
+  tag:
     backgroundColor: "{colors.secondary}"
     textColor: "{colors.foreground}"
-  badge-dark:
+    rounded: "{rounded.sm}"
+  tag-dark:
     backgroundColor: "{colors.dark-secondary}"
     textColor: "{colors.dark-foreground}"
-  answer:
-    backgroundColor: "{colors.muted}"
-    textColor: "{colors.foreground}"
-    typography: "{typography.address}"
-    rounded: "{rounded.lg}"
-  answer-dark:
-    backgroundColor: "{colors.dark-muted}"
-    textColor: "{colors.dark-foreground}"
+  service-mark:
+    backgroundColor: "{colors.tone-1}"
+    textColor: "{colors.on-tone}"
+    rounded: "{rounded.md}"
+    size: 24px
+  service-mark-dark:
+    backgroundColor: "{colors.dark-tone-1}"
+    textColor: "{colors.dark-on-tone}"
 ---
 
 # Design
 
 ## Overview
 
-The admin shows records of an API it has never seen, often inside a service with a look of its own. It stays quiet so that the records are what a person sees: one accent color, one typeface, hairlines instead of cards. It is dense enough to compare rows, and calm enough to work in for hours.
+The admin is a workbench: people compare rows, open a record, change it, and go back, many times a day. It is compact and exact, and it tells what a value is before the value is read. The admin has never seen the API, so everything here follows from what a document can say, and nothing from what one vendor means.
+
+Two surfaces carry it. The frame, which holds the header and the navigation, has one quiet tone. The content lies on it as one raised sheet.
 
 ## Colors
 
-A deep teal is the only accent. It marks what can be followed or done, and where a person is, and it never decorates. Greys lean slightly toward it. Red is kept for deleting and for failures.
+A burnt orange is the only accent. It fills the one main button, and marks links in prose, focus, and the filters that narrow a list. The current entry of the navigation is not orange but a piece of the sheet, so that the accent stays rare enough to be found.
 
-`muted-foreground` is for field names, addresses, and hints. It stays readable on every surface, so it carries text, while `border` carries none. `input` is darker than `border` because the edge of a field is what shows that it can be filled in.
+Deleting and failures are crimson, far enough from the orange to be told apart, and always come with a word.
 
-The dark theme uses the same roles with the values prefixed `dark-`. There the teal becomes light and the text on it dark. The theme follows the system until a person chooses one.
+Six tones, `tone-1` to `tone-6`, tell values and services apart. A value gets the tone and the shape of its place among the choices that the document lists, or of its spelling when it lists none, and keeps them everywhere. Tones claim nothing: `paid` is not green, because no document says that it is good. With more values than tones two can share one, and the word beside the mark decides.
+
+`muted-foreground` is for field names, addresses, times, and hints, and stays readable on every surface. `border` separates and carries no meaning, while `input` is darker because the edge of a field shows that it can be filled in.
+
+The dark theme has the same roles with the values prefixed `dark-`. There the frame is darkest and what lies higher is lighter. The theme follows the system until a person chooses one.
 
 ## Typography
 
-The system's own typeface, with Chinese faces in the stack, because loading a font would put a request and a delay into the page of a host. Weight and size set headings apart, and nothing is set in capitals. Addresses and JSON are monospaced, and numbers that line up in a table have equal widths.
+The system's own typeface, with Chinese faces in the stack, because loading a font would put a request and a delay into the page of a host. Text is 13px, and 12px for names of fields and hints. Only the title of a page is larger, and weight sets the other headings apart. Nothing is set in capitals.
+
+Identifiers and addresses are monospaced, because they are compared letter by letter. Numbers have digits of equal width, and quantities stand at the right of their column.
 
 ## Layout
 
-The navigation stands on the left of a wide admin and opens as a panel in a narrow one. What counts is the width of the admin itself, not of the window, since a host may give it only a part of the page. Text runs no wider than about 65 characters, tables take the whole width. Pages of a console that belong to no service have no navigation, and stand in a centered column of at most 64rem.
+What counts is the width of the admin itself, not of the window, since a host may give it only a part of the page. The navigation stands on the left of a wide admin and opens as a panel in a narrow one. The bar of a page, with the way back and the buttons, stays in view while the sheet scrolls.
+
+A **record** has two columns. The main one holds what is read: the title with the state beside it, long texts, related resources, and then the objects and lists inside the record. A column of 352px in the `muted` tone holds the short facts in groups: properties, times, and addresses. In a narrow sheet the facts come under the title, the first six of each group, and the rest on demand. A record of nothing but short facts spreads them over the sheet, so that no column stands empty. Fields without a value are named in one closed line.
+
+A **list** has its toolbar directly on the table, and the table reaches both edges of the sheet. When the sheet gets narrower the state and the name of a record stay, and other columns go first.
+
+A **first page** is an index in fixed columns, so that what the entries can do is compared down the page. The console shows the facts about its services, and a service shows its resources with their addresses and operations.
+
+Text runs no wider than about 65 characters.
 
 ## Elevation & Depth
 
-Pages are flat, and lines separate their parts. Only what lies over the page has a shadow: menus, panels, and dialogs. In the dark theme these are also lighter than the page.
+Depth comes from tone. The sheet has one fine shadow with a hairline around it, and menus, panels, and dialogs have a larger one because they lie over the page. Inside the sheet nothing is raised: hairlines separate rows, and the `muted` tone sets off a table head, the properties, and a message.
 
 ## Shapes
 
-Controls and frames have an 8px radius, menu items and navigation entries 6px, and dialogs 12px.
+Radii are small, because the controls are: 10px for the sheet, 6px for controls, 5px for marks and menu entries, and 3px for tags.
 
 ## Components
 
-Components are those of shadcn/ui, as installed. A difference is made where a component is used, or through a token. Buttons, fields, and menu entries are 32px high.
+Components are those of shadcn/ui, as installed. A difference is made where a component is used, or through a token.
 
-The services of a console are a list with hairlines, name over address, and under them the line that describes the service when the configuration gives one, and not a grid of cards. Their names carry no logo and no status.
-
-One button on a page is filled: the one that creates or edits. Actions of the API are outlined. Deleting is red text on a red tint, and filled red appears nowhere.
+- **Buttons** in the bar and the toolbar are 28px high, and 32px in forms like the fields. One on a page is filled: the one that creates or edits. Actions of the API are outlined, and deleting is crimson text on a crimson tint.
+- **A state** is a tinted label with a shape and the word. Any other choice from a fixed set has the shape in grey and no tint, so that the state stays the first thing seen. Yes and no are a check and a dash with the word.
+- **Filters** that apply are orange labels that can be removed. Up to three fields with fixed choices stand beside them, dashed until used, and apply at once. The others are in the panel, switches included, because many of them change how the API answers and few narrow the list.
+- **Structures** inside a record open and close under their name. Small ones start open. Items with few plain values become a table, and an object with a single value takes one line, as in `liability.type`.
+- **Forms** have the name beside the field, and above it when narrow. A hint shows two lines. A form opens with the fields that are required or filled in, eight fields at least, and the others open on demand.
+- **Marks** identify without a logo. The product is three bars, the middle one shifted, like rows with one picked out. A service is one or two letters of its name on its tone, drawn in the page, so nothing is asked of another host.
+- **The bar about the data** has the tone of the frame while the data is simulated, and an orange tint when the API is real, because that is where a mistake costs something.
 
 ## Do's and Don'ts
 
 - Do use a token for every color, so that both themes follow.
 - Do check a change at phone width, in both themes, and in both languages.
-- Don't frame a section in a card, since a frame means a table, a nested object, or a message.
-- Don't tell a state by color alone.
+- Don't put a frame inside a frame. A table in a record is the only thing with an outline.
+- Don't tell a state by color alone, and don't suggest that one is good or bad.
 - Don't add an icon to a label that is clear without one.

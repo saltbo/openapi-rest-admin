@@ -76,11 +76,12 @@ function useEntries({ services, listed }: OpenConsole): ServiceEntry[] {
   const language = useLanguage();
   return useMemo(
     () =>
-      listed.map(({ id, name, group, description, auth }) => ({
+      listed.map(({ id, name, group, description, facts = [], auth }) => ({
         id,
         name,
         ...(group && { group: inLanguage(group, language) }),
         ...(description && { description: inLanguage(description, language) }),
+        facts: facts.map((fact) => ({ name: inLanguage(fact.name, language), value: inLanguage(fact.value, language) })),
         server: services.get(id)!.config.server!,
         usesSignIn: auth === 'oidc',
       })),

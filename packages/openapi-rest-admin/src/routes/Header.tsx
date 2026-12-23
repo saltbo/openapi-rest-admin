@@ -14,7 +14,7 @@ interface HeaderProps {
 export function Header({ lead, tools, offersSignIn, signInFor }: HeaderProps) {
   const { pathname, search, hash } = useLocation();
   return (
-    <header className="sticky top-0 z-20 flex h-12 items-center gap-1 border-b bg-background px-3 @4xl/admin:px-4">
+    <header className="sticky top-0 z-20 flex h-11 shrink-0 items-center gap-1 bg-sidebar px-2 @4xl/admin:px-3">
       {lead}
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {tools}

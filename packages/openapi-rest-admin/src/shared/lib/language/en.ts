@@ -43,7 +43,10 @@ export const en = {
   noResourcesHint: 'A resource is a list, a record, or a single object that the document says how to read. An adapter can name one.',
   settingsAndDetails: 'Settings and details',
   openedBy: (name: string) => `Opened by ${name}`,
-  apiVersion: (version: string) => `Version ${version}`,
+  versionLabel: 'Version',
+  canList: 'List',
+  service: 'Service',
+  purpose: 'About',
 
   leftOut: (count: number) => `${plural(count, 'operation is', 'operations are')} not in this admin`,
   leftOutHint: 'These are the reasons. Someone who knows the API can change this in its adapter.',
@@ -137,6 +140,10 @@ export const en = {
   searchRelated: 'Search related resources',
   items: (count: number) => plural(count, 'item', 'items'),
   item: (index: number) => `Item ${index}`,
+  details: 'Details',
+  factGroups: { properties: 'Properties', times: 'Times', addresses: 'Addresses' },
+  emptyFields: (count: number) => `${plural(count, 'field', 'fields')} without a value`,
+  moreFields: (count: number) => `${plural(count, 'more field', 'more fields')}`,
   fieldCount: (count: number) => plural(count, 'field', 'fields'),
   notDescribed: 'The answer is not what the document describes, so it is shown as it is.',
 

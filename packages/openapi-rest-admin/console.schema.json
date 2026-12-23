@@ -91,6 +91,19 @@
           "description": "What the first page says about the service, in a line.",
           "$ref": "#/definitions/text"
         },
+        "facts": {
+          "description": "Short facts about the service. Facts of the same name stand in one column of the first page.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "value"],
+            "properties": {
+              "name": { "$ref": "#/definitions/text" },
+              "value": { "$ref": "#/definitions/text" }
+            }
+          }
+        },
         "openapiDocUrl": {
           "description": "Where the OpenAPI document is, in JSON or YAML.",
           "$ref": "#/definitions/address"

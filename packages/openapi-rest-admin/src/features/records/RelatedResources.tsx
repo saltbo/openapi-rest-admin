@@ -11,6 +11,7 @@ import { Button, buttonVariants } from '~/shared/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
 import { Input } from '~/shared/ui/input';
 import { RecordTable } from './RecordTable';
+import { InsetTable } from './FieldValue';
 import { TableSkeleton } from './TableSkeleton';
 
 const RELATED = 'related';
@@ -24,19 +25,20 @@ export function RelatedResources({ resource, address }: { resource: Resource; ad
   const id = useId();
   const { children } = resource;
   if (children.length === 0) return null;
+  const under = resource.recordAddress ?? resource.id;
   const lists = children.filter(hasList);
   const others = children.filter((child) => !hasList(child));
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4">
-      <h2 id={id} className="text-base font-semibold">
+    <section aria-labelledby={id} className="flex flex-col gap-2.5">
+      <h2 id={id} className="text-sm font-semibold">
         {t.related}
       </h2>
       {lists.length > MOST_TABS || others.length > MOST_LINKS ? (
-        <RelatedList related={[...lists, ...others]} address={address} />
+        <RelatedList related={[...lists, ...others]} address={address} under={under} />
       ) : (
         <>
           {lists.length > 0 && <Previews related={lists} address={address} />}
-          {others.length > 0 && <RelatedLinks related={others} address={address} />}
+          {others.length > 0 && <RelatedLinks related={others} address={address} under={under} />}
         </>
       )}
     </section>
@@ -54,9 +56,9 @@ function Previews({ related, address }: { related: ListedResource[]; address: st
   return (
     <>
       {related.length > 1 && (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-0.5 self-start rounded-lg bg-secondary p-0.5">
           {related.map((resource) => (
-            <Button key={resource.id} variant={resource === chosen ? 'secondary' : 'ghost'} aria-pressed={resource === chosen} onClick={() => choose(resource)}>
+            <Button key={resource.id} variant="ghost" size="sm" className={resource === chosen ? 'h-6 bg-background shadow-sheet hover:bg-background dark:hover:bg-background' : 'h-6 text-muted-foreground'} aria-pressed={resource === chosen} onClick={() => choose(resource)}>
               {resource.title}
             </Button>
           ))}
@@ -78,21 +80,21 @@ function Preview({ resource, address }: { resource: ListedResource; address: str
     queryFn: async () => client.list(resource, { ...prepareRequest(resource, 'list', address).options, pageSize: PREVIEWED }),
   });
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex flex-col items-start gap-2">
       {!needsValues && (
         <div className="w-full">
           {page.error ? (
             <RequestError error={page.error} onRetry={() => void page.refetch()} />
           ) : !page.data ? (
-            <TableSkeleton />
+            <InsetTable><TableSkeleton rows={PREVIEWED} /></InsetTable>
           ) : page.data.records.length === 0 ? (
-            <p className="text-muted-foreground">{t.noRecords}</p>
+            <p className="rounded-lg bg-muted px-3 py-2.5 text-muted-foreground">{t.noRecords}</p>
           ) : (
-            <RecordTable resource={resource} page={address} records={page.data.records.slice(0, PREVIEWED)} label={title} />
+            <RecordTable resource={resource} page={address} records={page.data.records.slice(0, PREVIEWED)} label={title} isInset />
           )}
         </div>
       )}
-      <Link to={pageOf(address)} className={cn(buttonVariants({ variant: 'outline' }))}>
+      <Link to={pageOf(address)} className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), '-ml-2.5 text-muted-foreground')}>
         {t.openList(title)}
         <ArrowRightIcon data-icon="inline-end" />
       </Link>
@@ -100,7 +102,7 @@ function Preview({ resource, address }: { resource: ListedResource; address: str
   );
 }
 
-function RelatedList({ related, address }: { related: Resource[]; address: string }) {
+function RelatedList({ related, address, under }: { related: Resource[]; address: string; under: string }) {
   const t = useText();
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase().split(/\s+/);
@@ -109,36 +111,43 @@ function RelatedList({ related, address }: { related: Resource[]; address: strin
   const groups = [...Map.groupBy(found, ({ tags }) => tags[0] ?? '')];
   return (
     <>
-      <Input type="search" className="max-w-sm" aria-label={t.searchRelated} placeholder={t.searchRelated} value={query} onChange={(event) => setQuery(event.target.value)} />
-      <p role="status" className="text-muted-foreground">
-        {t.relatedCount(found.length)}
-      </p>
-      {groups.length > 1
-        ? groups.map(([tag, grouped]) => (
-            <Collapsible key={`${tag} ${isOpen}`} defaultOpen={isOpen}>
-              <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger -ml-2.5 text-muted-foreground" />}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Input type="search" className="h-7 max-w-64" aria-label={t.searchRelated} placeholder={t.searchRelated} value={query} onChange={(event) => setQuery(event.target.value)} />
+        <p role="status" className="text-xs text-muted-foreground">
+          {t.relatedCount(found.length)}
+        </p>
+      </div>
+      {groups.length > 1 ? (
+        <div className={isOpen ? 'flex flex-col gap-2' : 'grid gap-x-4 gap-y-1 @xl/page:grid-cols-2 @5xl/page:grid-cols-3'}>
+          {groups.map(([tag, grouped]) => (
+            <Collapsible key={`${tag} ${isOpen}`} defaultOpen={isOpen} className="has-[>[aria-expanded=true]]:col-span-full">
+              <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group/trigger -ml-1.5 text-muted-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted" />}>
                 <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
                 {titleOfTag(tag) || t.other} ({grouped.length})
               </CollapsibleTrigger>
               <CollapsibleContent className="pl-5">
-                <RelatedLinks related={grouped} address={address} />
+                <RelatedLinks related={grouped} address={address} under={under} />
               </CollapsibleContent>
             </Collapsible>
-          ))
-        : <RelatedLinks related={found} address={address} />}
+          ))}
+        </div>
+      ) : (
+        <RelatedLinks related={found} address={address} under={under} />
+      )}
     </>
   );
 }
 
-function RelatedLinks({ related, address }: { related: Resource[]; address: string }) {
+function RelatedLinks({ related, address, under }: { related: Resource[]; address: string; under: string }) {
   const { pageOf } = useApi();
+  const lengthOfTheRecordsAddress = (id: string) => (id.startsWith(`${under}/`) ? under.length : 0);
   return (
-    <ul className="grid gap-x-6 @3xl/admin:grid-cols-2">
+    <ul className="grid gap-x-4 @3xl/admin:grid-cols-2">
       {related.map((resource) => (
-        <li key={resource.id} className="border-b">
-          <Link to={pageOf(pageUnder(resource, address))} className="flex min-w-0 flex-col py-2 hover:text-primary">
-            <span className="truncate font-medium">{resource.title}</span>
-            <span className="truncate font-mono text-xs text-muted-foreground">{resource.id}</span>
+        <li key={resource.id} className="min-w-0">
+          <Link to={pageOf(pageUnder(resource, address))} aria-label={`${resource.title} ${resource.id}`} title={resource.id} className="-mx-2 flex min-w-0 items-baseline gap-2.5 rounded-md px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring">
+            <span className="max-w-[70%] shrink-0 truncate font-medium">{resource.title}</span>
+            <span className="truncate font-mono text-xs text-muted-foreground">{resource.id.slice(lengthOfTheRecordsAddress(resource.id))}</span>
           </Link>
         </li>
       ))}

@@ -156,7 +156,7 @@ function RecordsStep({ opened, onBack, onOpen }: { opened: OpenedDocument; onBac
   return (
     <form onSubmit={submit} noValidate>
       <FieldGroup>
-        <div className="border-l-2 border-primary pl-3">
+        <div className="rounded-lg bg-muted px-3 py-2.5">
           <p className="font-medium wrap-anywhere">{api.title}</p>
           <p className="text-muted-foreground">{api.resources.length > 0 ? t.found(api.resources.length, covered, api.operations.length) : t.nothingFound}</p>
         </div>

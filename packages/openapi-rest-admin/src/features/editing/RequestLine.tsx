@@ -13,7 +13,7 @@ export function RequestLine({ resource, page, record, use, change = {} }: Reques
   const { operation, options } = prepareRequest(resource, use, page, resource?.identifier.recognized ? record : undefined);
   const address = client.addressOf(operation, { ...options, path: { ...options.path, ...change.path }, query: change.query });
   return (
-    <p className="text-left text-xs wrap-anywhere text-muted-foreground">
+    <p className="text-left text-xs wrap-anywhere text-muted-foreground [form_&]:pt-4">
       {t.requestSent}{' '}
       <code dir="ltr" className="font-mono">
         {operation.method} {address}

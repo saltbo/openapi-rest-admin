@@ -16,8 +16,8 @@ export function SharedTrial({ trial, onOpen }: { trial: Trial; onOpen: () => voi
       <dl className="grid w-full grid-cols-1 sm:grid-cols-[9rem_minmax(0,1fr)]">
         {facts.map(([name, value]) => (
           <div key={name} className="contents">
-            <dt className="border-t pt-2.5 text-muted-foreground sm:pb-2.5">{name}</dt>
-            <dd className="pb-2.5 wrap-anywhere sm:border-t sm:pt-2.5">{value}</dd>
+            <dt className="pt-1.5 text-muted-foreground sm:pb-1.5">{name}</dt>
+            <dd className="pb-1.5 wrap-anywhere sm:pt-1.5">{value}</dd>
           </div>
         ))}
       </dl>

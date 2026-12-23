@@ -9,6 +9,10 @@ import { Markdown } from './markdown';
 import { NativeSelect, NativeSelectOption } from './native-select';
 import { Textarea } from './textarea';
 
+export const FIELD_ROW = 'gap-1.5 @md/field-group:grid @md/field-group:grid-cols-[10rem_minmax(0,1fr)] @md/field-group:items-start @md/field-group:gap-x-4';
+export const FIELD_SIDE = 'flex flex-col gap-1 @md/field-group:col-start-2';
+export const HINT = 'line-clamp-2 text-xs text-muted-foreground';
+
 export type FieldText = string | string[];
 
 export interface ValueFieldProps {
@@ -75,8 +79,8 @@ export function ValueField({ name, schema, description, required = false, value,
   }
 
   return (
-    <Field data-invalid={problem ? true : undefined}>
-      <FieldLabel htmlFor={id}>{name}</FieldLabel>
+    <Field data-invalid={problem ? true : undefined} className={FIELD_ROW}>
+      <FieldLabel htmlFor={id} className="wrap-anywhere @md/field-group:pt-1.5">{name}</FieldLabel>
       {choices ? (
         <NativeSelect {...shared} className="w-full" value={String(value)} onChange={(event) => onChange(event.target.value)}>
           <NativeSelectOption value="">{t.notChosen}</NativeSelectOption>
@@ -101,9 +105,9 @@ export function ValueField({ name, schema, description, required = false, value,
 function Hint({ id, description, notes, problem }: { id: string; description?: string; notes: string; problem?: string }) {
   if (!description && !notes && !problem) return null;
   return (
-    <FieldContent id={id}>
-      {description && <Markdown text={description} className="line-clamp-4 text-muted-foreground" />}
-      {notes && <FieldDescription>{notes}</FieldDescription>}
+    <FieldContent id={id} className="@md/field-group:col-start-2">
+      {description && <Markdown text={description} className={HINT} />}
+      {notes && <FieldDescription className="text-xs">{notes}</FieldDescription>}
       {problem && <FieldError>{problem}</FieldError>}
     </FieldContent>
   );

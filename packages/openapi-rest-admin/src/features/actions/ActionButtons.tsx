@@ -16,18 +16,18 @@ export function ActionButtons({ actions }: { actions: ResourceAction[] }) {
   return (
     <>
       {ordinary.slice(0, shown).map(({ name, title }) => (
-        <Button key={name} variant="outline" className="h-auto min-h-8 max-w-full whitespace-normal" onClick={() => open({ kind: 'action', action: name })}>
+        <Button key={name} variant="outline" size="sm" className="h-auto min-h-7 max-w-full whitespace-normal" onClick={() => open({ kind: 'action', action: name })}>
           {title}
         </Button>
       ))}
       {inMenu > MOST_IN_MENU && (
-        <Button variant="outline" onClick={() => open({ kind: 'actions' })}>
+        <Button variant="outline" size="sm" onClick={() => open({ kind: 'actions' })}>
           {t.allActions(actions.length)}
         </Button>
       )}
       {inMenu > 0 && inMenu <= MOST_IN_MENU && (
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" />}>
+          <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
             {t.moreActions}
             <ChevronDownIcon data-icon="inline-end" />
           </DropdownMenuTrigger>

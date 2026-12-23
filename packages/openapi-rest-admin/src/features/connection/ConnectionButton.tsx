@@ -13,7 +13,7 @@ export function ConnectionButton({ isCompact = false }: { isCompact?: boolean })
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
-      <Button variant={isCompact ? 'ghost' : 'outline'} onClick={() => setIsOpen(true)}>
+      <Button size="sm" className={isCompact ? 'text-muted-foreground hover:bg-background/60' : undefined} variant={isCompact ? 'ghost' : 'outline'} onClick={() => setIsOpen(true)}>
         {connection.asksForCredentials ? <KeyRoundIcon data-icon="inline-start" /> : <ServerIcon data-icon="inline-start" />}
         <span className={isCompact ? 'sr-only @4xl/admin:not-sr-only' : undefined}>{title}</span>
       </Button>

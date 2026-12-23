@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { PlusIcon, RefreshCwIcon } from 'lucide-react';
+import { InboxIcon, PlusIcon, RefreshCwIcon, SearchXIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ActionButtons, ActionPanels } from '~/features/actions';
@@ -8,10 +8,10 @@ import { CreatePanel, DeleteDialog, takesValues, usePanel } from '~/features/edi
 import { listOptionsOf, pageOfWhole, pageSizesOf, prepareRequest, type ListedResource, type ResourcePage, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '~/shared/ui/empty';
 import { Panel } from '~/shared/ui/panel';
 import { can, canEdit, identifierText, recordActionsOf } from './abilities';
-import { RecordFields } from './FieldValue';
+import { arrangeRecord } from './arrangeRecord';
 import { isUndescribed, shownFields } from './fields';
 import { Filters } from './Filters';
 import { Heading } from './Heading';
@@ -20,6 +20,7 @@ import { isFirstPage, type ListState, PAGE_SIZES, queryOf, readListState, writeL
 import { OpenRecord } from './OpenRecord';
 import { Pager } from './Pager';
 import { RecordTable } from './RecordTable';
+import { RecordView } from './RecordView';
 import { RelatedResources } from './RelatedResources';
 import { hasRowMenu, RowMenu } from './RowMenu';
 import { TableSkeleton } from './TableSkeleton';
@@ -80,14 +81,14 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
     (panel?.kind === 'action' && recordActions.some((action) => action.name === panel.action));
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-1 flex-col">
       <Heading resource={resource} address={address} title={title} detail={decodeURI(address)}>
-        <Button variant="ghost" size="icon" aria-label={t.refresh} onClick={() => void answer.refetch()}>
+        <Button variant="ghost" size="icon-sm" aria-label={t.refresh} onClick={() => void answer.refetch()}>
           <RefreshCwIcon className={answer.isFetching ? 'motion-safe:animate-spin' : undefined} />
         </Button>
         <ActionButtons actions={listActions} />
         {create && (
-          <Button onClick={() => open({ kind: 'new' })}>
+          <Button size="sm" onClick={() => open({ kind: 'new' })}>
             <PlusIcon data-icon="inline-start" />
             {t.newRecord}
           </Button>
@@ -96,14 +97,16 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
       <Filters name={title} options={options} state={state} onChange={goTo} />
 
       {answer.error ? (
-        <RequestError error={answer.error} onRetry={() => void answer.refetch()} />
+        <div className="px-4 py-2 @4xl/admin:px-5">
+          <RequestError error={answer.error} onRetry={() => void answer.refetch()} />
+        </div>
       ) : !shown ? (
         <TableSkeleton />
       ) : shown.records.length === 0 ? (
         <NoRecords isFirst={isFirstPage(state.position)} isNarrowed={isNarrowed} onBack={goBack} onClear={() => goTo({ search: '', filters: {} })} />
       ) : (
-        <div className={`flex flex-col gap-4 transition-opacity ${answer.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={answer.isFetching}>
-          {isUndescribed(resource) && <p className="text-muted-foreground">{t.fieldsNotDescribed}</p>}
+        <div className={`flex flex-col transition-opacity ${answer.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={answer.isFetching}>
+          {isUndescribed(resource) && <p className="px-4 pb-2.5 text-muted-foreground @4xl/admin:px-5">{t.fieldsNotDescribed}</p>}
           <RecordTable
             resource={resource}
             page={address}
@@ -131,19 +134,19 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
         </div>
       )}
       {!identifier.recognized && identifier.reason === 'no-matching-field' && (
-        <section aria-label={t.whichRecord} className="flex max-w-xl flex-col gap-4 border-t pt-5">
+        <section aria-label={t.whichRecord} className="flex max-w-xl flex-col gap-4 px-4 py-5 @4xl/admin:px-5">
           <p className="text-muted-foreground">{t.cannotIdentify(identifier.parameter!)}</p>
           {resource.recordAddress && <OpenRecord resource={resource} address={address} />}
         </section>
       )}
 
-      {!answer.error && resource.recordAddress === null && !identifier.recognized && <RelatedResources resource={resource} address={address} />}
+      {!answer.error && resource.recordAddress === null && !identifier.recognized && resource.children.length > 0 && <div className="px-4 py-5 @4xl/admin:px-5"><RelatedResources resource={resource} address={address} /></div>}
 
       {panel?.kind === 'new' && create && <CreatePanel resource={resource} page={address} onClose={close} />}
       {viewed && (
         <Panel title={viewedId ?? t.record} isOpen onClose={close}>
           <div className="@container flex flex-col gap-6">
-            <RecordFields record={viewed} fields={shownFields(resource, viewed)} schema={resource.schema} />
+            <RecordView label={viewedId ?? t.record} arranged={arrangeRecord(viewed, shownFields(resource, viewed), resource.schema, undefined, false)} />
             {leadsOnlyFromRow && viewedId !== undefined && <RelatedResources resource={resource} address={`${address}/${encodeURIComponent(viewedId)}`} />}
           </div>
         </Panel>
@@ -179,8 +182,9 @@ function NoRecords({ isFirst, isNarrowed, onBack, onClear }: NoRecordsProps) {
   const t = useText();
   const [title, hint] = !isFirst ? [t.noMorePages, t.noMorePagesHint] : isNarrowed ? [t.noMatches, t.noMatchesHint] : [t.noRecords, t.noRecordsHint];
   return (
-    <Empty className="border">
+    <Empty className="flex-none rounded-none border-t border-solid py-20">
       <EmptyHeader>
+        <EmptyMedia variant="icon">{isNarrowed ? <SearchXIcon /> : <InboxIcon />}</EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{hint}</EmptyDescription>
       </EmptyHeader>

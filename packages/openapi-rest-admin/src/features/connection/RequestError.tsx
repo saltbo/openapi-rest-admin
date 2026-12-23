@@ -15,7 +15,7 @@ export function RequestError({ error, onRetry }: RequestErrorProps) {
   const t = useText();
   if (error instanceof MissingParametersError) {
     return (
-      <section className="flex max-w-xl flex-col gap-4 rounded-lg border p-4">
+      <section className="flex max-w-xl flex-col gap-4 rounded-lg bg-muted p-4">
         <h2 className="font-medium">{t.parametersNeeded}</h2>
         <ParameterForm operation={error.operation} preset={error.preset} onGiven={() => onRetry?.()} />
       </section>
@@ -26,13 +26,13 @@ export function RequestError({ error, onRetry }: RequestErrorProps) {
   const mayNeedSettings = error instanceof ApiError && (status === undefined || status === 401 || status === 403);
   if (error instanceof ApiError && error.kind === 'still-preparing') {
     return (
-      <Alert role="status">
+      <Alert role="status" className="max-w-3xl border-transparent bg-muted">
         <HourglassIcon />
         <AlertTitle>{t.stillPreparing}</AlertTitle>
         <AlertDescription className="flex flex-col items-start gap-3">
           <p>{messageOf(error, t)}</p>
           {onRetry && (
-            <Button variant="outline" className="text-foreground" onClick={onRetry}>
+            <Button variant="outline" size="sm" className="text-foreground" onClick={onRetry}>
               {t.retry}
             </Button>
           )}
@@ -41,10 +41,10 @@ export function RequestError({ error, onRetry }: RequestErrorProps) {
     );
   }
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" className="max-w-3xl border-transparent bg-destructive/8">
       <CircleAlertIcon />
       <AlertTitle>{status === undefined ? t.requestIncomplete : `${status} ${statusText}`.trim()}</AlertTitle>
-      <AlertDescription className="flex flex-col items-start gap-3 wrap-anywhere">
+      <AlertDescription className="flex flex-col items-start gap-3 wrap-anywhere [&_p]:mb-0!">
         <p>{messageOf(error, t)}</p>
         {details.length > 0 && (
           <ul className="list-disc pl-5">
@@ -57,7 +57,7 @@ export function RequestError({ error, onRetry }: RequestErrorProps) {
           <div className="flex flex-wrap gap-2 text-foreground">
             {mayNeedSettings && <ConnectionButton />}
             {onRetry && (
-              <Button variant="outline" onClick={onRetry}>
+              <Button variant="outline" size="sm" onClick={onRetry}>
                 {t.retry}
               </Button>
             )}

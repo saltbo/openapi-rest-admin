@@ -48,13 +48,14 @@ Everyone who opens the console can read this file, so it must not hold secrets. 
 | --- | --- |
 | `id` | Its place in the address of the console, `/s/<id>`. Lowercase letters, digits, and hyphens |
 | `name`, `group`, `description` | What the first page shows. `group` and `description`, a line about the service, are optional |
+| `facts` | A list of `name` and `value`, such as a version or an owner. Facts of the same name stand in one column of the first page |
 | `openapiDocUrl` | The address of the OpenAPI document |
 | `server` | The address of the API. Requests go to addresses under it and nowhere else, whatever the document says |
 | `adapter` | How the API departs from the conventions: an [adapter](ADAPTERS.md), or the address of one |
 | `auth` | `entered`, the default, or `oidc` |
 | `forwarded` | `true` sends the requests through the console's server |
 
-At the top, `introduction` is Markdown that the first page shows under the title, above the list of services. When it is there, the title is the heading of the page. Links in it may lead to pages of the console, such as `/s/orders`. `introduction`, `description`, and `group` each take one text, or a text for each language of the interface, `en` and `zh-CN`, both required. The text in the language of the interface is shown, also after a person changes it.
+At the top, `introduction` is Markdown that the first page shows under the title, above the list of services. When it is there, the title is the heading of the page. Links in it may lead to pages of the console, such as `/s/orders`. `introduction`, `description`, `group`, and the parts of `facts` each take one text, or a text for each language of the interface, `en` and `zh-CN`, both required. The text in the language of the interface is shown, also after a person changes it.
 
 [console.schema.json](../packages/openapi-rest-admin/console.schema.json) describes the whole format, for editors as well. Files in `/config/files` are served under `/files`, which is a place for documents and adapters that no service gives out. The folder has to exist when the server starts.
 

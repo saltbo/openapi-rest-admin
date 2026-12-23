@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
+import { SheetFrame } from '~/shared/ui/sheet-frame';
 import { Header } from './Header';
 
-export function ConsoleFrame({ lead, offersSignIn, children }: { lead: ReactNode; offersSignIn?: boolean; children: ReactNode }) {
+export function ConsoleFrame({ lead, offersSignIn, isFull = false, children }: { lead: ReactNode; offersSignIn?: boolean; isFull?: boolean; children: ReactNode }) {
   return (
     <div className="@container/admin flex min-h-(--admin-height,100dvh) flex-col">
       <Header lead={lead} offersSignIn={offersSignIn} />
-      <main className="mx-auto w-full max-w-5xl flex-1 p-4 @4xl/admin:px-8 @4xl/admin:py-6">{children}</main>
+      <SheetFrame isAlone>{isFull ? children : <div className="mx-auto w-full max-w-3xl px-4 py-10">{children}</div>}</SheetFrame>
     </div>
   );
 }

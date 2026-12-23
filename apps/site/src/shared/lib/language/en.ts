@@ -20,29 +20,20 @@ export const en = {
   close: 'Close',
 
   states: {
-    changed: 'real API checked without an account: read, added, changed, and deleted',
-    read: 'real API checked without an account: read only',
-    account: 'real API takes your own key, not verified with an account',
-    'account-changed': 'real API takes your own key, checked with an account: read, added, changed, and deleted',
-    'account-read': 'real API takes your own key, checked with an account: read only',
-    own: 'real API is your own server, verified on a local one',
-    blocked: 'real API allows no requests from this site, checked with an account through a console',
-    down: 'real API not verified: its public test server does not answer',
+    changed: 'Real API checked without an account: read, added, changed, and deleted',
+    read: 'Real API checked without an account: read only',
+    account: 'Real API takes your own key, not verified with an account',
+    'account-changed': 'Real API takes your own key, checked with an account: read, added, changed, and deleted',
+    'account-read': 'Real API takes your own key, checked with an account: read only',
+    own: 'Real API is your own server, verified on a local one',
+    blocked: 'Real API allows no requests from this site, checked with an account through a console',
+    down: 'Real API not verified: its public test server does not answer',
   } satisfies Record<RealState, string>,
-  introduction: `Generates an admin for an API from its OpenAPI document: lists, forms, and actions for its records, with no code per resource. It is not a documentation reader.
+  introduction: `Give it an OpenAPI document and get a working admin: lists, forms, and actions, with no code per resource. Embed it in one service, or run it as a console for several, like this one. Open an API below and change its records, or [try your own](/try).
 
-Embed it in one service as the admin of that service, or run it as a console for several, like this one. Open an API below and change its records, or [try your own](/try).
-
-Names belong to their owners. This site is not affiliated with them. [Documents and licences](/sources)`,
+Not affiliated with the APIs named here. [Documents and licences](/sources)`,
   introductionLive: `These admins work on real, public APIs. What you change there is changed for everyone who uses them. An API that takes a key gets yours from this page, which forgets it when it reloads.`,
-  service: (resources: number, share: number, version: string, isAdapted: boolean, data: string) =>
-    [
-      `${resources.toLocaleString('en')} ${resources === 1 ? 'resource' : 'resources'}`,
-      `${share}% of operations covered`,
-      `version ${version}`,
-      isAdapted ? 'with an adapter' : 'no adapter needed',
-      data,
-    ].join(' · '),
+  facts: { version: 'Version', resources: 'Resources', covered: 'Operations covered', adapter: 'Adapter', adapted: 'Used', notNeeded: 'Not needed' },
 
   tryTitle: 'Try your own API',
   tryHint: 'Give an OpenAPI document and get the admin it makes. Nothing is stored on this site.',

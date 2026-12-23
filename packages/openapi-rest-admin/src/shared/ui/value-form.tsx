@@ -41,7 +41,7 @@ export function ValueForm({ asked, initial = {}, submit, onSubmit, children }: V
         submitForm();
       }}
     >
-      <FieldGroup>
+      <FieldGroup className="gap-4">
         {asked.map((field, index) => (
           <ValueField
             key={field.name}
@@ -51,7 +51,7 @@ export function ValueForm({ asked, initial = {}, submit, onSubmit, children }: V
             onChange={(value) => setTexts(texts.with(index, value))}
           />
         ))}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 @md/field-group:pl-44">
           <Button type="submit">{submit}</Button>
           {children}
         </div>

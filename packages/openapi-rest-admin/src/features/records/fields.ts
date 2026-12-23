@@ -69,10 +69,20 @@ function identifierInside({ identifier, schema }: Resource): Column | undefined 
 }
 
 export function nameOf(resource: Resource, record: Record<string, unknown>): string | undefined {
+  const field = namingFieldOf(resource, record);
+  return field && String(record[field]);
+}
+
+export function namingFieldOf(resource: Resource, record: Record<string, unknown>): string | undefined {
   const names = (resource.fields.length > 0 ? resource.fields.map((field) => field.name) : Object.keys(record)).filter((name) => typeof record?.[name] === 'string' && record[name] !== '');
-  return NAMING.map((naming) => names.find((name) => plain(name) === naming))
-    .filter((name) => name !== undefined)
-    .map((name) => String(record[name]))[0];
+  return NAMING.map((naming) => names.find((name) => plain(name) === naming)).find((name) => name !== undefined);
+}
+
+export const namesRecord = (name: string): boolean => NAMING.includes(plain(name.slice(name.lastIndexOf('.') + 1)));
+
+export function namingValue(value: Record<string, unknown>): string | undefined {
+  const name = Object.keys(value).find((key) => NAMING.includes(plain(key)) && typeof value[key] === 'string' && value[key] !== '');
+  return name && String(value[name]);
 }
 
 function isSimple(schema: Schema): boolean {

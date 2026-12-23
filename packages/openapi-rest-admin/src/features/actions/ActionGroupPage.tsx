@@ -10,9 +10,9 @@ export function ActionGroupPage({ group: { tag, actions } }: { group: ActionGrou
   const { open } = usePanel();
   const title = titleOfTag(tag) || t.actions;
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
+    <div className="flex max-w-4xl flex-col gap-4 px-4 pt-5 pb-8 @4xl/admin:px-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight wrap-anywhere">{title}</h1>
+        <h1 className="text-xl/7 font-semibold tracking-tight wrap-anywhere">{title}</h1>
         <p className="text-muted-foreground">{t.actionsHint}</p>
       </header>
       <ActionList actions={actions} onStart={({ name }) => open({ kind: 'action', action: name })} />

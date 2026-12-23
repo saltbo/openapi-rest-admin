@@ -32,7 +32,7 @@ export function SessionButton({ returnTo, isOffered = true, chosenFor }: Session
     const { name, preferred_username: username, email, sub } = state.user.profile;
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" className="max-w-48" />}>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="max-w-48 hover:bg-background/60 aria-expanded:bg-background" />}>
           <UserRoundIcon data-icon="inline-start" />
           <span className="sr-only truncate @4xl/admin:not-sr-only">{name ?? username ?? email ?? sub}</span>
         </DropdownMenuTrigger>
@@ -54,7 +54,7 @@ export function SessionButton({ returnTo, isOffered = true, chosenFor }: Session
     auth.signIn(target).catch(report);
   };
   return (
-    <Button variant="outline" onClick={signIn}>
+    <Button variant="outline" size="sm" onClick={signIn}>
       <LogInIcon data-icon="inline-start" />
       {t.signIn}
     </Button>

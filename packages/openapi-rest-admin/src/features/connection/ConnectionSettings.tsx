@@ -15,7 +15,7 @@ export function ConnectionSettings() {
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-4">
-        {connection.asksForCredentials && <h3 className="font-medium">{t.server}</h3>}
+        {connection.asksForCredentials && <h3 className="font-semibold">{t.server}</h3>}
         <ServerForm />
       </section>
       {connection.asksForCredentials && <Credentials />}
@@ -34,7 +34,7 @@ function Credentials() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h3 className="font-medium">{t.credentials}</h3>
+      <h3 className="font-semibold">{t.credentials}</h3>
       {schemes.length === 0 && <p className="text-muted-foreground">{t.noSchemes}</p>}
       {schemes.length > 0 && !origin && <p className="text-muted-foreground">{t.chooseServerFirst}</p>}
       {schemes.length > 0 && origin && (
@@ -140,7 +140,7 @@ function CredentialEntry({ origin, name, scheme }: CredentialEntryProps) {
   };
 
   return (
-    <form aria-label={name} noValidate onSubmit={save} className="rounded-lg border p-4">
+    <form aria-label={name} noValidate onSubmit={save} className="rounded-lg bg-muted p-4">
       <FieldGroup>
         <div className="flex items-center gap-2">
           <h4 className="font-medium wrap-anywhere">{name}</h4>

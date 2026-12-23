@@ -16,9 +16,10 @@ export function ValuesPage({ resource, address }: { resource: Resource; address:
   const placeOf = (name: string) => resource.id.slice(0, resource.id.indexOf(`{${name}}`) + name.length + 2);
   const declared = Object.values(resource.operations).flatMap(({ parameters }) => parameters).filter((parameter) => parameter.in === 'path');
   return (
-    <div className="flex max-w-xl flex-col gap-5">
+    <div className="flex flex-1 flex-col">
       <Heading resource={resource} address={resource.id} title={title} detail={resource.id} />
-      <h2 className="text-base font-medium">{t.valuesNeeded(title)}</h2>
+      <div className="flex max-w-xl flex-col gap-4 px-4 pt-3 pb-6 @4xl/admin:px-5">
+      <h2 className="font-semibold">{t.valuesNeeded(title)}</h2>
       <p className="-mt-4 text-muted-foreground">{!parent ? t.valuesNeededHint : hasList(parent) ? t.valuesFromParent(parent.title) : t.valuesOfRecord(parent.title)}</p>
       <ValueForm
         asked={names.map((name) => {
@@ -39,6 +40,7 @@ export function ValuesPage({ resource, address }: { resource: Resource; address:
           </Link>
         )}
       </ValueForm>
+      </div>
     </div>
   );
 }

@@ -17,7 +17,7 @@ export function TextAnswer({ text, label }: { text: string; label?: string }) {
   const isCut = !showsAll && text.length > MOST_LETTERS_SHOWN;
   return (
     <div className="flex w-full flex-col items-start gap-1">
-      <pre aria-label={label} dir="auto" className="w-full overflow-x-auto whitespace-pre-wrap wrap-anywhere rounded-lg border bg-muted p-3 font-mono text-xs">
+      <pre aria-label={label} dir="auto" className="w-full overflow-x-auto whitespace-pre-wrap wrap-anywhere rounded-lg bg-muted p-3 font-mono text-xs">
         {isCut ? text.slice(0, MOST_LETTERS_SHOWN) : text}
       </pre>
       {isCut && (

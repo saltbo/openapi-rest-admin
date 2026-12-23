@@ -6,8 +6,9 @@ import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 import { identifierText } from './abilities';
-import { columnsOf } from './fields';
-import { ValueInCell } from './FieldValue';
+import { type Column, columnsOf, namesRecord } from './fields';
+import { InsetTable, ValueInCell } from './FieldValue';
+import { isQuantity, namesState } from './valueKind';
 
 type Raw = Record<string, unknown>;
 
@@ -21,25 +22,37 @@ interface RecordTableProps {
   onSort?: (key: string) => void;
   onView?: (index: number) => void;
   rowMenu?: (record: Raw, name: string) => ReactNode;
+  isInset?: boolean;
 }
 
-const WIDTHS = ['', '', '', 'hidden @2xl/list:table-cell', 'hidden @2xl/list:table-cell', 'hidden @4xl/list:table-cell'];
-const widthOf = (index: number) => WIDTHS[index] ?? 'hidden @6xl/list:table-cell';
+const IDENTIFIER = 'rounded-sm font-mono text-xs font-normal text-foreground underline decoration-input/60 underline-offset-3 outline-none hover:text-primary hover:decoration-primary focus-visible:ring-3 focus-visible:ring-ring';
 
-export function RecordTable({ resource, page, records, label, sorts = [], sort = '', onSort, onView, rowMenu }: RecordTableProps) {
+const WIDTHS = ['', '', '', 'hidden @2xl/list:table-cell', 'hidden @2xl/list:table-cell', 'hidden @4xl/list:table-cell'];
+const widthOf = (rank: number) => WIDTHS[rank] ?? 'hidden @6xl/list:table-cell';
+
+function ranksOf(columns: Column[]): Map<string, number> {
+  const weightOf = ({ name }: Column, place: number) => (place === 0 ? 0 : namesRecord(name) ? 1 : namesState(name) ? 2 : 3);
+  const ranked = columns.map((column, place) => ({ name: column.name, weight: weightOf(column, place) })).sort((a, b) => a.weight - b.weight);
+  return new Map(ranked.map(({ name }, rank) => [name, rank]));
+}
+
+export function RecordTable({ resource, page, records, label, sorts = [], sort = '', onSort, onView, rowMenu, isInset = false }: RecordTableProps) {
   const t = useText();
   const { pageOf } = useApi();
   const columns = columnsOf(resource, records);
-  return (
-    <div className="@container/list overflow-hidden rounded-lg border">
+  const ranks = ranksOf(columns);
+  const edge = isInset ? 'first:pl-3 last:pr-3' : 'first:pl-4 last:pr-4 @4xl/admin:first:pl-5 @4xl/admin:last:pr-5';
+  const sideOf = (column: Column, place: number) => (place > 0 && isQuantity(column.name, column.schema) ? 'text-right' : '');
+  const table = (
+    <div className="@container/list">
       <Table aria-label={label}>
         <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            {columns.map(({ name }, index) => (
-              <SortableHead key={name} name={name} className={widthOf(index)} choices={sorts.filter((choice) => choice.field === name)} sort={sort} onSort={onSort} />
+          <TableRow className="bg-muted hover:bg-muted">
+            {columns.map((column, index) => (
+              <SortableHead key={column.name} name={column.name} className={`h-8 text-xs text-muted-foreground ${edge} ${sideOf(column, index)} ${widthOf(ranks.get(column.name)!)}`} choices={sorts.filter((choice) => choice.field === column.name)} sort={sort} onSort={onSort} />
             ))}
             {rowMenu && (
-              <TableHead className="sticky right-0 w-10 bg-background">
+              <TableHead className="sticky right-0 h-8 w-10 bg-muted">
                 <span className="sr-only">{t.actions}</span>
               </TableHead>
             )}
@@ -51,17 +64,17 @@ export function RecordTable({ resource, page, records, label, sorts = [], sort =
             const name = id ?? t.item(index + 1);
             const to = id !== undefined && resource.recordAddress ? pageOf(recordPageOf(resource, page, id)) : null;
             return (
-              <TableRow key={id ?? index}>
+              <TableRow key={id ?? index} className="group/row hover:bg-muted">
                 {columns.map((column, place) => {
-                  const value = <ValueInCell value={valueAt(record, column.at)} schema={column.schema} />;
+                  const value = <ValueInCell name={column.name} value={valueAt(record, column.at)} schema={column.schema} />;
                   return (
-                    <TableCell key={column.name} className={`max-w-32 truncate @sm/list:max-w-72 **:whitespace-nowrap ${widthOf(place)}`}>
+                    <TableCell key={column.name} className={`max-w-40 truncate @lg/list:max-w-72 **:whitespace-nowrap ${edge} ${namesRecord(column.name) ? 'font-medium' : ''} ${sideOf(column, place)} ${widthOf(ranks.get(column.name)!)}`}>
                       {place > 0 ? value : to ? (
-                        <Link to={to} className="font-medium text-primary underline-offset-4 hover:underline">
+                        <Link to={to} className={IDENTIFIER}>
                           {value}
                         </Link>
                       ) : onView ? (
-                        <Button variant="link" className="h-auto max-w-full p-0" onClick={() => onView(index)}>
+                        <Button variant="link" className={`h-auto max-w-full justify-start p-0 ${IDENTIFIER}`} onClick={() => onView(index)}>
                           <span className="truncate">{value}</span>
                         </Button>
                       ) : (
@@ -70,7 +83,7 @@ export function RecordTable({ resource, page, records, label, sorts = [], sort =
                     </TableCell>
                   );
                 })}
-                {rowMenu && <TableCell className="sticky right-0 bg-background py-1 text-right">{rowMenu(record, name)}</TableCell>}
+                {rowMenu && <TableCell className="sticky right-0 bg-background py-1 pr-2 text-right group-hover/row:bg-muted @4xl/admin:pr-4">{rowMenu(record, name)}</TableCell>}
               </TableRow>
             );
           })}
@@ -78,6 +91,7 @@ export function RecordTable({ resource, page, records, label, sorts = [], sort =
       </Table>
     </div>
   );
+  return isInset ? <InsetTable>{table}</InsetTable> : <div className="border-y">{table}</div>;
 }
 
 interface SortableHeadProps {
@@ -94,7 +108,7 @@ function SortableHead({ name, className, choices, sort, onSort }: SortableHeadPr
   const current = choices[place];
   return (
     <TableHead className={className} aria-sort={current?.direction ?? 'none'}>
-      <Button variant="ghost" size="sm" className="-ml-2.5 text-sm" onClick={() => onSort(choices[place + 1]?.key ?? '')}>
+      <Button variant="ghost" size="sm" className="-mx-2 h-6 px-2 text-xs text-muted-foreground" onClick={() => onSort(choices[place + 1]?.key ?? '')}>
         {name}
         {current?.direction === 'ascending' && <ArrowUpIcon data-icon="inline-end" />}
         {current?.direction === 'descending' && <ArrowDownIcon data-icon="inline-end" />}

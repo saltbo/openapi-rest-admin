@@ -19,7 +19,7 @@ export function PreferencesMenu() {
   const { preferences, change } = usePreferences();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t.preferences} />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:bg-background/60 aria-expanded:bg-background" aria-label={t.preferences} />}>
         <Settings2Icon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">

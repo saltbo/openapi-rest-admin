@@ -6,6 +6,7 @@ import { Field, FieldDescription, FieldLabel } from '~/shared/ui/field';
 import { Input } from '~/shared/ui/input';
 import { Markdown } from '~/shared/ui/markdown';
 import { NativeSelect, NativeSelectOption } from '~/shared/ui/native-select';
+import { FIELD_ROW, FIELD_SIDE, HINT } from '~/shared/ui/value-field';
 import { Textarea } from '~/shared/ui/textarea';
 
 export interface FormContext {
@@ -84,12 +85,15 @@ function CheckboxesWidget(props: WidgetProps) {
   );
 }
 
+const HOLDS_LONG_TEXT = /(description|body|content|notes?|comment|message|bio|summary|text)$/i;
+
 function TextareaWidget(props: WidgetProps) {
-  const { value, onChange, disabled, readonly, options } = props;
+  const { name, value, onChange, disabled, readonly, options } = props;
   return (
     <Textarea
       {...describe(props)}
       rows={5}
+      className={HOLDS_LONG_TEXT.test(name) ? undefined : 'min-h-8 py-1.5'}
       value={value ?? ''}
       disabled={disabled || readonly}
       onChange={(event) => onChange(event.target.value === '' ? options.emptyValue : event.target.value)}
@@ -146,8 +150,8 @@ function JsonField({ fieldPathId, formData, onChange, name, schema, required, di
     onChange(read.isValid ? read.value : entered, fieldPathId.path, read.isValid ? undefined : ({ __errors: [t.jsonInvalid] } as ErrorSchema));
   };
   return (
-    <Field data-invalid={isInvalid || undefined}>
-      <FieldLabel htmlFor={id}>{schema.title ?? name}</FieldLabel>
+    <Field data-invalid={isInvalid || undefined} className={FIELD_ROW}>
+      <FieldLabel htmlFor={id} className="wrap-anywhere @md/field-group:pt-1.5">{schema.title ?? name}</FieldLabel>
       <Textarea
         id={id}
         rows={4}
@@ -160,9 +164,9 @@ function JsonField({ fieldPathId, formData, onChange, name, schema, required, di
         aria-describedby={`${id}__hint`}
         onChange={(event) => change(event.target.value)}
       />
-      <div id={`${id}__hint`}>
-        {schema.description && <Markdown text={schema.description} className="line-clamp-4 text-muted-foreground" />}
-        <FieldDescription>{t.jsonHint}</FieldDescription>
+      <div id={`${id}__hint`} className={FIELD_SIDE}>
+        {schema.description && <Markdown text={schema.description} className={HINT} />}
+        <FieldDescription className="text-xs">{t.jsonHint}</FieldDescription>
       </div>
     </Field>
   );

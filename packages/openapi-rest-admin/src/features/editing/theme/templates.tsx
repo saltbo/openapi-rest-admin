@@ -17,10 +17,13 @@ import {
   type TemplatesType,
   type WrapIfAdditionalTemplateProps,
 } from '@rjsf/utils';
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { useState } from 'react';
 import { VARIANT } from '../formSchema';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
+import { FIELD_ROW, FIELD_SIDE, HINT } from '~/shared/ui/value-field';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '~/shared/ui/field';
 import { Input } from '~/shared/ui/input';
 import { Markdown } from '~/shared/ui/markdown';
@@ -50,6 +53,7 @@ function FieldTemplate(props: FieldTemplateProps) {
   const problems = hideError ? [] : [...new Set(rawErrors)];
   const itemNumber = itemNumberOf(props.fieldPathId);
   const isAdditional = ADDITIONAL_PROPERTY_FLAG in props.schema;
+  const hidesLabel = isAdditional || VARIANT in props.schema;
   if (!displayLabel) {
     return (
       <Wrap {...props}>
@@ -60,17 +64,17 @@ function FieldTemplate(props: FieldTemplateProps) {
   }
   return (
     <Wrap {...props}>
-      <Field data-invalid={problems.length > 0 || undefined}>
-        <div className={isAdditional || VARIANT in props.schema ? 'sr-only' : 'flex gap-1'}>
+      <Field data-invalid={problems.length > 0 || undefined} className={hidesLabel ? undefined : FIELD_ROW}>
+        <div className={hidesLabel ? 'sr-only' : 'flex gap-1 @md/field-group:pt-1.5'}>
           <FieldLabel htmlFor={id} className="wrap-anywhere">
             {itemNumber ? t.item(itemNumber) : label}
           </FieldLabel>
           {required && !itemNumber && <RequiredMark />}
         </div>
-        {children}
+        <div className="min-w-0">{children}</div>
         {(rawDescription || readonly || problems.length > 0) && (
-          <div id={describedBy(id)} className="flex flex-col gap-1">
-            {rawDescription && <Markdown text={rawDescription} className="line-clamp-4 text-sm text-muted-foreground" />}
+          <div id={describedBy(id)} className={hidesLabel ? 'flex flex-col gap-1' : FIELD_SIDE}>
+            {rawDescription && <Markdown text={rawDescription} className={HINT} />}
             {readonly && <FieldDescription>{t.identifierFixed}</FieldDescription>}
             {problems.length > 0 && <FieldError>{problems.join(' ')}</FieldError>}
           </div>
@@ -80,19 +84,50 @@ function FieldTemplate(props: FieldTemplateProps) {
   );
 }
 
+const MOST_AT_FIRST = 8;
+
+function firstFields(names: string[], required: string[], values: object): Set<string> {
+  const needed = names.filter((name) => required.includes(name) || (name in values && (values as Record<string, unknown>)[name] !== undefined));
+  const first = new Set([...needed, ...names.filter((name) => !needed.includes(name)).slice(0, Math.max(0, MOST_AT_FIRST - needed.length))]);
+  return names.length - first.size > 1 ? first : new Set(names);
+}
+
+const hasErrors = (errors: object | undefined): boolean =>
+  errors !== undefined && Object.entries(errors).some(([key, inner]) => (key === '__errors' ? inner.length > 0 : hasErrors(inner)));
+
 function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
-  const { title, properties, fieldPathId, onAddProperty, optionalDataControl, required, schema, uiSchema, formData, disabled, readonly } = props;
+  const { title, properties, fieldPathId, onAddProperty, optionalDataControl, required, schema, uiSchema, formData, disabled, readonly, errorSchema } = props;
   const t = useText();
   const isRoot = fieldPathId.path.length === 0;
   const itemNumber = itemNumberOf(fieldPathId);
   const canAdd = canExpand(schema, uiSchema, formData) && !(optionalDataControl && formData === undefined);
+  const [startsShown] = useState(() => firstFields(properties.map(({ name }) => name), schema.required ?? [], formData ?? {}));
+  const [isOpen, setIsOpen] = useState(false);
+  const shown = isRoot ? properties.filter(({ name }) => startsShown.has(name) || !(name in (schema.properties ?? {}))) : properties;
+  const folded = properties.filter((property) => !shown.includes(property));
+  const hasProblem = folded.some(({ name }) => hasErrors(errorSchema?.[name]));
   const isOnlyChoice = (schema.oneOf || schema.anyOf) && !schema.properties && properties.length === 0;
   if (isOnlyChoice) return null;
   const content = (
     <>
-      {properties.map(({ name, content: field }) => (
+      {shown.map(({ name, content: field }) => (
         <div key={name}>{field}</div>
       ))}
+      {folded.length > 0 && (
+        <Collapsible open={isOpen || hasProblem} onOpenChange={setIsOpen}>
+          <CollapsibleTrigger render={<Button type="button" variant="ghost" size="sm" className="group/trigger -ml-2 text-muted-foreground" />}>
+            <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
+            {t.moreFields(folded.length)}
+          </CollapsibleTrigger>
+          <CollapsibleContent className="pt-4">
+            <FieldGroup className="gap-4">
+              {folded.map(({ name, content: field }) => (
+                <div key={name}>{field}</div>
+              ))}
+            </FieldGroup>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
       {canAdd && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={onAddProperty} disabled={disabled || readonly}>
           <PlusIcon data-icon="inline-start" />
@@ -101,11 +136,11 @@ function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
       )}
     </>
   );
-  if (isRoot) return <FieldGroup id={fieldPathId.$id}>{content}</FieldGroup>;
+  if (isRoot) return <FieldGroup id={fieldPathId.$id} className="gap-4">{content}</FieldGroup>;
   return (
-    <FieldSet id={fieldPathId.$id} className="gap-4 rounded-lg border p-4">
+    <FieldSet id={fieldPathId.$id} className="gap-3">
       <GroupTitle title={titleIn(schema, itemNumber ? t.item(itemNumber) : title)} required={required && !itemNumber} description={schema.description} control={optionalDataControl} />
-      {(properties.length > 0 || canAdd) && <FieldGroup>{content}</FieldGroup>}
+      {(properties.length > 0 || canAdd) && <FieldGroup className="gap-4 pl-4">{content}</FieldGroup>}
     </FieldSet>
   );
 }
@@ -128,7 +163,7 @@ function GroupTitle({ title, required, description, control }: GroupTitleProps) 
             {required && <RequiredMark />}
           </FieldLegend>
         )}
-        {description && <Markdown text={description} className="line-clamp-4 text-muted-foreground" />}
+        {description && <Markdown text={description} className={HINT} />}
       </div>
       {control}
     </div>
@@ -139,11 +174,11 @@ function ArrayFieldTemplate(props: ArrayFieldTemplateProps) {
   const { title, schema, items, canAdd, onAddClick, required, optionalDataControl, disabled, readonly, fieldPathId } = props;
   const t = useText();
   return (
-    <FieldSet id={fieldPathId.$id} className="gap-4 rounded-lg border p-4">
+    <FieldSet id={fieldPathId.$id} className="gap-3">
       <GroupTitle title={titleIn(schema, title)} required={required} description={schema.description} control={optionalDataControl} />
-      {items.length > 0 && <ol className="flex flex-col gap-3">{items}</ol>}
+      {items.length > 0 && <ol className="flex flex-col gap-3 pl-4">{items}</ol>}
       {canAdd && (
-        <Button type="button" variant="outline" size="sm" className="self-start" onClick={onAddClick} disabled={disabled || readonly}>
+        <Button type="button" variant="outline" size="sm" className="ml-4 self-start" onClick={onAddClick} disabled={disabled || readonly}>
           <PlusIcon data-icon="inline-start" />
           {t.addItem}
         </Button>

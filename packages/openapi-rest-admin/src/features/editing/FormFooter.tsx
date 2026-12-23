@@ -12,7 +12,7 @@ interface FormFooterProps {
 export function FormFooter({ submit, isSending, note, onCancel }: FormFooterProps) {
   const t = useText();
   return (
-    <div className="sticky -bottom-4 z-10 -mx-4 mt-6 -mb-4 flex flex-wrap items-center gap-2 border-t bg-popover p-4">
+    <div className="sticky -bottom-4 z-10 -mx-4 mt-5 -mb-4 flex flex-wrap items-center gap-2 border-t bg-popover px-4 py-3 sm:-mx-5 sm:px-5">
       <Button type="submit" disabled={isSending}>
         {isSending && <Spinner aria-label={t.loading} data-icon="inline-start" />}
         {submit}

@@ -29,8 +29,8 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
   const isSmall = entries.length <= MOST_OPEN_ENTRIES;
 
   return (
-    <nav aria-label={t.resources} className="flex flex-col gap-3">
-      <InputGroup className="bg-background">
+    <nav aria-label={t.resources} className="flex flex-col gap-2">
+      <InputGroup className="h-7 border-transparent bg-background shadow-sheet dark:bg-background">
         <InputGroupAddon>
           <SearchIcon />
         </InputGroupAddon>
@@ -47,7 +47,7 @@ export function Navigation({ current, onNavigate }: NavigationProps) {
       ) : groups.length === 1 && groups[0].tag === '' ? (
         <GroupEntries group={groups[0]} onNavigate={onNavigate} current={top} />
       ) : (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-px">
           {groups.map((group) => hasOnlyActions(group) ? (
             <ActionsEntry key={group.key} group={group.actions!} title={titleOfTag(group.tag) || t.actions} isCurrent={group.actions === top} onNavigate={onNavigate} />
           ) : standsAlone(group) ? (
@@ -110,11 +110,11 @@ function GroupEntries({ group: { entries, details, actions }, current, onNavigat
 function Section({ title, isOpen, children }: { title: string; isOpen: boolean; children: ReactNode }) {
   return (
     <Collapsible defaultOpen={isOpen}>
-      <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger w-full justify-start px-2 text-muted-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted" />}>
-        <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
+      <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger h-7 w-full justify-start px-1.5 text-xs text-muted-foreground hover:bg-background/60 aria-expanded:bg-transparent aria-expanded:hover:bg-background/60" />}>
+        <ChevronRightIcon data-icon="inline-start" className="size-3.5 transition-transform group-aria-expanded/trigger:rotate-90" />
         <span className="truncate">{title}</span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="pt-0.5 pb-2 pl-4">{children}</CollapsibleContent>
+      <CollapsibleContent className="pb-1.5 pl-3.5">{children}</CollapsibleContent>
     </Collapsible>
   );
 }
@@ -122,7 +122,7 @@ function Section({ title, isOpen, children }: { title: string; isOpen: boolean; 
 function Entries({ entries, current, onNavigate }: EntriesProps) {
   const repeated = repeatedTitles(entries);
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-px">
       {entries.map((entry) => (
         <li key={entry.resource.id}>
           <Entry entry={entry} showsAddress={repeated.has(entry.title)} isCurrent={entry.resource === current} onNavigate={onNavigate} />
@@ -143,7 +143,7 @@ function Results({ entries, actions, query, onNavigate }: { entries: IndexedReso
         {found.length > 0 || foundActions.length === 0 ? (found.length > 0 ? t.resourceCount(found.length) : t.noResourceFound(query)) : t.actionGroupCount(foundActions.length)}
       </p>
       {found.length + foundActions.length === 0 && <p className="px-2 text-xs text-muted-foreground">{t.noResourceFoundHint}</p>}
-      <ul aria-label={t.searchResults} className="flex flex-col gap-0.5">
+      <ul aria-label={t.searchResults} className="flex flex-col gap-px">
         {shown.map((entry) => (
           <li key={entry.resource.id}>
             <Entry entry={entry} showsAddress isCurrent={false} onNavigate={onNavigate} />
@@ -161,7 +161,7 @@ function Results({ entries, actions, query, onNavigate }: { entries: IndexedReso
 }
 
 const ENTRY =
-  'flex min-h-8 min-w-0 flex-col justify-center rounded-md px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground';
+  'flex min-h-7 min-w-0 flex-col justify-center rounded-md px-2 py-1 outline-none hover:bg-background/60 focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-background aria-[current=page]:font-semibold aria-[current=page]:shadow-sheet';
 
 interface EntryProps {
   entry: IndexedResource;

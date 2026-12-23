@@ -11,7 +11,7 @@ interface NothingHereProps {
 
 export function NothingHere({ title, hint, way }: NothingHereProps) {
   return (
-    <Empty className="border">
+    <Empty className="flex-none py-20">
       <EmptyHeader>
         <EmptyTitle className="wrap-anywhere">{title}</EmptyTitle>
         <EmptyDescription>{hint}</EmptyDescription>

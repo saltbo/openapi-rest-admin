@@ -1,8 +1,14 @@
+export interface ServiceFact {
+  name: string;
+  value: string;
+}
+
 export interface ServiceEntry {
   id: string;
   name: string;
   group?: string;
   description?: string;
+  facts: ServiceFact[];
   server: string;
   usesSignIn: boolean;
 }
@@ -18,6 +24,8 @@ export const hostOf = ({ server }: ServiceEntry) => {
 };
 
 export const pageOfService = (id: string) => `/s/${id}`;
+
+export const factNamesOf = (entries: ServiceEntry[]): string[] => [...new Set(entries.flatMap(({ facts }) => facts.map(({ name }) => name)))];
 
 export function groupServices(entries: ServiceEntry[]): ServiceGroup[] {
   return [...Map.groupBy(entries, ({ group }) => group ?? '')]

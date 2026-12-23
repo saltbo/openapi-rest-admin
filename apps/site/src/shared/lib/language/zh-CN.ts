@@ -31,14 +31,11 @@ export const zhCN: Dictionary = {
     blocked: '真实 API 不允许来自本站的请求，已通过总控台用账号验证',
     down: '真实 API 未经真实验证：它的公开测试服务器没有响应',
   },
-  introduction: `根据 API 的 OpenAPI 文档生成管理后台：记录的列表、表单和操作都有，不必为每种资源写代码。它不是 API 文档阅读器。
+  introduction: `给它一份 OpenAPI 文档，就得到一个能用的管理后台：列表、表单、操作都有，不必为每种资源写代码。可以嵌入一个服务，也可以像这里一样，作为管理多个服务的总控台。打开下面任意一个 API 改改它的记录，或者[试试你自己的 API](/try)。
 
-可以嵌入一个服务，作为这个服务的后台；也可以部署成管理多个服务的总控台，就像这里。打开下面任意一个 API，动手改改它的记录，或者[试试你自己的 API](/try)。
-
-各名称归其所有者所有，本站与它们没有隶属关系。[文档来源与许可](/sources)`,
+本站与所列 API 没有隶属关系。[文档来源与许可](/sources)`,
   introductionLive: `这些后台连接的是真实的公开 API，你的改动对使用它的所有人生效。需要密钥的 API 由你在页面上填写，刷新后即忘记。`,
-  service: (resources, share, version, isAdapted, data) =>
-    [`${number(resources)} 个资源`, `覆盖 ${share}% 的接口`, `版本 ${version}`, isAdapted ? '使用适配文件' : '无需适配', data].join(' · '),
+  facts: { version: '版本', resources: '资源', covered: '接口覆盖', adapter: '适配文件', adapted: '已使用', notNeeded: '不需要' },
 
   tryTitle: '试试你的 API',
   tryHint: '给出一份 OpenAPI 文档，看看它生成的后台。本站不保存任何内容。',

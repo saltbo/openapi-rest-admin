@@ -1,3 +1,4 @@
+import { InboxIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ActionButtons, ActionPanels } from '~/features/actions';
@@ -6,14 +7,16 @@ import { CreatePanel, DeleteDialog, DeletePanel, EditPanel, editRoleOf, takesVal
 import { ApiError, readOptionsOf, type Resource, useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
-import { Skeleton } from '~/shared/ui/skeleton';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '~/shared/ui/empty';
+import { arrangeRecord } from './arrangeRecord';
 import { shownFields } from './fields';
-import { FullValue, RecordFields } from './FieldValue';
+import { FullValue } from './FieldValue';
 import { Filters } from './Filters';
-import { Heading } from './Heading';
+import { PageBar, PageTitle } from './Heading';
 import { queryOf, readListState, writeListState } from './listState';
+import { RecordView } from './RecordView';
 import { RelatedResources } from './RelatedResources';
+import { RecordSkeleton } from './TableSkeleton';
 import { useObject } from './useRecord';
 
 type Raw = Record<string, unknown>;
@@ -34,28 +37,11 @@ export function ObjectPage({ resource, address }: { resource: Resource; address:
   const canEdit = operations[editRole] !== undefined;
   const createRole = (['create', 'replace', 'update'] as const).find((role) => operations[role]);
   const object = read.error ? undefined : objectOf(read.data);
-  const startDelete = () => (takesValues(operations.delete) ? open({ kind: 'delete' }) : setIsDeleting(true));
-
-  return (
-    <div className="flex flex-col gap-6">
-      <Heading resource={resource} address={address} title={title} detail={decodeURI(address)}>
-        {(read.isSuccess || isMissing) && <ActionButtons actions={resource.actions} />}
-        {!read.error && !read.isPending && (
-          <>
-            {operations.create && !canEdit && (
-              <Button variant="outline" onClick={() => open({ kind: 'new' })}>
-                {operations.create.summary ?? t.create}
-              </Button>
-            )}
-            {object && canEdit && <Button onClick={() => open({ kind: 'edit' })}>{t.editRecord}</Button>}
-            {operations.delete && (
-              <Button variant="destructive" onClick={startDelete}>
-                {t.deleteRecord}
-              </Button>
-            )}
-          </>
-        )}
-      </Heading>
+  const arranged = object && arrangeRecord(object, shownFields(resource, object), resource.schema, undefined, true);
+  const related = resource.children.length > 0 ? <RelatedResources resource={resource} address={address} /> : undefined;
+  const head = (
+    <>
+      <PageTitle title={title} detail={resource.parent ? decodeURI(address) : undefined} states={arranged?.states} />
       <Filters
         name={title}
         label={t.options}
@@ -64,38 +50,71 @@ export function ObjectPage({ resource, address }: { resource: Resource; address:
         state={state}
         onChange={(changed) => setParams(writeListState(params, { ...state, ...changed }, connection.securitySchemes))}
       />
+    </>
+  );
+  const startDelete = () => (takesValues(operations.delete) ? open({ kind: 'delete' }) : setIsDeleting(true));
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <PageBar resource={resource} address={address}>
+        {(read.isSuccess || isMissing) && <ActionButtons actions={resource.actions} />}
+        {!read.error && !read.isPending && (
+          <>
+            {operations.create && !canEdit && (
+              <Button variant="outline" size="sm" onClick={() => open({ kind: 'new' })}>
+                {operations.create.summary ?? t.create}
+              </Button>
+            )}
+            {object && canEdit && <Button size="sm" onClick={() => open({ kind: 'edit' })}>{t.editRecord}</Button>}
+            {operations.delete && (
+              <Button variant="destructive" size="sm" onClick={startDelete}>
+                {t.deleteRecord}
+              </Button>
+            )}
+          </>
+        )}
+      </PageBar>
 
       {isMissing && createRole ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyTitle>{t.objectMissing(title)}</EmptyTitle>
-            <EmptyDescription>{t.objectMissingHint}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button onClick={() => open({ kind: 'new' })}>{t.create}</Button>
-          </EmptyContent>
-        </Empty>
+        <>
+          {head}
+          <Empty className="flex-none rounded-none border-t border-solid py-20">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <InboxIcon />
+              </EmptyMedia>
+              <EmptyTitle>{t.objectMissing(title)}</EmptyTitle>
+              <EmptyDescription>{t.objectMissingHint}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button onClick={() => open({ kind: 'new' })}>{t.create}</Button>
+            </EmptyContent>
+          </Empty>
+        </>
       ) : read.error ? (
-        <RequestError error={read.error} onRetry={() => void read.refetch()} />
+        <>
+          {head}
+          <div className="px-4 @4xl/admin:px-5">
+            <RequestError error={read.error} onRetry={() => void read.refetch()} />
+          </div>
+        </>
       ) : read.isPending ? (
-        <div role="status" aria-label={t.loading} className="flex max-w-3xl flex-col gap-4">
-          {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} className="h-5" />
-          ))}
-        </div>
+        <>
+          {head}
+          <RecordSkeleton />
+        </>
+      ) : arranged ? (
+        <RecordView arranged={arranged} label={title} head={head} related={related} />
       ) : (
-        <section aria-label={title} className="@container max-w-4xl">
-          {object ? (
-            <ObjectFields resource={resource} object={object} />
-          ) : (
-            <>
-              <p className="mb-4 text-muted-foreground">{t.notDescribed}</p>
-              <FullValue value={read.data} schema={{}} />
-            </>
-          )}
-        </section>
+        <>
+          {head}
+          <section aria-label={title} className="flex flex-col gap-6 px-4 pb-6 @4xl/admin:px-5">
+            <p className="text-muted-foreground">{t.notDescribed}</p>
+            <FullValue value={read.data} schema={{}} />
+            {related}
+          </section>
+        </>
       )}
-      {!read.error && <RelatedResources resource={resource} address={address} />}
 
       {panel?.kind === 'new' && createRole && <CreatePanel resource={resource} role={createRole} page={address} onClose={close} />}
       {object && panel?.kind === 'edit' && canEdit && <EditPanel resource={resource} page={address} record={object} name={title} onClose={close} />}
@@ -104,13 +123,6 @@ export function ObjectPage({ resource, address }: { resource: Resource; address:
       {isDeleting && <DeleteDialog resource={resource} page={address} name={title} onDeleted={() => setIsDeleting(false)} onClose={() => setIsDeleting(false)} />}
     </div>
   );
-}
-
-function ObjectFields({ resource, object }: { resource: Resource; object: Raw }) {
-  const t = useText();
-  const fields = shownFields(resource, object);
-  if (fields.length === 0) return <p className="text-muted-foreground">{t.empty}</p>;
-  return <RecordFields record={object} fields={fields} schema={resource.schema} />;
 }
 
 function objectOf(data: unknown): Raw | undefined {
