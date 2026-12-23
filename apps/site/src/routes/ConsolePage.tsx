@@ -53,19 +53,15 @@ function showConsole(selector: string, basename: '/' | '/live', onNotApplied: On
   const { en, 'zh-CN': zhCN } = DICTIONARIES;
   const services = site.presets
     .filter((preset) => !isReal || isLive(preset))
-    .map(({ id, name, group, server, real }) => {
-      const { resources, operations, covered, version, isAdapted } = site.coverage[id];
-      const share = Math.floor((100 * covered) / operations);
-      return {
-        id,
-        name,
-        group: GROUPS[group],
-        description: { en: en.service(resources, share, version, isAdapted, en.states[real]), 'zh-CN': zhCN.service(resources, share, version, isAdapted, zhCN.states[real]) },
-        openapiDocUrl: documentOf(id),
-        server,
-        ...(isAdapted && { adapter: adapterOf(id) }),
-      };
-    });
+    .map(({ id, name, group, server }) => ({
+      id,
+      name,
+      group: GROUPS[group],
+      description: { en: en.purposes[id], 'zh-CN': zhCN.purposes[id] },
+      openapiDocUrl: documentOf(id),
+      server,
+      ...(site.coverage[id].isAdapted && { adapter: adapterOf(id) }),
+    }));
   const introduction = isReal ? { en: en.introductionLive, 'zh-CN': zhCN.introductionLive } : { en: en.introduction, 'zh-CN': zhCN.introduction };
   return createConsoleInterface(
     selector,

@@ -37,8 +37,24 @@ export const zhCN: Dictionary = {
 
 各名称归其所有者所有，本站与它们没有隶属关系。[文档来源与许可](/sources)`,
   introductionLive: `这些后台连接的是真实的公开 API，你的改动对使用它的所有人生效。需要密钥的 API 由你在页面上填写，刷新后即忘记。`,
-  service: (resources, share, version, isAdapted, data) =>
-    [`${number(resources)} 个资源`, `覆盖 ${share}% 的接口`, `版本 ${version}`, isAdapted ? '使用适配文件' : '无需适配', data].join(' · '),
+  purposes: {
+    bookstore: '图书、作者和订单',
+    petstore3: '宠物、订单和买家',
+    petstore2: '宠物商店的旧版本',
+    galaxy: '行星，以及照看它们的人',
+    'train-travel': '车站、车次和预订',
+    github: '仓库、议题和团队',
+    gitea: '放在你自己服务器上的代码',
+    stripe: '客户、付款和账单',
+    twilio: '电话号码、通话和短信',
+    openai: '模型、文件和助手',
+    cloudflare: '域名、DNS 和安全防护',
+    digitalocean: '服务器、数据库和存储卷',
+    kubernetes: '集群里运行的一切',
+    weather: '天气预报、预警和气象站',
+  },
+  facts: ({ resources, operations, covered, version, isAdapted }, data) =>
+    `版本 ${version}，${number(resources)} 个资源，覆盖 ${Math.floor((100 * covered) / operations)}% 的接口，${isAdapted ? '使用适配文件' : '无需适配'}。${data}。`,
 
   tryTitle: '试试你的 API',
   tryHint: '给出一份 OpenAPI 文档，看看它生成的后台。本站不保存任何内容。',

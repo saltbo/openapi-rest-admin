@@ -110,11 +110,11 @@ function GroupEntries({ group: { entries, details, actions }, current, onNavigat
 function Section({ title, isOpen, children }: { title: string; isOpen: boolean; children: ReactNode }) {
   return (
     <Collapsible defaultOpen={isOpen}>
-      <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger w-full justify-start px-2 text-muted-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted" />}>
+      <CollapsibleTrigger render={<Button variant="ghost" className="group/trigger w-full justify-start gap-1.5 px-2.5 text-muted-foreground hover:bg-secondary aria-expanded:bg-transparent aria-expanded:hover:bg-secondary" />}>
         <ChevronRightIcon data-icon="inline-start" className="transition-transform group-aria-expanded/trigger:rotate-90" />
         <span className="truncate">{title}</span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="pt-0.5 pb-2 pl-4">{children}</CollapsibleContent>
+      <CollapsibleContent className="pt-0.5 pb-2 pl-3">{children}</CollapsibleContent>
     </Collapsible>
   );
 }
@@ -161,7 +161,7 @@ function Results({ entries, actions, query, onNavigate }: { entries: IndexedReso
 }
 
 const ENTRY =
-  'flex min-h-8 min-w-0 flex-col justify-center rounded-md px-2 py-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-accent-foreground';
+  'flex min-h-8 min-w-0 flex-col justify-center rounded-lg px-2.5 py-1 outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground';
 
 interface EntryProps {
   entry: IndexedResource;

@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { LanguageProvider } from '~/shared/lib/language';
 import { onPreferences, type Preferences, readPreferences, writePreferences } from '~/shared/persistence/preferences';
+import { ApiNamesProvider } from '~/shared/ui/field-name';
 
 export interface ShownPreferences {
   language: Preferences['language'];
@@ -29,7 +30,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   );
   return (
     <PreferencesContext value={value}>
-      <LanguageProvider value={preferences.language}>{children}</LanguageProvider>
+      <LanguageProvider value={preferences.language}>
+        <ApiNamesProvider value={preferences.showsApiNames === true}>{children}</ApiNamesProvider>
+      </LanguageProvider>
     </PreferencesContext>
   );
 }

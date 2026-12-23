@@ -7,14 +7,17 @@ import { ConsoleFrame } from '~/routes/ConsoleFrame';
 import { Problem } from '~/routes/Problem';
 import { Shell } from '~/routes/Shell';
 import { AdapterError, ApiError, ApiProvider, openApi } from '~/shared/api';
+import { identityOf } from '~/shared/lib/identity';
 import { type Dictionary, useText } from '~/shared/lib/language';
+import { useHue } from '~/shared/ui/hue';
+import { ServiceMark } from '~/shared/ui/marks';
 import { Opening } from '~/shared/ui/opening';
 import { Toaster } from '~/shared/ui/toast';
 import type { Service } from './service';
 
 interface ServiceAdminProps {
   service: Service;
-  inConsole?: { base: string; usesSignIn: boolean; title?: string; lead?: ReactNode };
+  inConsole?: { id: string; base: string; usesSignIn: boolean; title?: string; lead?: ReactNode };
 }
 
 export function ServiceAdmin({ service, inConsole }: ServiceAdminProps) {
@@ -44,9 +47,13 @@ function OpenedService({ service: { config, session, waitsForSession }, inConsol
     enabled: Boolean(config.openapiDocUrl) && !(waitsForSession && state.status === 'starting'),
   });
 
+  const name = config.siteTitle ?? opened.data?.parser.getDocumentInfo().title;
+  const id = inConsole?.id ?? name;
+  useHue(id === undefined ? undefined : identityOf(id).hue);
+
   if (opened.data) {
     return (
-      <ApiProvider api={opened.data} base={inConsole?.base}>
+      <ApiProvider api={opened.data} base={inConsole?.base} serviceId={id} serviceName={name}>
         <Shell siteTitle={config.siteTitle} consoleTitle={inConsole?.title} lead={inConsole?.lead} sharesSignIn={Boolean(inConsole)} offersSignIn={inConsole?.usesSignIn} />
       </ApiProvider>
     );
@@ -60,8 +67,23 @@ function OpenedService({ service: { config, session, waitsForSession }, inConsol
   ) : (
     <Opening text={t.openingApi} />
   );
-  if (inConsole) return <ConsoleFrame offersSignIn={inConsole.usesSignIn} lead={inConsole.lead ?? <span className="truncate px-1 font-semibold">{config.siteTitle}</span>}>{instead}</ConsoleFrame>;
+  if (inConsole) {
+    return (
+      <ConsoleFrame isOfService offersSignIn={inConsole.usesSignIn} lead={inConsole.lead ?? <OnlyService id={inConsole.id} name={config.siteTitle!} />}>
+        {instead}
+      </ConsoleFrame>
+    );
+  }
   return <main className="mx-auto flex min-h-(--admin-height,100dvh) max-w-2xl flex-col justify-center p-4">{instead}</main>;
+}
+
+function OnlyService({ id, name }: { id: string; name: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2.5 px-1.5 text-base font-semibold">
+      <ServiceMark id={id} name={name} isOnBand />
+      <span className="truncate">{name}</span>
+    </span>
+  );
 }
 
 function explain(error: Error, t: Dictionary): { title: string; message: string } {

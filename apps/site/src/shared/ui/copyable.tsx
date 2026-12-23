@@ -17,7 +17,7 @@ export function Copyable({ label, text }: { label: string; text: string }) {
           <span aria-live="polite">{copied === text ? t.copied : t.copy}</span>
         </Button>
       </div>
-      <pre aria-label={label} role="region" tabIndex={0} className="max-h-72 overflow-auto rounded-lg border bg-muted p-3 font-mono text-xs">
+      <pre aria-label={label} role="region" tabIndex={0} className="max-h-72 overflow-auto rounded-xl bg-ground p-3.5 font-mono text-xs">
         {text}
       </pre>
     </div>

@@ -4,6 +4,7 @@ import { type Theme, THEMES } from '~/shared/persistence/preferences';
 import { Button } from '~/shared/ui/button';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuLabel,
@@ -22,7 +23,7 @@ export function PreferencesMenu() {
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t.preferences} />}>
         <Settings2Icon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
+      <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t.language}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={preferences.language} onValueChange={(language: Language) => change({ language })}>
@@ -44,6 +45,10 @@ export function PreferencesMenu() {
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem checked={preferences.showsApiNames === true} onCheckedChange={(showsApiNames) => change({ showsApiNames })}>
+          {t.apiNames}
+        </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

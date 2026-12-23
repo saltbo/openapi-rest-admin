@@ -12,6 +12,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '~/shared/ui/dropdown-menu';
+import { useNameOf } from '~/shared/ui/field-name';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '~/shared/ui/input-group';
 import { Panel } from '~/shared/ui/panel';
 import { ValueForm } from '~/shared/ui/value-form';
@@ -28,6 +29,7 @@ interface FiltersProps {
 
 export function Filters({ name, label, hint, options, state, onChange }: FiltersProps) {
   const t = useText();
+  const nameOf = useNameOf();
   const [isOpen, setIsOpen] = useState(false);
   const { search, sorts, filters } = options;
   const applied = Object.entries(state.filters);
@@ -55,7 +57,7 @@ export function Filters({ name, label, hint, options, state, onChange }: Filters
                   <DropdownMenuRadioItem value="">{t.sortDefault}</DropdownMenuRadioItem>
                   {sorts.map(({ key, field, direction }) => (
                     <DropdownMenuRadioItem key={key} value={key}>
-                      {direction ? `${field}, ${t[direction]}` : field}
+                      {direction ? `${nameOf(field)}, ${t[direction]}` : nameOf(field)}
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
@@ -67,14 +69,14 @@ export function Filters({ name, label, hint, options, state, onChange }: Filters
       {applied.length > 0 && (
         <ul className="flex flex-wrap items-center gap-2">
           {applied.map(([filter, values]) => (
-            <li key={filter} className="flex h-7 max-w-full items-center rounded-lg bg-accent pl-2.5 text-accent-foreground">
+            <li key={filter} className="flex h-8 max-w-full items-center rounded-full bg-accent pr-0.5 pl-3.5 text-accent-foreground">
               <span className="truncate">
-                {filter}: {values.join(', ')}
+                {nameOf(filter)}: {values.join(', ')}
               </span>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={t.removeFilter(filter)}
+                aria-label={t.removeFilter(nameOf(filter))}
                 onClick={() => onChange({ filters: Object.fromEntries(applied.filter(([other]) => other !== filter)) })}
               >
                 <XIcon />
@@ -112,13 +114,13 @@ function SearchField({ label, value, onSearch }: { label: string; value: string;
   return (
     <form
       role="search"
-      className="w-full @lg/admin:w-72"
+      className="w-full @lg/admin:w-80"
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(text.trim());
       }}
     >
-      <InputGroup>
+      <InputGroup className="bg-background">
         <InputGroupAddon>
           <SearchIcon />
         </InputGroupAddon>

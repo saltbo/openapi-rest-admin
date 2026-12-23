@@ -22,8 +22,11 @@ import { VARIANT } from '../formSchema';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '~/shared/ui/field';
+import { FieldName } from '~/shared/ui/field-name';
 import { Input } from '~/shared/ui/input';
-import { Markdown } from '~/shared/ui/markdown';
+import { Hint } from '~/shared/ui/hint';
+import { holdsProblem, namesFirst } from './chiefFields';
+import { MoreFields } from './MoreFields';
 
 const describedBy = (id: string) => `${id}__hint`;
 
@@ -33,6 +36,12 @@ const itemNumberOf = ({ path }: FieldPathId) => {
 };
 
 const titleIn = (schema: object, title: string): string => (VARIANT in schema ? String(schema[VARIANT]) : title);
+
+function Label({ path, label }: { path: FieldPathId['path']; label: string }) {
+  return label === path.at(-1) ? <FieldName name={label} /> : label;
+}
+
+const INSET = 'gap-4 rounded-xl bg-ground p-4 [--background:var(--popover)]';
 
 function RequiredMark() {
   return (
@@ -63,14 +72,14 @@ function FieldTemplate(props: FieldTemplateProps) {
       <Field data-invalid={problems.length > 0 || undefined}>
         <div className={isAdditional || VARIANT in props.schema ? 'sr-only' : 'flex gap-1'}>
           <FieldLabel htmlFor={id} className="wrap-anywhere">
-            {itemNumber ? t.item(itemNumber) : label}
+            {itemNumber ? t.item(itemNumber) : <Label path={props.fieldPathId.path} label={label} />}
           </FieldLabel>
           {required && !itemNumber && <RequiredMark />}
         </div>
         {children}
         {(rawDescription || readonly || problems.length > 0) && (
           <div id={describedBy(id)} className="flex flex-col gap-1">
-            {rawDescription && <Markdown text={rawDescription} className="line-clamp-4 text-sm text-muted-foreground" />}
+            {rawDescription && <Hint text={rawDescription} />}
             {readonly && <FieldDescription>{t.identifierFixed}</FieldDescription>}
             {problems.length > 0 && <FieldError>{problems.join(' ')}</FieldError>}
           </div>
@@ -81,18 +90,31 @@ function FieldTemplate(props: FieldTemplateProps) {
 }
 
 function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
-  const { title, properties, fieldPathId, onAddProperty, optionalDataControl, required, schema, uiSchema, formData, disabled, readonly } = props;
+  const { title, properties, fieldPathId, onAddProperty, optionalDataControl, required, schema, uiSchema, formData, disabled, readonly, errorSchema } = props;
   const t = useText();
   const isRoot = fieldPathId.path.length === 0;
   const itemNumber = itemNumberOf(fieldPathId);
   const canAdd = canExpand(schema, uiSchema, formData) && !(optionalDataControl && formData === undefined);
   const isOnlyChoice = (schema.oneOf || schema.anyOf) && !schema.properties && properties.length === 0;
   if (isOnlyChoice) return null;
+  const needed = namesFirst(
+    properties.map(({ name }) => name),
+    schema,
+  );
+  const shown = needed ? properties.filter(({ name }) => needed.includes(name)) : properties;
+  const others = properties.filter((property) => !shown.includes(property));
   const content = (
     <>
-      {properties.map(({ name, content: field }) => (
+      {shown.map(({ name, content: field }) => (
         <div key={name}>{field}</div>
       ))}
+      {others.length > 0 && (
+        <MoreFields count={others.length} hasProblem={others.some(({ name }) => holdsProblem(errorSchema?.[name]))}>
+          {others.map(({ name, content: field }) => (
+            <div key={name}>{field}</div>
+          ))}
+        </MoreFields>
+      )}
       {canAdd && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={onAddProperty} disabled={disabled || readonly}>
           <PlusIcon data-icon="inline-start" />
@@ -103,34 +125,41 @@ function ObjectFieldTemplate(props: ObjectFieldTemplateProps) {
   );
   if (isRoot) return <FieldGroup id={fieldPathId.$id}>{content}</FieldGroup>;
   return (
-    <FieldSet id={fieldPathId.$id} className="gap-4 rounded-lg border p-4">
-      <GroupTitle title={titleIn(schema, itemNumber ? t.item(itemNumber) : title)} required={required && !itemNumber} description={schema.description} control={optionalDataControl} />
+    <FieldSet id={fieldPathId.$id} className={properties.length > 0 || canAdd ? INSET : undefined}>
+      <GroupTitle
+        path={fieldPathId.path}
+        title={titleIn(schema, itemNumber ? t.item(itemNumber) : title)}
+        required={required && !itemNumber}
+        description={schema.description}
+        control={optionalDataControl}
+      />
       {(properties.length > 0 || canAdd) && <FieldGroup>{content}</FieldGroup>}
     </FieldSet>
   );
 }
 
 interface GroupTitleProps {
+  path: FieldPathId['path'];
   title?: string;
   required?: boolean;
   description?: string;
   control?: ObjectFieldTemplateProps['optionalDataControl'];
 }
 
-function GroupTitle({ title, required, description, control }: GroupTitleProps) {
+function GroupTitle({ path, title, required, description, control }: GroupTitleProps) {
   if (!title && !control) return null;
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
         {title && (
           <FieldLegend variant="label" className="mb-0 flex gap-1 wrap-anywhere">
-            {title}
+            <Label path={path} label={title} />
             {required && <RequiredMark />}
           </FieldLegend>
         )}
-        {description && <Markdown text={description} className="line-clamp-4 text-muted-foreground" />}
+        {description && <Hint text={description} />}
       </div>
-      {control}
+      {control && <div className="flex shrink-0 gap-2">{control}</div>}
     </div>
   );
 }
@@ -138,16 +167,28 @@ function GroupTitle({ title, required, description, control }: GroupTitleProps) 
 function ArrayFieldTemplate(props: ArrayFieldTemplateProps) {
   const { title, schema, items, canAdd, onAddClick, required, optionalDataControl, disabled, readonly, fieldPathId } = props;
   const t = useText();
+  const add = canAdd && (
+    <Button type="button" variant="outline" size="sm" className="self-start" onClick={onAddClick} disabled={disabled || readonly}>
+      <PlusIcon data-icon="inline-start" />
+      {t.addItem}
+    </Button>
+  );
   return (
-    <FieldSet id={fieldPathId.$id} className="gap-4 rounded-lg border p-4">
-      <GroupTitle title={titleIn(schema, title)} required={required} description={schema.description} control={optionalDataControl} />
+    <FieldSet id={fieldPathId.$id} className={items.length > 0 ? INSET : undefined}>
+      <GroupTitle
+        path={fieldPathId.path}
+        title={titleIn(schema, title)}
+        required={required}
+        description={schema.description}
+        control={
+          <>
+            {optionalDataControl}
+            {items.length === 0 && add}
+          </>
+        }
+      />
       {items.length > 0 && <ol className="flex flex-col gap-3">{items}</ol>}
-      {canAdd && (
-        <Button type="button" variant="outline" size="sm" className="self-start" onClick={onAddClick} disabled={disabled || readonly}>
-          <PlusIcon data-icon="inline-start" />
-          {t.addItem}
-        </Button>
-      )}
+      {items.length > 0 && add}
     </FieldSet>
   );
 }

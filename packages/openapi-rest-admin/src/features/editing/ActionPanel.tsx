@@ -6,6 +6,7 @@ import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/shared/ui/collapsible';
 import { Confirm } from '~/shared/ui/confirm';
+import { useNameOf } from '~/shared/ui/field-name';
 import { FieldGroup } from '~/shared/ui/field';
 import { Markdown } from '~/shared/ui/markdown';
 import { Panel } from '~/shared/ui/panel';
@@ -73,6 +74,7 @@ function RunPanel({ resource, action, page, record, name, onClose }: ActionPanel
   const toasts = useToastManager();
   const { knownValues } = useApi();
   const { operation, title, reachesAll } = action;
+  const nameOf = useNameOf();
   const hasChanges = useRef(false);
   const [answer, setAnswer] = useState<{ body: unknown; secrets: GivenValue[] }>();
   const [unconfirmed, setUnconfirmed] = useState<Change>();
@@ -155,7 +157,7 @@ function RunPanel({ resource, action, page, record, name, onClose }: ActionPanel
   const options = inputs(isOption);
 
   const submit = (body: unknown) => {
-    const found = asked.map(({ name: parameter, required, schema }, index) => problemOf(texts[index], () => readFieldText(schema, texts[index]), required ? t.fillIn(parameter) : undefined, t.jsonInvalid));
+    const found = asked.map(({ name: parameter, required, schema }, index) => problemOf(texts[index], () => readFieldText(schema, texts[index]), required ? t.fillIn(nameOf(parameter)) : undefined, t.jsonInvalid));
     setProblems(found);
     if (found.some((problem, index) => problem && isOption(asked[index]))) setShowsOptions(true);
     if (found.some(Boolean)) return;

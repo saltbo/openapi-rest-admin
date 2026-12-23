@@ -5,7 +5,8 @@ import { namesPassword } from '~/shared/lib/secrets';
 import { Checkbox } from './checkbox';
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from './field';
 import { Input } from './input';
-import { Markdown } from './markdown';
+import { FieldName } from './field-name';
+import { Hint } from './hint';
 import { NativeSelect, NativeSelectOption } from './native-select';
 import { Textarea } from './textarea';
 
@@ -56,7 +57,9 @@ export function ValueField({ name, schema, description, required = false, value,
     const chosen = [value].flat();
     return (
       <FieldSet aria-describedby={shared['aria-describedby']}>
-        <FieldLegend variant="label">{name}</FieldLegend>
+        <FieldLegend variant="label">
+          <FieldName name={name} />
+        </FieldLegend>
         {choices.map(String).map((choice) => (
           <Field key={choice} orientation="horizontal">
             <Checkbox
@@ -69,14 +72,16 @@ export function ValueField({ name, schema, description, required = false, value,
             </FieldLabel>
           </Field>
         ))}
-        <Hint id={`${id}-hint`} description={description} notes={notes} problem={problem} />
+        <Notes id={`${id}-hint`} description={description} notes={notes} problem={problem} />
       </FieldSet>
     );
   }
 
   return (
     <Field data-invalid={problem ? true : undefined}>
-      <FieldLabel htmlFor={id}>{name}</FieldLabel>
+      <FieldLabel htmlFor={id}>
+        <FieldName name={name} />
+      </FieldLabel>
       {choices ? (
         <NativeSelect {...shared} className="w-full" value={String(value)} onChange={(event) => onChange(event.target.value)}>
           <NativeSelectOption value="">{t.notChosen}</NativeSelectOption>
@@ -93,16 +98,16 @@ export function ValueField({ name, schema, description, required = false, value,
       ) : (
         <Input {...shared} type={namesPassword(name) ? 'password' : inputTypeOf(schema)} step="any" autoComplete="off" value={String(value)} onChange={(event) => onChange(event.target.value)} />
       )}
-      <Hint id={`${id}-hint`} description={description} notes={notes} problem={problem} />
+      <Notes id={`${id}-hint`} description={description} notes={notes} problem={problem} />
     </Field>
   );
 }
 
-function Hint({ id, description, notes, problem }: { id: string; description?: string; notes: string; problem?: string }) {
+function Notes({ id, description, notes, problem }: { id: string; description?: string; notes: string; problem?: string }) {
   if (!description && !notes && !problem) return null;
   return (
     <FieldContent id={id}>
-      {description && <Markdown text={description} className="line-clamp-4 text-muted-foreground" />}
+      {description && <Hint text={description} />}
       {notes && <FieldDescription>{notes}</FieldDescription>}
       {problem && <FieldError>{problem}</FieldError>}
     </FieldContent>

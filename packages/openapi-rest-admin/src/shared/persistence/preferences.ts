@@ -9,6 +9,7 @@ export type Theme = (typeof THEMES)[number];
 export interface Preferences {
   language: Language;
   theme: Theme;
+  showsApiNames?: boolean;
 }
 
 export function readPreferences(): Preferences {
@@ -21,9 +22,10 @@ export function readPreferences(): Preferences {
   return standard;
 }
 
-export function writePreferences({ language, theme }: Preferences): void {
-  browserStorage('localStorage')?.setItem(KEY, JSON.stringify({ v: VERSION, language, theme }));
-  for (const listener of listeners) listener({ language, theme });
+export function writePreferences({ language, theme, showsApiNames }: Preferences): void {
+  const written = { language, theme, ...(showsApiNames && { showsApiNames }) };
+  browserStorage('localStorage')?.setItem(KEY, JSON.stringify({ v: VERSION, ...written }));
+  for (const listener of listeners) listener(written);
 }
 
 const listeners = new Set<(preferences: Preferences) => void>();
@@ -40,7 +42,7 @@ function decode(stored: string): Preferences | null {
   } catch {
     return null;
   }
-  const { v, language, theme } = value ?? {};
+  const { v, language, theme, showsApiNames } = value ?? {};
   if (v !== VERSION || !language || !(language in LANGUAGES) || !theme || !THEMES.includes(theme)) return null;
-  return { language, theme };
+  return { language, theme, ...(showsApiNames === true && { showsApiNames }) };
 }

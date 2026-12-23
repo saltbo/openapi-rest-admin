@@ -15,7 +15,7 @@ export function ShareDialog({ trial, onClose }: { trial: Trial; onClose: () => v
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{t.shareTitle}</DialogTitle>
+          <DialogTitle className="text-lg font-semibold">{t.shareTitle}</DialogTitle>
           <DialogDescription>
             {t.shareHint} {'text' in trial.document && t.shareHintFile}
           </DialogDescription>

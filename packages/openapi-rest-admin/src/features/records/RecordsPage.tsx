@@ -11,7 +11,7 @@ import { Button } from '~/shared/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '~/shared/ui/empty';
 import { Panel } from '~/shared/ui/panel';
 import { can, canEdit, identifierText, recordActionsOf } from './abilities';
-import { RecordFields } from './FieldValue';
+import { RecordDetails } from './RecordDetails';
 import { isUndescribed, shownFields } from './fields';
 import { Filters } from './Filters';
 import { Heading } from './Heading';
@@ -80,8 +80,8 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
     (panel?.kind === 'action' && recordActions.some((action) => action.name === panel.action));
 
   return (
-    <div className="flex flex-col gap-5">
-      <Heading resource={resource} address={address} title={title} detail={decodeURI(address)}>
+    <div className="flex flex-col gap-4">
+      <Heading resource={resource} address={address} title={title}>
         <Button variant="ghost" size="icon" aria-label={t.refresh} onClick={() => void answer.refetch()}>
           <RefreshCwIcon className={answer.isFetching ? 'motion-safe:animate-spin' : undefined} />
         </Button>
@@ -131,7 +131,7 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
         </div>
       )}
       {!identifier.recognized && identifier.reason === 'no-matching-field' && (
-        <section aria-label={t.whichRecord} className="flex max-w-xl flex-col gap-4 border-t pt-5">
+        <section aria-label={t.whichRecord} className="flex max-w-xl flex-col gap-4 pt-5">
           <p className="text-muted-foreground">{t.cannotIdentify(identifier.parameter!)}</p>
           {resource.recordAddress && <OpenRecord resource={resource} address={address} />}
         </section>
@@ -142,8 +142,8 @@ export function RecordsPage({ resource, address }: { resource: ListedResource; a
       {panel?.kind === 'new' && create && <CreatePanel resource={resource} page={address} onClose={close} />}
       {viewed && (
         <Panel title={viewedId ?? t.record} isOpen onClose={close}>
-          <div className="@container flex flex-col gap-6">
-            <RecordFields record={viewed} fields={shownFields(resource, viewed)} schema={resource.schema} />
+          <div className="flex flex-col gap-9">
+            <RecordDetails record={viewed} fields={shownFields(resource, viewed)} schema={resource.schema} />
             {leadsOnlyFromRow && viewedId !== undefined && <RelatedResources resource={resource} address={`${address}/${encodeURIComponent(viewedId)}`} />}
           </div>
         </Panel>
@@ -179,7 +179,7 @@ function NoRecords({ isFirst, isNarrowed, onBack, onClear }: NoRecordsProps) {
   const t = useText();
   const [title, hint] = !isFirst ? [t.noMorePages, t.noMorePagesHint] : isNarrowed ? [t.noMatches, t.noMatchesHint] : [t.noRecords, t.noRecordsHint];
   return (
-    <Empty className="border">
+    <Empty className="flex-none rounded-2xl bg-background py-12 shadow-sheet">
       <EmptyHeader>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{hint}</EmptyDescription>

@@ -14,6 +14,7 @@ import {
   ComboboxList,
   ComboboxTrigger,
 } from '~/shared/ui/combobox';
+import { ServiceMark } from '~/shared/ui/marks';
 import { groupServices, hostOf, matchesService, pageOfService, type ServiceEntry } from './serviceIndex';
 
 export function ServiceSwitcher({ services, current }: { services: ServiceEntry[]; current: ServiceEntry }) {
@@ -41,12 +42,13 @@ export function ServiceSwitcher({ services, current }: { services: ServiceEntry[
     >
       <ComboboxTrigger
         ref={trigger}
-        render={<Button variant="ghost" className="min-w-0 shrink px-2 font-semibold" />}
+        render={<Button variant="ghost" className="h-10 min-w-0 shrink gap-2.5 px-1.5 text-base font-semibold" />}
         aria-label={t.switchService(current.name)}
       >
+        <ServiceMark id={current.id} name={current.name} isOnBand />
         <span className="truncate">{current.name}</span>
       </ComboboxTrigger>
-      <ComboboxContent className="w-80 *:data-[slot=input-group]:border-input *:data-[slot=input-group]:bg-transparent">
+      <ComboboxContent className="w-84 *:data-[slot=input-group]:border-input *:data-[slot=input-group]:bg-transparent">
         <ComboboxInput showTrigger={false} placeholder={t.searchServices} aria-label={t.searchServices} />
         <ComboboxEmpty>
           {t.noServiceMatches} {t.noServiceFoundHint}
@@ -58,9 +60,10 @@ export function ServiceSwitcher({ services, current }: { services: ServiceEntry[
               <ComboboxCollection>
                 {(entry: ServiceEntry) => (
                   <ComboboxItem key={entry.id} value={entry}>
+                    <ServiceMark id={entry.id} name={entry.name} />
                     <span className="flex min-w-0 flex-col">
-                      <span className="wrap-anywhere">{entry.name}</span>
-                      <span className="font-mono text-xs wrap-anywhere text-muted-foreground">{hostOf(entry)}</span>
+                      <span className="font-medium wrap-anywhere">{entry.name}</span>
+                      <span className="text-xs wrap-anywhere text-muted-foreground">{hostOf(entry)}</span>
                     </span>
                   </ComboboxItem>
                 )}

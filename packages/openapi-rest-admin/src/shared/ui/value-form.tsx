@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import type { Schema } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from './button';
+import { useNameOf } from './field-name';
 import { FieldGroup } from './field';
 import { type FieldText, isFieldEmpty, readFieldText, ValueField, writeFieldText } from './value-field';
 
@@ -22,11 +23,12 @@ interface ValueFormProps {
 
 export function ValueForm({ asked, initial = {}, submit, onSubmit, children }: ValueFormProps) {
   const t = useText();
+  const nameOf = useNameOf();
   const [texts, setTexts] = useState<FieldText[]>(() => asked.map(({ name, schema }) => writeFieldText(schema, initial[name] ?? (schema.enum?.length === 1 ? schema.enum[0] : undefined))));
   const [problems, setProblems] = useState<(string | undefined)[]>([]);
 
   const submitForm = () => {
-    const found = asked.map(({ name, schema, required }, index) => problemOf(schema, texts[index], required ? t.fillIn(name) : undefined, t.jsonInvalid));
+    const found = asked.map(({ name, schema, required }, index) => problemOf(schema, texts[index], required ? t.fillIn(nameOf(name)) : undefined, t.jsonInvalid));
     setProblems(found);
     if (found.some(Boolean)) return;
     onSubmit(Object.fromEntries(asked.flatMap(({ name }, index) => (isFieldEmpty(texts[index]) ? [] : [[name, texts[index]]]))));

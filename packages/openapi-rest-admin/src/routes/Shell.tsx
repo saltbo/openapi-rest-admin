@@ -6,6 +6,7 @@ import { Navigation } from '~/features/navigation';
 import { useApi } from '~/shared/api';
 import { useText } from '~/shared/lib/language';
 import { Button } from '~/shared/ui/button';
+import { ServiceMark } from '~/shared/ui/marks';
 import { Panel } from '~/shared/ui/panel';
 import { Header } from './Header';
 import { useDocumentTitle } from './useDocumentTitle';
@@ -20,7 +21,7 @@ interface ShellProps {
 
 export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignIn }: ShellProps) {
   const t = useText();
-  const { parser, connection, base, addressOf } = useApi();
+  const { parser, connection, base, serviceId, serviceName: name, addressOf } = useApi();
   const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const current = useMemo(() => parser.locate(addressOf(pathname))?.resource ?? null, [parser, pathname, addressOf]);
@@ -37,21 +38,23 @@ export function Shell({ siteTitle, consoleTitle, lead, sharesSignIn, offersSignI
               <MenuIcon />
             </Button>
             {lead ?? (
-              <Link to={base || '/'} className="min-w-0 truncate rounded-md px-1 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring">
-                {siteTitle ?? parser.getDocumentInfo().title}
+              <Link to={base || '/'} className="flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1 text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring">
+                <ServiceMark id={serviceId} name={name} isOnBand />
+                <span className="truncate">{name}</span>
               </Link>
             )}
           </>
         }
+        isOfService
         tools={<ConnectionButton isCompact />}
         offersSignIn={offersSignIn}
         signInFor={sharesSignIn ? undefined : connection}
       />
       <div className="flex flex-1">
-        <aside className="sticky top-12 hidden h-[calc(var(--admin-height,100dvh)-3rem)] w-64 shrink-0 overflow-y-auto border-r bg-sidebar p-3 @4xl/admin:block">
+        <aside className="sticky top-(--header) hidden h-[calc(var(--admin-height,100dvh)-var(--header))] w-60 shrink-0 overflow-y-auto p-3 pr-2 @4xl/admin:block">
           <Navigation current={current ?? group ?? null} />
         </aside>
-        <main className="min-w-0 flex-1 p-4 @4xl/admin:px-8 @4xl/admin:py-6">
+        <main className="min-w-0 flex-1 px-(--page) pb-8 [--page:--spacing(4)] @4xl/admin:[--page:--spacing(7)]">
           <Outlet />
         </main>
       </div>

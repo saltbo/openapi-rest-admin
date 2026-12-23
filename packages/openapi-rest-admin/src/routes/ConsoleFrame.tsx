@@ -1,11 +1,18 @@
 import type { ReactNode } from 'react';
 import { Header } from './Header';
 
-export function ConsoleFrame({ lead, offersSignIn, children }: { lead: ReactNode; offersSignIn?: boolean; children: ReactNode }) {
+interface ConsoleFrameProps {
+  lead: ReactNode;
+  isOfService?: boolean;
+  offersSignIn?: boolean;
+  children: ReactNode;
+}
+
+export function ConsoleFrame({ lead, isOfService = false, offersSignIn, children }: ConsoleFrameProps) {
   return (
     <div className="@container/admin flex min-h-(--admin-height,100dvh) flex-col">
-      <Header lead={lead} offersSignIn={offersSignIn} />
-      <main className="mx-auto w-full max-w-5xl flex-1 p-4 @4xl/admin:px-8 @4xl/admin:py-6">{children}</main>
+      <Header lead={lead} isOfService={isOfService} offersSignIn={offersSignIn} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 @4xl/admin:px-8 @4xl/admin:py-9">{children}</main>
     </div>
   );
 }

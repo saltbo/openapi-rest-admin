@@ -22,6 +22,8 @@ export interface ResourceGroup {
 }
 
 const MOST_BESIDE = 3;
+const MANY_RESOURCES = 24;
+const MOST_CHIEF = 6;
 
 export function indexResources(resources: Resource[]): IndexedResource[] {
   return resources.map((resource) => {
@@ -83,3 +85,13 @@ export const repeatedTitles = (entries: IndexedResource[]): Set<string> => {
   const seen = new Set<string>();
   return new Set(entries.map(({ title }) => title).filter((title) => seen.has(title) || !seen.add(title)));
 };
+
+export function chiefOf(entries: IndexedResource[]): IndexedResource[] {
+  const own = entries.filter(({ resource }) => !resource.parent);
+  if (own.length <= MANY_RESOURCES) return [];
+  const weightOf = ({ resource: { operations, actions, children } }: IndexedResource) => 2 * Object.keys(operations).length + actions.length + children.length;
+  return own
+    .filter(({ resource }) => hasList(resource) && resource.missingParameters.length === 0)
+    .sort((a, b) => weightOf(b) - weightOf(a))
+    .slice(0, MOST_CHIEF);
+}

@@ -6,8 +6,8 @@ export function ErrorPage() {
   const t = useText();
   const error = useRouteError();
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
-      <h1 className="text-xl font-semibold tracking-tight">{t.pageBroke}</h1>
+    <div className="flex max-w-2xl flex-col gap-4 pt-6">
+      <h1 className="text-2xl font-semibold tracking-tight">{t.pageBroke}</h1>
       <RequestError error={error instanceof Error ? error : new Error(String(error))} />
     </div>
   );

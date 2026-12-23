@@ -13,11 +13,11 @@ export function SharedTrial({ trial, onOpen }: { trial: Trial; onOpen: () => voi
   ];
   return (
     <div className="flex flex-col items-start gap-6">
-      <dl className="grid w-full grid-cols-1 sm:grid-cols-[9rem_minmax(0,1fr)]">
+      <dl className="grid w-full grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
         {facts.map(([name, value]) => (
-          <div key={name} className="contents">
-            <dt className="border-t pt-2.5 text-muted-foreground sm:pb-2.5">{name}</dt>
-            <dd className="pb-2.5 wrap-anywhere sm:border-t sm:pt-2.5">{value}</dd>
+          <div key={name} className="flex min-w-0 flex-col gap-0.5">
+            <dt className="text-xs font-medium text-muted-foreground">{name}</dt>
+            <dd className="wrap-anywhere">{value}</dd>
           </div>
         ))}
       </dl>

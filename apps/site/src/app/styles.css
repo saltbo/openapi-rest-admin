@@ -27,84 +27,167 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
+  --color-ground: var(--ground);
+  --color-wash: var(--wash);
+  --color-wash-foreground: var(--wash-foreground);
+  --color-wash-muted: var(--wash-muted);
+  --color-band: var(--band);
+  --shadow-sheet: var(--sheet-shadow);
 }
 
 @theme static {
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --spacing: 4.5px;
+  --header: 56px;
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
+  --text-sm: 15px;
+  --text-sm--line-height: 22px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 26px;
+  --text-2xl: 28px;
+  --text-2xl--line-height: 34px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
 }
 
-[data-theme="light"] {
+[data-theme] {
+  --hue: 265;
+  --chroma: 0.02;
+  --chroma-dark: 0.016;
+  --lightness: 0.3;
+  --lightness-dark: 0.92;
+}
+
+[data-hue] {
+  --lightness: 0.47;
+  --lightness-dark: 0.8;
+}
+
+[data-hue="rust"] {
+  --hue: 50;
+  --chroma: 0.109;
+  --chroma-dark: 0.115;
+}
+
+[data-hue="ochre"] {
+  --hue: 78;
+  --chroma: 0.086;
+  --chroma-dark: 0.115;
+}
+
+[data-hue="green"] {
+  --hue: 148;
+  --chroma: 0.119;
+  --chroma-dark: 0.115;
+}
+
+[data-hue="pine"] {
+  --hue: 174;
+  --chroma: 0.078;
+  --chroma-dark: 0.115;
+}
+
+[data-hue="lagoon"] {
+  --hue: 212;
+  --chroma: 0.072;
+  --chroma-dark: 0.1;
+}
+
+[data-hue="azure"] {
+  --hue: 240;
+  --chroma: 0.094;
+  --chroma-dark: 0.1;
+}
+
+[data-hue="blue"] {
+  --hue: 264;
+  --chroma: 0.165;
+  --chroma-dark: 0.1;
+}
+
+[data-hue="violet"] {
+  --hue: 290;
+  --chroma: 0.165;
+  --chroma-dark: 0.105;
+}
+
+[data-hue="plum"] {
+  --hue: 318;
+  --chroma: 0.165;
+  --chroma-dark: 0.115;
+}
+
+[data-hue="orchid"] {
+  --hue: 345;
+  --chroma: 0.165;
+  --chroma-dark: 0.115;
+}
+
+[data-theme="light"],
+[data-theme="light"] [data-hue] {
   color-scheme: light;
+  --ground: oklch(0.972 min(0.007, var(--chroma) * 0.1) var(--hue));
   --background: #ffffff;
-  --foreground: #15191e;
+  --foreground: oklch(0.24 0.015 var(--hue));
   --card: #ffffff;
-  --card-foreground: #15191e;
+  --card-foreground: var(--foreground);
   --popover: #ffffff;
-  --popover-foreground: #15191e;
-  --primary: #0b5a6b;
+  --popover-foreground: var(--foreground);
+  --primary: oklch(var(--lightness) var(--chroma) var(--hue));
   --primary-foreground: #ffffff;
-  --secondary: #eef1f3;
-  --secondary-foreground: #15191e;
-  --muted: #f2f5f6;
-  --muted-foreground: #58626c;
-  --accent: #e6eff1;
-  --accent-foreground: #0a3f4b;
-  --destructive: #b3261e;
-  --border: #dfe4e8;
-  --input: #868f99;
-  --ring: #0b5a6b;
-  --sidebar: #f6f8f9;
+  --band: oklch(0.41 var(--chroma) var(--hue));
+  --wash: oklch(0.93 min(0.033, var(--chroma) * 0.3) var(--hue));
+  --wash-foreground: oklch(0.33 calc(var(--chroma) * 0.55) var(--hue));
+  --wash-muted: oklch(0.43 calc(var(--chroma) * 0.45) var(--hue));
+  --secondary: oklch(0.945 0.008 var(--hue));
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.955 0.008 var(--hue));
+  --muted-foreground: oklch(0.5 0.018 var(--hue));
+  --accent: var(--wash);
+  --accent-foreground: var(--wash-foreground);
+  --destructive: oklch(0.5 0.18 27);
+  --border: oklch(0.9 0.008 var(--hue));
+  --input: oklch(0.62 0.02 var(--hue));
+  --ring: var(--primary);
+  --sidebar: var(--ground);
+  --dot-lightness: 0.58;
+  --sheet-shadow: 0 1px 2px oklch(0.3 0.03 var(--hue) / 0.1), 0 0 0 1px oklch(0.3 0.03 var(--hue) / 0.05);
 }
 
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-theme="dark"] [data-hue] {
   color-scheme: dark;
-  --background: #101417;
-  --foreground: #e9edf0;
-  --card: #101417;
-  --card-foreground: #e9edf0;
-  --popover: #1a2025;
-  --popover-foreground: #e9edf0;
-  --primary: #7cc7d6;
-  --primary-foreground: #06252c;
-  --secondary: #222a30;
-  --secondary-foreground: #e9edf0;
-  --muted: #1a2025;
-  --muted-foreground: #9ba7b1;
-  --accent: #1d343b;
-  --accent-foreground: #c8e9f0;
-  --destructive: #ff8a80;
-  --border: #2b343b;
-  --input: #6b7783;
-  --ring: #7cc7d6;
-  --sidebar: #151a1e;
-}
-
-[data-data="simulated"] {
-  --data: #fdf0d5;
-  --data-foreground: #713f12;
-}
-
-[data-data="real"] {
-  --data: #e8f3ec;
-  --data-foreground: #14532d;
-}
-
-:root[data-theme="dark"] [data-data="simulated"] {
-  --data: #3a2c10;
-  --data-foreground: #fbe0a8;
-}
-
-:root[data-theme="dark"] [data-data="real"] {
-  --data: #12301e;
-  --data-foreground: #bfe8cd;
-}
-
-@theme inline {
-  --color-data: var(--data);
-  --color-data-foreground: var(--data-foreground);
+  --ground: oklch(0.185 0.01 var(--hue));
+  --background: oklch(0.232 0.013 var(--hue));
+  --foreground: oklch(0.95 0.006 var(--hue));
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.265 0.015 var(--hue));
+  --popover-foreground: var(--foreground);
+  --primary: oklch(var(--lightness-dark) var(--chroma-dark) var(--hue));
+  --primary-foreground: oklch(0.22 0.03 var(--hue));
+  --band: oklch(0.33 calc(var(--chroma) * 0.62) var(--hue));
+  --wash: oklch(0.31 min(0.055, var(--chroma) * 0.33) var(--hue));
+  --wash-foreground: oklch(0.93 min(0.03, var(--chroma-dark) * 0.3) var(--hue));
+  --wash-muted: oklch(0.8 0.035 var(--hue));
+  --secondary: oklch(0.31 0.016 var(--hue));
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.29 0.015 var(--hue));
+  --muted-foreground: oklch(0.74 0.014 var(--hue));
+  --accent: var(--wash);
+  --accent-foreground: var(--wash-foreground);
+  --destructive: oklch(0.76 0.13 25);
+  --border: oklch(0.33 0.015 var(--hue));
+  --input: oklch(0.58 0.02 var(--hue));
+  --ring: var(--primary);
+  --sidebar: var(--ground);
+  --dot-lightness: 0.74;
+  --sheet-shadow: 0 0 0 1px oklch(1 0 0 / 0.05);
 }
 
 @layer base {
@@ -113,7 +196,7 @@
   }
 
   body {
-    @apply bg-background font-sans text-sm text-foreground antialiased;
+    @apply bg-ground font-sans text-sm text-foreground antialiased;
     accent-color: var(--primary);
   }
 }

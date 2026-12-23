@@ -37,16 +37,16 @@ export function ActionList({ actions, onStart }: ActionListProps) {
 function Section({ title, actions, onStart, isDestructive }: ActionListProps & { title?: string; isDestructive?: boolean }) {
   return (
     <section aria-label={title}>
-      {title && <h3 className="mb-1 font-medium text-muted-foreground">{title}</h3>}
-      <ul>
+      {title && <h3 className="mb-1 text-base font-semibold">{title}</h3>}
+      <ul className="-mx-2">
         {actions.map((action) => {
           const { summary } = action.operation;
           const detail = summary && summary.replace(/\.$/, '') !== action.title ? summary : undefined;
           return (
-            <li key={action.name} className="border-b">
+            <li key={action.name} className="border-b last:border-0">
               <button
                 type="button"
-                className="group/action flex w-full min-w-0 items-center justify-between gap-3 rounded-md py-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+                className="group/action flex w-full min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
                 onClick={() => onStart(action)}
               >
                 <span className="flex min-w-0 flex-col">

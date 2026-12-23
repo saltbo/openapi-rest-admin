@@ -24,7 +24,7 @@ export function HandoverDialog({ handover, onClose }: { handover: Handover | Err
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="pr-6 wrap-anywhere">{t.handoverTitle(name)}</DialogTitle>
+          <DialogTitle className="pr-6 text-lg font-semibold wrap-anywhere">{t.handoverTitle(name)}</DialogTitle>
           <DialogDescription>{t.handoverHint}</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="embed" className="min-w-0">

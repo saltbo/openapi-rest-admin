@@ -11,11 +11,12 @@ import { FileAnswer, TextAnswer } from '~/shared/ui/answer';
 import { Button, buttonVariants } from '~/shared/ui/button';
 import { Skeleton } from '~/shared/ui/skeleton';
 import { Spinner } from '~/shared/ui/spinner';
+import { DetailSheet } from './DetailSheet';
 import { FullValue } from './FieldValue';
 import { Filters } from './Filters';
 import { Heading } from './Heading';
 import { queryOf, readListState, writeListState } from './listState';
-import { RelatedResources } from './RelatedResources';
+import { RelatedTabs } from './RelatedResources';
 
 interface ContentPageProps {
   resource: Resource;
@@ -32,24 +33,29 @@ export function ContentPage({ resource, address }: ContentPageProps) {
   const query = queryOf(state, options);
   const place = { resource, address, query };
   return (
-    <div className="flex flex-col gap-6">
-      <Heading resource={resource} address={address} title={title} detail={decodeURI(address)}>
-        <ActionButtons actions={resource.actions} />
-      </Heading>
-      <Filters
-        name={title}
-        label={t.options}
-        hint={t.optionsHint}
-        options={options}
-        state={state}
-        onChange={(changed) => setParams(writeListState(params, { ...state, ...changed }, connection.securitySchemes))}
-      />
-      <section aria-label={title} className="@container max-w-4xl">
-        {content === 'file' ? <FileContent key={JSON.stringify([query, version])} {...place} /> : <ReadContent {...place} />}
-      </section>
-      <RelatedResources resource={resource} address={address} />
+    <>
+      <RelatedTabs
+        resource={resource}
+        address={address}
+        first={t.content}
+        heading={(tabs) => (
+          <Heading resource={resource} address={address} title={title} tabs={tabs}>
+            <ActionButtons actions={resource.actions} />
+          </Heading>
+        )}
+      >
+        <Filters
+          name={title}
+          label={t.options}
+          hint={t.optionsHint}
+          options={options}
+          state={state}
+          onChange={(changed) => setParams(writeListState(params, { ...state, ...changed }, connection.securitySchemes))}
+        />
+        <DetailSheet label={title}>{content === 'file' ? <FileContent key={JSON.stringify([query, version])} {...place} /> : <ReadContent {...place} />}</DetailSheet>
+      </RelatedTabs>
       <ActionPanels resource={resource} actions={resource.actions} page={address} name="" title={title} />
-    </div>
+    </>
   );
 }
 
@@ -130,7 +136,7 @@ function YesOrNo({ isYes }: { isYes: boolean }) {
   const t = useText();
   return (
     <div>
-      <p className="text-2xl font-semibold">{isYes ? t.yes : t.no}</p>
+      <p className="text-lg font-semibold">{isYes ? t.yes : t.no}</p>
       <p className="text-muted-foreground">{isYes ? t.saysYes : t.saysNo}</p>
     </div>
   );

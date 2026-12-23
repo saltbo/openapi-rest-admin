@@ -112,6 +112,7 @@ function OneService(shown: OpenConsole) {
       key={id}
       service={service}
       inConsole={{
+        id,
         base: pageOfService(id),
         usesSignIn: current.usesSignIn,
         ...(!isAlone && { title: name, lead: <ConsoleLead title={name} services={entries} current={current} /> }),

@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { useText } from '~/shared/lib/language';
 import { Checkbox } from '~/shared/ui/checkbox';
 import { Field, FieldDescription, FieldLabel } from '~/shared/ui/field';
+import { FieldName, useNameOf } from '~/shared/ui/field-name';
 import { Input } from '~/shared/ui/input';
-import { Markdown } from '~/shared/ui/markdown';
+import { Hint } from '~/shared/ui/hint';
 import { NativeSelect, NativeSelectOption } from '~/shared/ui/native-select';
 import { Textarea } from '~/shared/ui/textarea';
 
@@ -39,6 +40,7 @@ function CheckboxWidget(props: WidgetProps) {
 
 function SelectWidget(props: WidgetProps) {
   const t = useText();
+  const nameOf = useNameOf();
   const { value, onChange, disabled, readonly, options, multiple } = props;
   const { enumOptions = [], emptyValue } = options;
   if (multiple) return <CheckboxesWidget {...props} />;
@@ -46,7 +48,7 @@ function SelectWidget(props: WidgetProps) {
   return (
     <NativeSelect
       {...describe(props)}
-      aria-label={props.label}
+      aria-label={nameOf(props.label)}
       className="w-full"
       value={chosen === undefined ? '' : String(chosen)}
       disabled={disabled || readonly}
@@ -147,7 +149,9 @@ function JsonField({ fieldPathId, formData, onChange, name, schema, required, di
   };
   return (
     <Field data-invalid={isInvalid || undefined}>
-      <FieldLabel htmlFor={id}>{schema.title ?? name}</FieldLabel>
+      <FieldLabel htmlFor={id}>
+        <FieldName name={schema.title ?? name} />
+      </FieldLabel>
       <Textarea
         id={id}
         rows={4}
@@ -161,7 +165,7 @@ function JsonField({ fieldPathId, formData, onChange, name, schema, required, di
         onChange={(event) => change(event.target.value)}
       />
       <div id={`${id}__hint`}>
-        {schema.description && <Markdown text={schema.description} className="line-clamp-4 text-muted-foreground" />}
+        {schema.description && <Hint text={schema.description} />}
         <FieldDescription>{t.jsonHint}</FieldDescription>
       </div>
     </Field>

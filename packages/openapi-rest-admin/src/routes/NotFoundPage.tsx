@@ -5,5 +5,9 @@ import { NothingHere } from './NothingHere';
 export function NotFoundPage() {
   const t = useText();
   const { base } = useApi();
-  return <NothingHere title={t.pageNotFound} hint={t.pageNotFoundHint} way={{ to: base || '/', text: t.allResources }} />;
+  return (
+    <div className="pt-6">
+      <NothingHere title={t.pageNotFound} hint={t.pageNotFoundHint} way={{ to: base || '/', text: t.allResources }} />
+    </div>
+  );
 }

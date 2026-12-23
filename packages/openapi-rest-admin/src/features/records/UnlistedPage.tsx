@@ -16,7 +16,7 @@ export function UnlistedPage({ resource, address }: { resource: Resource; addres
   const actions = resource.actions.filter((action) => !action.onRecord);
   return (
     <div className="flex flex-col gap-5">
-      <Heading resource={resource} address={address} title={resource.title} detail={decodeURI(address)}>
+      <Heading resource={resource} address={address} title={resource.title}>
         <ActionButtons actions={actions} />
         {resource.operations.create && (
           <Button onClick={() => open({ kind: 'new' })}>
@@ -25,21 +25,21 @@ export function UnlistedPage({ resource, address }: { resource: Resource; addres
           </Button>
         )}
       </Heading>
-      <section aria-label={t.whichRecord} className="flex max-w-xl flex-col gap-5">
+      <section aria-label={t.whichRecord} className="flex max-w-2xl flex-col gap-5 rounded-2xl bg-background p-4 shadow-sheet @4xl/admin:p-7">
         <div>
-          <h2 className="text-base font-medium">{t.whichRecord}</h2>
+          <h2 className="text-lg font-semibold">{t.whichRecord}</h2>
           <p className="text-muted-foreground">{t.whichRecordHint}</p>
         </div>
         <OpenRecord resource={resource} address={address} />
       </section>
       {opened.length > 0 && (
-        <section aria-label={t.openedBefore} className="flex max-w-xl flex-col gap-1">
-          <h2 className="text-base font-medium">{t.openedBefore}</h2>
+        <section aria-label={t.openedBefore} className="flex max-w-2xl flex-col gap-1 rounded-2xl bg-background p-4 shadow-sheet @4xl/admin:p-7">
+          <h2 className="text-lg font-semibold">{t.openedBefore}</h2>
           <p className="text-muted-foreground">{t.openedBeforeHint}</p>
-          <ul>
+          <ul className="-mx-3 pt-2">
             {opened.map((record) => (
-              <li key={record} className="border-b">
-                <Link to={pageOf(recordPageOf(resource, address, record))} className="block py-2 font-medium wrap-anywhere hover:text-primary">
+              <li key={record}>
+                <Link to={pageOf(recordPageOf(resource, address, record))} className="block rounded-lg px-3 py-2 font-medium wrap-anywhere outline-none hover:bg-wash hover:text-wash-foreground focus-visible:ring-3 focus-visible:ring-ring">
                   {record}
                 </Link>
               </li>

@@ -1,4 +1,4 @@
-import type { RealState } from '~/shared/config/presets';
+import type { Coverage, RealState } from '~/shared/config/presets';
 
 export const en = {
   dataSource: 'Data source',
@@ -35,14 +35,24 @@ Embed it in one service as the admin of that service, or run it as a console for
 
 Names belong to their owners. This site is not affiliated with them. [Documents and licences](/sources)`,
   introductionLive: `These admins work on real, public APIs. What you change there is changed for everyone who uses them. An API that takes a key gets yours from this page, which forgets it when it reloads.`,
-  service: (resources: number, share: number, version: string, isAdapted: boolean, data: string) =>
-    [
-      `${resources.toLocaleString('en')} ${resources === 1 ? 'resource' : 'resources'}`,
-      `${share}% of operations covered`,
-      `version ${version}`,
-      isAdapted ? 'with an adapter' : 'no adapter needed',
-      data,
-    ].join(' · '),
+  purposes: {
+    bookstore: 'Books, their authors, and orders',
+    petstore3: 'Pets, orders, and the people who buy them',
+    petstore2: 'The pet store in its older version',
+    galaxy: 'Planets, and who looks after them',
+    'train-travel': 'Stations, trips, and bookings',
+    github: 'Repositories, issues, and teams',
+    gitea: 'Code on a server of your own',
+    stripe: 'Customers, payments, and invoices',
+    twilio: 'Phone numbers, calls, and messages',
+    openai: 'Models, files, and assistants',
+    cloudflare: 'Domains, their DNS, and what protects them',
+    digitalocean: 'Servers, databases, and volumes',
+    kubernetes: 'What runs in a cluster',
+    weather: 'Forecasts, alerts, and stations',
+  } as Record<string, string>,
+  facts: ({ resources, operations, covered, version, isAdapted }: Coverage, data: string) =>
+    `Version ${version}, ${resources.toLocaleString('en')} ${resources === 1 ? 'resource' : 'resources'} from ${Math.floor((100 * covered) / operations)}% of its operations, ${isAdapted ? 'with an adapter' : 'with no adapter needed'}. ${data[0].toUpperCase()}${data.slice(1)}.`,
 
   tryTitle: 'Try your own API',
   tryHint: 'Give an OpenAPI document and get the admin it makes. Nothing is stored on this site.',

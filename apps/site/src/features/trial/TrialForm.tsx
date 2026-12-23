@@ -156,9 +156,9 @@ function RecordsStep({ opened, onBack, onOpen }: { opened: OpenedDocument; onBac
   return (
     <form onSubmit={submit} noValidate>
       <FieldGroup>
-        <div className="border-l-2 border-primary pl-3">
-          <p className="font-medium wrap-anywhere">{api.title}</p>
-          <p className="text-muted-foreground">{api.resources.length > 0 ? t.found(api.resources.length, covered, api.operations.length) : t.nothingFound}</p>
+        <div className="rounded-xl bg-wash px-4 py-3 text-wash-foreground">
+          <p className="text-base font-semibold wrap-anywhere">{api.title}</p>
+          <p className="text-wash-muted">{api.resources.length > 0 ? t.found(api.resources.length, covered, api.operations.length) : t.nothingFound}</p>
         </div>
         <FieldSet>
           <FieldLegend variant="label">{t.records}</FieldLegend>

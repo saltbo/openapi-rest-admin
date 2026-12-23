@@ -6,6 +6,8 @@ import { PathParamResolver } from './PathParamResolver';
 interface AdminApi extends OpenedApi {
   version: number;
   base: string;
+  serviceId: string;
+  serviceName: string;
   pageOf(address: string): string;
   groupPageOf(tag: string): string;
   addressOf(pathname: string): string;
@@ -15,18 +17,20 @@ interface AdminApi extends OpenedApi {
 
 const ApiContext = createContext<Omit<AdminApi, 'version'> | null>(null);
 
-export function ApiProvider({ api, base = '', children }: { api: OpenedApi; base?: string; children: ReactNode }) {
+export function ApiProvider({ api, base = '', serviceId = '', serviceName = '', children }: { api: OpenedApi; base?: string; serviceId?: string; serviceName?: string; children: ReactNode }) {
   const value = useMemo(
     () => ({
       ...api,
       base,
+      serviceId,
+      serviceName,
       pageOf: (address: string) => `${base}/r${address.replace(/[{}]/g, encodeURIComponent)}`,
       groupPageOf: (tag: string) => `${base}/actions${tag && `/${encodeURIComponent(tag)}`}`,
       addressOf: (pathname: string) => pathname.slice(`${base}/r`.length),
       knownValues: new Map<string, string>(),
       openedRecords: new OpenedRecords(),
     }),
-    [api, base],
+    [api, base, serviceId, serviceName],
   );
   return <ApiContext value={value}>{children}</ApiContext>;
 }

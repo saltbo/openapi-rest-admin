@@ -15,8 +15,8 @@ export function RequestError({ error, onRetry }: RequestErrorProps) {
   const t = useText();
   if (error instanceof MissingParametersError) {
     return (
-      <section className="flex max-w-xl flex-col gap-4 rounded-lg border p-4">
-        <h2 className="font-medium">{t.parametersNeeded}</h2>
+      <section className="flex max-w-xl flex-col gap-4 rounded-2xl bg-background p-4 shadow-sheet">
+        <h2 className="text-lg font-semibold">{t.parametersNeeded}</h2>
         <ParameterForm operation={error.operation} preset={error.preset} onGiven={() => onRetry?.()} />
       </section>
     );
@@ -26,7 +26,7 @@ export function RequestError({ error, onRetry }: RequestErrorProps) {
   const mayNeedSettings = error instanceof ApiError && (status === undefined || status === 401 || status === 403);
   if (error instanceof ApiError && error.kind === 'still-preparing') {
     return (
-      <Alert role="status">
+      <Alert role="status" className="rounded-xl px-4 py-3.5">
         <HourglassIcon />
         <AlertTitle>{t.stillPreparing}</AlertTitle>
         <AlertDescription className="flex flex-col items-start gap-3">
@@ -41,7 +41,7 @@ export function RequestError({ error, onRetry }: RequestErrorProps) {
     );
   }
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" className="rounded-xl px-4 py-3.5 *:data-[slot=alert-description]:text-foreground">
       <CircleAlertIcon />
       <AlertTitle>{status === undefined ? t.requestIncomplete : `${status} ${statusText}`.trim()}</AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-3 wrap-anywhere">

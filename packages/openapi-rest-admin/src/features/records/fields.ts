@@ -1,12 +1,18 @@
 import type { RecordField, Resource, Schema } from '~/shared/api';
+import { isStateText, isTime } from './kinds';
 
 const NAMING = ['displayname', 'name', 'title', 'label', 'subject', 'fullname', 'username', 'login', 'email'];
 const STATE = ['status', 'state', 'phase', 'type', 'kind', 'enabled', 'active'];
+const CHIEF_STATE = ['status', 'state', 'phase'];
 const CREATED = /^creat\w*(at|on|time|date|timestamp)?$/;
 const FEW_FIELDS = 2;
 const MOST_COLUMNS = 8;
 
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+const CHANGED = /^(updat|modif|chang|last|clos|finish|complet|start|publish)\w*(at|on|time|date|timestamp)$/;
+const TELLING_GROUPS = ['metadata', 'meta', 'status', 'state', 'attributes'];
+const MOST_STATES = 3;
 
 export type Column = Pick<RecordField, 'schema'> & { name: string; at: string[] };
 
@@ -69,7 +75,11 @@ function identifierInside({ identifier, schema }: Resource): Column | undefined 
 }
 
 export function nameOf(resource: Resource, record: Record<string, unknown>): string | undefined {
-  const names = (resource.fields.length > 0 ? resource.fields.map((field) => field.name) : Object.keys(record)).filter((name) => typeof record?.[name] === 'string' && record[name] !== '');
+  return namedIn(resource.fields.length > 0 ? resource.fields.map((field) => field.name) : Object.keys(record), record);
+}
+
+export function namedIn(fields: string[], record: Record<string, unknown>): string | undefined {
+  const names = fields.filter((name) => typeof record?.[name] === 'string' && record[name] !== '');
   return NAMING.map((naming) => names.find((name) => plain(name) === naming))
     .filter((name) => name !== undefined)
     .map((name) => String(record[name]))[0];
@@ -87,3 +97,64 @@ export function shownFields({ fields, hiddenFields }: Resource, record: Record<s
   const others = Object.keys(record).filter((name) => !known.includes(name));
   return [...fields.filter(({ name }) => name in record), ...others.map((name) => ({ name, schema: {}, required: false }))];
 }
+
+const leafOf = ({ name }: Pick<Column, 'name'>) => plain(name.split('.').at(-1)!);
+const isNaming = (column: Column) => NAMING.includes(leafOf(column));
+const isTelling = (column: Column) => STATE.includes(leafOf(column));
+const isCreated = (column: Column) => isTime(column.schema) && CREATED.test(leafOf(column));
+
+export interface Row {
+  lead: Column;
+  beneath?: Column;
+  others: Column[];
+}
+
+export function rowOf(resource: Resource, records: Record<string, unknown>[] = []): Row {
+  const columns = columnsOf(resource, records);
+  const { identifier } = resource;
+  const [first, ...rest] = columns;
+  const identifying = identifier.recognized && identifier.at.join('.') === first?.at.join('.') ? first : undefined;
+  const naming = identifying && !isNaming(identifying) ? rest.filter(isNaming).sort((a, b) => NAMING.indexOf(leafOf(a)) - NAMING.indexOf(leafOf(b)))[0] : undefined;
+  const others = rest.filter((column) => column !== naming);
+  const isArranged = resource.columns !== undefined || resource.fields.some(({ name }) => 'x-order' in (resource.schema.properties?.[name] ?? {}));
+  return { lead: naming ?? first, ...(naming && { beneath: first }), others: isArranged ? others : inOrderOfSpeech(resource, others) };
+}
+
+function inOrderOfSpeech({ fields }: Resource, columns: Column[]): Column[] {
+  const states = columns.filter(isTelling);
+  const all = [...columns, ...fields.map(({ name, schema }) => ({ name, schema, at: [name] }))];
+  const time = all.find(isCreated) ?? all.find(({ schema }) => isTime(schema));
+  const isSame = (column: Column) => column.at.join('.') === time?.at.join('.');
+  return [...states, ...(time ? [time] : []), ...columns.filter((column) => !states.includes(column) && !isSame(column))];
+}
+
+export interface Fact extends Column {
+  value: unknown;
+}
+
+export function factsOf(resource: Resource, record: Record<string, unknown>): Fact[] {
+  const properties = (resource.schema.properties ?? {}) as Record<string, Schema>;
+  const outer = Object.entries(record).map(([name, value]): Fact => ({ name, at: [name], value, schema: properties[name] ?? {} }));
+  const inner = outer.flatMap(({ name: group, value, schema }) =>
+    TELLING_GROUPS.includes(plain(group)) && isGroup(value)
+      ? Object.entries(value).map(([name, held]): Fact => ({ name: `${group}.${name}`, at: [group, name], value: held, schema: (schema.properties?.[name] ?? {}) as Schema }))
+      : [],
+  );
+  const told = (facts: Fact[]) => facts.filter(({ value }) => value !== null && value !== undefined && value !== '' && typeof value !== 'object');
+  const among = (wanted: (facts: Fact[]) => Fact[]) => {
+    const found = wanted(told(outer));
+    return found.length > 0 ? found : wanted(told(inner));
+  };
+  const states = among((facts) => [
+    ...facts.filter((fact) => CHIEF_STATE.includes(leafOf(fact)) && ((fact.schema.enum?.length ?? 0) > 1 || isStateText(fact.name, fact.value))),
+    ...facts.filter((fact) => ['enabled', 'active'].includes(leafOf(fact))),
+  ]).slice(0, MOST_STATES);
+  const isShownTime = (fact: Fact) => isTime(fact.schema, fact.value);
+  const times = among((facts) => [
+    ...facts.filter((fact) => isShownTime(fact) && CREATED.test(leafOf(fact))).slice(0, 1),
+    ...facts.filter((fact) => isShownTime(fact) && CHANGED.test(leafOf(fact))).slice(0, 1),
+  ]);
+  return [...states, ...times];
+}
+
+const isGroup = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
