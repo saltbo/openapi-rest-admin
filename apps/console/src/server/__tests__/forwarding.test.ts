@@ -232,8 +232,20 @@ it('what the browser holds for the console does not reach the service [spec: for
   });
 
   expect(received).toHaveLength(1);
-  expect(Object.keys(received[0].headers).sort()).toEqual(['connection', 'host', 'x-key']);
+  expect(Object.keys(received[0].headers).sort()).toEqual(['connection', 'host', 'user-agent', 'x-key']);
+  expect(received[0].headers['user-agent']).toBe('openapi-rest-admin');
   expect(received[0].headers.host).toBe(new URL(api).host);
+});
+
+it.each([
+  [{}, 'openapi-rest-admin'],
+  [{ 'to-service-user-agent': 'Acme' }, 'Acme'],
+])('a request says who sends it, given %j [spec: forwarding/says-who-sends-it]', async (given, expected) => {
+  const { api, forward, received } = await forwardedApi();
+
+  await send(forward, { headers: to(`${api}/parts`, given) });
+
+  expect(received[0].headers['user-agent']).toBe(expected);
 });
 
 describe('a page of another site is refused [spec: forwarding/pages-of-other-sites-refused]', () => {

@@ -20,6 +20,7 @@ const CONNECTION_HEADERS = [
 ];
 const PROXY_HEADERS = /^(proxy-.*|forwarded|x-forwarded-.*|x-real-ip|via)$/;
 const NOT_RETURNED = [...CONNECTION_HEADERS, 'content-encoding', 'set-cookie', 'status'];
+const USER_AGENT = 'openapi-rest-admin';
 const WITHOUT_BODY = [204, 205, 304];
 
 const INERT = {
@@ -46,7 +47,8 @@ export function createForwarder(services: ConsoleService[], exchange: Exchange):
     const names = [...request.headers.keys()].filter((name) => name.startsWith(TO_SERVICE)).map((name) => name.slice(TO_SERVICE.length));
     const refused = names.find((name) => name === '' || CONNECTION_HEADERS.includes(name) || PROXY_HEADERS.test(name));
     if (refused !== undefined) return problem(400, `The header ${TO_SERVICE}${refused} is not forwarded.`);
-    const headers = new Headers(names.map((name) => [name, request.headers.get(TO_SERVICE + name)!]));
+    const headers = new Headers({ 'user-agent': USER_AGENT });
+    for (const name of names) headers.set(name, request.headers.get(TO_SERVICE + name)!);
     for (const name of ['accept-encoding', 'content-length']) {
       const value = request.headers.get(name);
       if (value) headers.set(name, value);
